@@ -149,7 +149,7 @@ fn regiones_vectoriales(pagina: &PdfPage, ancho_pag: f32, alto_pag: f32) -> Vec<
     let area_pag = ancho_pag * alto_pag;
     regiones.retain(|r| {
         let area = r.ancho() * r.alto();
-        r.trazados >= 6 && r.ancho() >= 40.0 && r.alto() >= 25.0 && area >= area_pag * 0.015 && area <= area_pag * 0.75
+        r.trazados >= 6 && r.ancho() >= 40.0 && r.alto() >= 25.0 && area >= area_pag * 0.015
     });
     regiones.sort_by(|a, b| a.y0.total_cmp(&b.y0));
     regiones
@@ -337,7 +337,19 @@ pub fn leer(
     }
     let repetida = (total / 5).max(3);
     for (i, rs) in regiones.iter().enumerate() {
-        let rs: Vec<Region> = rs.iter().filter(|r| veces[&firma(r)] < repetida).copied().collect();
+        let mut rs: Vec<Region> = rs.iter().filter(|r| veces[&firma(r)] < repetida).copied().collect();
+        // Región casi de página entera: si la página apenas tiene texto, es un dibujo a toda página (mapa,
+        // esquema) y va la página entera como imagen; si tiene texto, es un fondo o un marco y no cuenta
+        let pag = &paginas[i];
+        let area_pag = pag.ancho * pag.alto;
+        if rs.iter().any(|r| r.ancho() * r.alto() > area_pag * 0.75) {
+            let caracteres: usize = pag.lineas.iter().map(|l| l.texto().chars().count()).sum();
+            if caracteres < 300 {
+                rs = vec![Region { x0: 0.0, y0: 0.0, x1: pag.ancho, y1: pag.alto, trazados: 0 }];
+            } else {
+                rs.retain(|r| r.ancho() * r.alto() <= area_pag * 0.75);
+            }
+        }
         if rs.is_empty() {
             continue;
         }
