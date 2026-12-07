@@ -12,6 +12,11 @@ fn main() {
     let op = pdf::OpcionesImagen { incluir: true, lado_max: 64, calidad_jpeg: 50, portada: false };
     let doc = pdf::leer(&pdfium, Path::new(&a[1]), op, |_, _| {}, &|| false).expect("leer");
     println!("título {:?} · autor {:?} · {} marcadores", doc.titulo, doc.autor, doc.marcadores.len());
+    if std::env::var_os("MARCADORES").is_some() {
+        for m in &doc.marcadores {
+            println!("  marcador n{} pág. {} | {}", m.nivel, m.pagina + 1, m.titulo);
+        }
+    }
     for p in doc.paginas.iter().filter(|p| p.numero >= desde && p.numero <= hasta) {
         println!("--- página {} ({:.0}×{:.0}) ---", p.numero, p.ancho, p.alto);
         for i in &p.imagenes {

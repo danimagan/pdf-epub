@@ -7,7 +7,7 @@
 
 use crate::Idioma;
 use crate::idioma::{PALABRAS_DE_CAPITULO, textos};
-use crate::libro::{Bloque, Capitulo, EnLinea, EntradaIndice, Imagen, Nota};
+use crate::libro::{Bloque, Capitulo, EnLinea, EntradaImpresa, EntradaIndice, Imagen, Nota};
 use crate::pdf::{Documento, Linea, Marcador, Tramo};
 use std::collections::HashMap;
 
@@ -159,7 +159,10 @@ fn cabeceras_y_pies(doc: &Documento) -> Vec<Vec<bool>> {
 
 fn es_separador(t: &str) -> bool {
     let t: String = t.chars().filter(|c| !c.is_whitespace()).collect();
-    !t.is_empty() && t.chars().count() <= 9 && t.chars().all(|c| "*·•~#§⁂-—–_=+o0".contains(c))
+    let Some(primero) = t.chars().next() else { return false };
+    (t.chars().count() <= 9 && t.chars().all(|c| "*·•~#§⁂-—–_=+o0".contains(c)))
+        // Una raya larga de un solo carácter (`________`, `--------`)
+        || ("_-—–=·*~".contains(primero) && t.chars().all(|c| c == primero))
 }
 
 fn empieza_por_palabra_de_capitulo(t: &str) -> bool {
@@ -213,6 +216,111 @@ fn es_encabezado_numerado(t: &str) -> bool {
         && sin_sep.chars().next().is_some_and(char::is_uppercase)
 }
 
+const GUIAS: &str = ".·_-–—…";
+
+/// Quita la guía del final («Título ........», «Título ____», «Título -----»): si hay al menos 4 caracteres de
+/// guía, devuelve el resto.
+fn sin_guia(t: &str) -> Option<&str> {
+    let resto = t.trim_end_matches(|c: char| c.is_whitespace() || GUIAS.contains(c));
+    let guia = t[resto.len()..].chars().filter(|c| !c.is_whitespace()).count();
+    (guia >= 4).then_some(resto)
+}
+
+/// Separa el número de página del final («Título ..... 12» → «Título .....», 12). Si no hay, devuelve el texto
+/// tal cual.
+fn numero_final(t: &str) -> (&str, Option<u32>, bool) {
+    let t = t.trim_end();
+    let ultimo = t.rsplit(|c: char| c.is_whitespace() || GUIAS.contains(c)).next().unwrap_or("");
+    let arabigo = (1..=4).contains(&ultimo.len()) && ultimo.chars().all(|c| c.is_ascii_digit());
+    let romano = (1..=7).contains(&ultimo.len()) && ultimo.chars().all(|c| "ivxlcdmIVXLCDM".contains(c));
+    if ultimo.len() < t.len() && (arabigo || romano) {
+        (&t[..t.len() - ultimo.len()], ultimo.parse().ok(), true)
+    } else {
+        (t, None, false)
+    }
+}
+
+/// Línea de un índice impreso: «Título ........ 12», «Título ____ 12», «Título -----», «Título      12» (número
+/// lejos, sin guía). Devuelve el título sin guía ni número (vacío si la línea solo tenía la guía y el número) y
+/// el número.
+fn entrada_impresa(l: &Linea) -> Option<(String, Option<u32>)> {
+    let texto = l.texto();
+    let (sin_numero, numero, es_numero) = numero_final(&texto);
+    if let Some(resto) = sin_guia(sin_numero) {
+        return Some((resto.trim().to_string(), numero));
+    }
+    // Sin guía: el número muy separado del texto (índices con tabulador)
+    (es_numero && l.hueco_max > l.tam * 2.5 && sin_numero.trim().chars().count() > 1)
+        .then(|| (sin_numero.trim().to_string(), numero))
+}
+
+/// Cabecera de una página de índice: «Índice», «Índex», «Contents»…
+fn es_titulo_de_indice(t: &str) -> bool {
+    let t: String = t.chars().filter(|c| c.is_alphabetic() || *c == ' ').collect::<String>().to_lowercase();
+    let t = t.trim();
+    t.split_whitespace().count() <= 3
+        && ["índice", "indice", "índex", "index", "contents", "table of contents", "contenido", "sumario", "sumari"]
+            .iter()
+            .any(|p| t.starts_with(p))
+}
+
+/// Parte las entradas que comparten línea: «Uno ....717 Dos» (guía, número y una mayúscula detrás).
+fn partir_entradas(t: &str) -> Vec<(String, Option<u32>)> {
+    let c: Vec<char> = t.chars().collect();
+    let mut partes = Vec::new();
+    let mut desde = 0;
+    let mut i = 0;
+    while i < c.len() {
+        // Guía de dos o más caracteres
+        let mut j = i;
+        while j < c.len() && ".·_…".contains(c[j]) {
+            j += 1;
+        }
+        if j - i >= 2 {
+            let mut k = j;
+            while k < c.len() && c[k] == ' ' {
+                k += 1;
+            }
+            let num = k;
+            while k < c.len() && c[k].is_ascii_digit() {
+                k += 1;
+            }
+            if (1..=4).contains(&(k - num)) && k + 1 < c.len() && c[k] == ' ' && (c[k + 1].is_uppercase() || "¿¡«".contains(c[k + 1])) {
+                let n: String = c[num..k].iter().collect();
+                partes.push((c[desde..i].iter().collect::<String>(), n.parse().ok()));
+                desde = k + 1;
+                i = desde;
+                continue;
+            }
+        }
+        i = j.max(i + 1);
+    }
+    partes.push((c[desde..].iter().collect(), None));
+    partes.into_iter().map(|(p, n)| (p.trim().to_string(), n)).filter(|(p, _)| !p.is_empty()).collect()
+}
+
+/// Limpia un título: sin rayas de subrayado (`____`) ni guías al final.
+fn limpiar_titulo(t: &str) -> String {
+    let mut limpio = String::with_capacity(t.len());
+    let mut rayas = 0;
+    for c in t.chars() {
+        if c == '_' {
+            rayas += 1;
+            continue;
+        }
+        if rayas > 0 {
+            limpio.push_str(&if rayas >= 3 { " ".to_string() } else { "_".repeat(rayas) });
+            rayas = 0;
+        }
+        limpio.push(c);
+    }
+    if (1..3).contains(&rayas) {
+        limpio.push_str(&"_".repeat(rayas));
+    }
+    let limpio = sin_guia(&limpio).unwrap_or(&limpio).to_string();
+    limpio.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
 const FIN_DE_FRASE: &[char] = &['.', '!', '?', ':', '»', '"', '”', '…', ')', ';'];
 
 struct Constructor<'a> {
@@ -227,6 +335,10 @@ struct Constructor<'a> {
     idioma_ca: bool,
     anclas: usize,
     notas: Vec<Nota>,
+    /// Sangrías (x0) de las entradas del índice impreso, para sacar el nivel de cada una.
+    sangrias_indice: Vec<f32>,
+    /// Última página con entradas del índice impreso.
+    pagina_indice: usize,
     _v: std::marker::PhantomData<&'a ()>,
 }
 
@@ -257,6 +369,10 @@ impl Constructor<'_> {
 
     fn titulo(&mut self, pagina: usize, nivel: u8, texto: String, unir: bool) {
         self.cerrar_parrafo();
+        let texto = limpiar_titulo(&texto);
+        if texto.is_empty() {
+            return;
+        }
         let mut nivel = nivel;
         // Parte seguida de capítulo («I - Enero de 1976» + «1»): dos títulos, la parte un nivel por encima
         if unir
@@ -290,6 +406,69 @@ impl Constructor<'_> {
         self.anclas += 1;
         let ancla = format!("t{}", self.anclas);
         self.bloques.push((pagina, Bloque::Titulo { nivel, texto, ancla }));
+    }
+
+    /// Añade entradas al índice impreso: al de la página anterior si sigue, o a uno nuevo (que se lleva el
+    /// título «Índice» que tenga justo encima).
+    fn indice_impreso(&mut self, pagina: usize, entradas: Vec<EntradaImpresa>) {
+        self.cerrar_parrafo();
+        if self.pagina_indice + 1 == pagina
+            && let Some(i) = self.indice_abierto()
+            && let (_, Bloque::Indice { entradas: e, .. }) = &mut self.bloques[i]
+        {
+            e.extend(entradas);
+            self.pagina_indice = pagina;
+            return;
+        }
+        self.pagina_indice = pagina;
+        let mut titulo = None;
+        if let Some((p, Bloque::Titulo { texto, .. })) = self.bloques.last()
+            && (*p == pagina || *p + 1 == pagina)
+            && es_titulo_de_indice(texto)
+        {
+            titulo = Some(texto.clone());
+            self.bloques.pop();
+        }
+        self.soltar_marcas(pagina);
+        self.bloques.push((pagina, Bloque::Indice { titulo, entradas }));
+    }
+
+    /// El índice impreso al que se pueden añadir entradas: el último bloque, sin contar marcas de página ni
+    /// algún texto corto suelto (cabeceras, pies que no se han quitado).
+    fn indice_abierto(&self) -> Option<usize> {
+        let mut sueltos = 0;
+        for (i, (_, b)) in self.bloques.iter().enumerate().rev() {
+            match b {
+                Bloque::Indice { .. } => return Some(i),
+                Bloque::MarcaPagina(_) => {}
+                Bloque::Titulo { texto, .. } if texto.chars().count() <= 80 && sueltos < 3 => sueltos += 1,
+                Bloque::Parrafo { contenido, .. }
+                    if sueltos < 3
+                        && contenido
+                            .iter()
+                            .map(|e| match e {
+                                EnLinea::Texto { texto, .. } => texto.chars().count(),
+                                _ => 0,
+                            })
+                            .sum::<usize>()
+                            <= 80 =>
+                {
+                    sueltos += 1
+                }
+                _ => return None,
+            }
+        }
+        None
+    }
+
+    /// Nivel de una entrada del índice impreso por su sangría (la menor, nivel 1).
+    fn nivel_indice(&mut self, x0: f32, tam: f32) -> u8 {
+        if !self.sangrias_indice.iter().any(|s| (s - x0).abs() < tam * 0.6) {
+            self.sangrias_indice.push(x0);
+            self.sangrias_indice.sort_by(f32::total_cmp);
+        }
+        let i = self.sangrias_indice.iter().position(|s| (s - x0).abs() < tam * 0.6).unwrap_or(0);
+        (i as u8 + 1).min(3)
     }
 
     /// Añade una línea de texto normal al párrafo abierto (o abre uno). `llamada` dice si un tramo es la
@@ -328,13 +507,24 @@ fn unir(
     llamada: &mut dyn FnMut(&Tramo) -> Option<usize>,
 ) {
     let mut primera = true;
-    for t in tramos {
+    let n_tramos = tramos.len();
+    for (it, t) in tramos.iter().enumerate() {
         if let Some(id) = llamada(t) {
             contenido.push(EnLinea::Nota(id));
             primera = false;
             continue;
         }
         let mut texto = t.texto.clone();
+        // Raya de subrayado al final de la línea: adorno (la del principio, en las bibliografías, es «ídem»)
+        if it + 1 == n_tramos {
+            let sin = texto.trim_end().trim_end_matches('_');
+            if texto.trim_end().len() - sin.len() >= 4 {
+                texto = sin.trim_end().to_string();
+                if texto.is_empty() {
+                    continue;
+                }
+            }
+        }
         if primera {
             if let Some(p) = &prefijo {
                 texto = format!("{p}{texto}");
@@ -474,6 +664,8 @@ pub fn maquetar(doc: &Documento, idioma: Idioma, op: OpcionesMaqueta) -> Resulta
         idioma_ca: idioma == Idioma::Catalan,
         anclas: 0,
         notas: Vec::new(),
+        sangrias_indice: Vec::new(),
+        pagina_indice: 0,
         _v: std::marker::PhantomData,
     };
     let mut imagenes = Vec::new();
@@ -538,7 +730,90 @@ pub fn maquetar(doc: &Documento, idioma: Idioma, op: OpcionesMaqueta) -> Resulta
         }
         let lineas: Vec<&Linea> = lineas[..inicio_notas].to_vec();
         let mut usadas: Vec<usize> = Vec::new();
+
+        // ¿Página de índice impreso? Al menos 3 entradas («Título ..... 12») y la mitad de las líneas
+        let entradas_pag: Vec<Option<(String, Option<u32>)>> = lineas.iter().map(|l| entrada_impresa(l)).collect();
+        let n_entradas = entradas_pag.iter().filter(|e| e.is_some()).count();
+        // Si el índice viene de la página anterior basta con una entrada; si no, tres y un tercio de las líneas
+        // (las entradas largas ocupan dos o tres)
+        let sigue_indice = c.pagina_indice + 1 == n && c.indice_abierto().is_some();
+        let zona_indice = if (sigue_indice && n_entradas >= 1) || (n_entradas >= 3 && n_entradas * 3 >= lineas.len()) {
+            let primera = entradas_pag.iter().position(Option::is_some).unwrap_or(0);
+            let ultima = entradas_pag.iter().rposition(Option::is_some).unwrap_or(0);
+            // Si sigue de la página anterior, desde arriba (la primera entrada puede venir partida)
+            if sigue_indice { 0..ultima + 1 } else { primera..ultima + 1 }
+        } else {
+            0..0
+        };
+        let mut entradas_zona: Option<Vec<EntradaImpresa>> = None;
+        if !zona_indice.is_empty() {
+            let derecha = lineas[zona_indice.clone()].iter().map(|l| l.x1).fold(0.0, f32::max);
+            let mut entradas: Vec<EntradaImpresa> = Vec::new();
+            let mut pendiente: Option<(String, f32)> = None; // primera parte de una entrada partida en dos líneas
+            for i in zona_indice.clone() {
+                let l = lineas[i];
+                match &entradas_pag[i] {
+                    Some((t, numero)) => {
+                        let (texto, x0) = match pendiente.take() {
+                            Some((p, x0)) if t.is_empty() => (p, x0),
+                            Some((p, x0)) => (format!("{p} {t}"), x0),
+                            None => (t.clone(), l.x0),
+                        };
+                        let nivel = c.nivel_indice(x0, l.tam);
+                        // A veces dos entradas quedan en la misma línea («Uno ....717 Dos»)
+                        for (texto, n_trozo) in partir_entradas(&texto) {
+                            let texto = limpiar_titulo(&texto);
+                            if !texto.is_empty() {
+                                entradas.push(EntradaImpresa { texto, nivel, descripcion: false, pagina: n_trozo.or(*numero) });
+                            }
+                        }
+                    }
+                    None => {
+                        let texto = limpiar_titulo(&l.texto());
+                        if texto.is_empty() || es_separador(&texto) || es_titulo_de_indice(&texto) {
+                            continue;
+                        }
+                        // Sin número: o la entrada sigue en la línea siguiente o es un encabezado del índice sin
+                        // página («PRIMERA PARTE»), que es corto o tiene otra letra que lo que sigue
+                        let sig = lineas.get(i + 1).filter(|_| i < zona_indice.end - 1);
+                        let otra_letra = sig.is_none_or(|s| (s.tam - l.tam).abs() > 0.5 || s.toda_negrita() != l.toda_negrita());
+                        let corta = l.x1 < l.x0 + (derecha - l.x0) * 0.6;
+                        if !(otra_letra || corta) {
+                            pendiente = Some(match pendiente.take() {
+                                Some((p, x0)) => (format!("{p} {texto}"), x0),
+                                None => (texto, l.x0),
+                            });
+                        } else {
+                            if let Some((p, x0)) = pendiente.take() {
+                                let nivel = c.nivel_indice(x0, l.tam);
+                                entradas.push(EntradaImpresa { texto: p, nivel, descripcion: false, pagina: None });
+                            }
+                            let nivel = c.nivel_indice(l.x0, l.tam);
+                            entradas.push(EntradaImpresa { texto, nivel, descripcion: false, pagina: None });
+                        }
+                    }
+                }
+            }
+            if let Some((p, x0)) = pendiente.take() {
+                let nivel = c.nivel_indice(x0, m.cuerpo);
+                entradas.push(EntradaImpresa { texto: p, nivel, descripcion: false, pagina: None });
+            }
+            entradas_zona = Some(entradas);
+        }
+
         for (il, l) in lineas.iter().enumerate() {
+            if zona_indice.contains(&il) {
+                // Las imágenes de encima ya han salido o salen ahora
+                while let Some(img) = imagenes_pag.next_if(|im| im.y < l.y - l.tam) {
+                    imagenes.push(img.imagen.clone());
+                    c.bloque_tras_parrafo(n, Bloque::Imagen { id: img.imagen.id });
+                }
+                if let Some(e) = entradas_zona.take().filter(|e| !e.is_empty()) {
+                    c.indice_impreso(n, e);
+                }
+                prev = Some((n, l.y, l.x1, String::new(), true));
+                continue;
+            }
             // Imágenes que quedan por encima de esta línea
             while let Some(img) = imagenes_pag.next_if(|im| im.y < l.y - l.tam) {
                 imagenes.push(img.imagen.clone());
@@ -634,8 +909,147 @@ pub fn maquetar(doc: &Documento, idioma: Idioma, op: OpcionesMaqueta) -> Resulta
     c.soltar_marcas(doc.paginas.len());
 
     let notas = std::mem::take(&mut c.notas);
+    indices_de_titulos(&mut c.bloques);
+    glosarios(&mut c.bloques);
     let (capitulos, indice) = capitulos(c.bloques, &doc.marcadores, idioma, doc.paginas.len());
     Resultado { capitulos, indice, imagenes, notas, muestra }
+}
+
+/// Índice impreso sin guías ni números: una página con cuatro títulos o más que, en su mayoría, vuelven a salir
+/// más adelante (los capítulos de verdad). Sus títulos y párrafos (los resúmenes) pasan a ser un índice impreso.
+fn indices_de_titulos(bloques: &mut Vec<(usize, Bloque)>) {
+    let norm = |s: &str| s.chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase).collect::<String>();
+    let titulos: Vec<(usize, String)> = bloques
+        .iter()
+        .filter_map(|(p, b)| match b {
+            Bloque::Titulo { texto, .. } => Some((*p, norm(texto))),
+            _ => None,
+        })
+        .collect();
+    let mut paginas: Vec<usize> = titulos.iter().map(|t| t.0).collect();
+    paginas.dedup();
+    for p in paginas {
+        let de_pagina: Vec<&String> = titulos.iter().filter(|t| t.0 == p).map(|t| &t.1).collect();
+        if de_pagina.len() < 4 {
+            continue;
+        }
+        let despues: Vec<&String> = titulos.iter().filter(|t| t.0 > p).map(|t| &t.1).collect();
+        let vuelven = de_pagina
+            .iter()
+            .filter(|t| t.chars().count() >= 4 && despues.iter().any(|d| d.chars().count() >= 4 && (t.starts_with(d.as_str()) || d.starts_with(t.as_str()))))
+            .count();
+        let texto_corrido: usize = bloques
+            .iter()
+            .filter(|(q, b)| *q == p && matches!(b, Bloque::Parrafo { .. }))
+            .map(|(_, b)| match b {
+                Bloque::Parrafo { contenido, .. } => contenido.iter().map(|e| match e {
+                    EnLinea::Texto { texto, .. } => texto.chars().count(),
+                    _ => 0,
+                }).sum::<usize>(),
+                _ => 0,
+            })
+            .sum();
+        if vuelven * 2 < de_pagina.len() || texto_corrido > 2500 {
+            continue;
+        }
+        let mut entradas = Vec::new();
+        let mut primero = None;
+        let mut nuevos: Vec<(usize, Bloque)> = Vec::with_capacity(bloques.len());
+        for (q, b) in std::mem::take(bloques) {
+            match (&b, q == p) {
+                (Bloque::Titulo { texto, .. }, true) => {
+                    let (t, numero, _) = numero_final(texto);
+                    let t = limpiar_titulo(t);
+                    entradas.push(EntradaImpresa { texto: if t.is_empty() { texto.clone() } else { t }, nivel: 1, descripcion: false, pagina: numero });
+                    primero.get_or_insert(nuevos.len());
+                }
+                (Bloque::Parrafo { contenido, .. }, true) => {
+                    let texto: String = contenido
+                        .iter()
+                        .filter_map(|e| match e {
+                            EnLinea::Texto { texto, .. } => Some(texto.as_str()),
+                            _ => None,
+                        })
+                        .collect();
+                    // Con guía y número es una entrada más; si no, el resumen de la anterior (en un párrafo)
+                    let (t, numero, _) = numero_final(&texto);
+                    let con_guia = sin_guia(t).map(limpiar_titulo);
+                    match (con_guia, entradas.last_mut()) {
+                        (Some(t), _) if !t.is_empty() => {
+                            entradas.push(EntradaImpresa { texto: t, nivel: 1, descripcion: false, pagina: numero })
+                        }
+                        (_, Some(e)) if e.descripcion => {
+                            e.texto.push(' ');
+                            e.texto.push_str(texto.trim());
+                        }
+                        _ => {
+                            let t = limpiar_titulo(&texto);
+                            if !t.is_empty() {
+                                entradas.push(EntradaImpresa { texto: t, nivel: 1, descripcion: true, pagina: None });
+                            }
+                        }
+                    }
+                    primero.get_or_insert(nuevos.len());
+                }
+                _ => nuevos.push((q, b)),
+            }
+        }
+        let en = primero.unwrap_or(nuevos.len());
+        nuevos.insert(en, (p, Bloque::Indice { titulo: None, entradas }));
+        *bloques = nuevos;
+        // Un solo índice así por libro
+        return;
+    }
+}
+
+/// Glosarios: diez títulos cortos o más seguidos, en orden alfabético y con texto entre ellos, son términos
+/// en negrita, no capítulos.
+fn glosarios(bloques: &mut [(usize, Bloque)]) {
+    let norm = |s: &str| s.chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase).collect::<String>();
+    let titulos: Vec<usize> = bloques.iter().enumerate().filter(|(_, (_, b))| matches!(b, Bloque::Titulo { .. })).map(|(i, _)| i).collect();
+    let textos: Vec<String> = titulos
+        .iter()
+        .map(|&i| match &bloques[i].1 {
+            Bloque::Titulo { texto, .. } => texto.clone(),
+            _ => String::new(),
+        })
+        .collect();
+    let texto = |k: usize| textos[k].as_str();
+    let mut k = 0;
+    while k < titulos.len() {
+        let mut fin = k + 1;
+        let termino = |k: usize| {
+            let t = texto(k);
+            t.split_whitespace().count() <= 6
+                && !empieza_por_palabra_de_capitulo(t)
+                && !es_capitulo(t)
+                && !es_parte(t)
+                && !es_encabezado_numerado(t)
+        };
+        if !termino(k) {
+            k += 1;
+            continue;
+        }
+        while fin < titulos.len()
+            && termino(fin)
+            && titulos[fin] > titulos[fin - 1] + 1
+            && norm(texto(fin)) >= norm(texto(fin - 1))
+        {
+            fin += 1;
+        }
+        // Términos distintos: la primera palabra cambia casi siempre
+        let primeras: std::collections::HashSet<String> =
+            (k..fin).filter_map(|j| texto(j).split_whitespace().next().map(str::to_lowercase)).collect();
+        if fin - k >= 10 && primeras.len() * 10 >= (fin - k) * 6 {
+            for j in k..fin {
+                bloques[titulos[j]].1 = Bloque::Parrafo {
+                    contenido: vec![EnLinea::Texto { texto: texto(j).to_string(), cursiva: false, negrita: true }],
+                    centrado: false,
+                };
+            }
+        }
+        k = fin;
+    }
 }
 
 /// Corta los bloques en capítulos y arma el índice: con los marcadores del PDF si los hay; si no, con los
@@ -660,7 +1074,20 @@ fn capitulos(
     let mut cortes: Vec<(usize, String, u8)> = Vec::new();
     let mut entradas: Vec<(usize, String, u8, Option<String>)> = Vec::new();
 
-    let marcadores: Vec<&Marcador> = marcadores.iter().filter(|m| m.pagina < total_paginas).collect();
+    let mut marcadores: Vec<&Marcador> = marcadores.iter().filter(|m| m.pagina < total_paginas).collect();
+    // Marcadores que dejan sin cubrir más del 60 % del libro de un tirón (p. ej. todos en la página del índice
+    // y en el glosario): no reflejan la estructura del libro y mejor usar los títulos
+    if marcadores.len() >= 5 && total_paginas >= 20 {
+        let mut pags: Vec<usize> = marcadores.iter().map(|m| m.pagina).collect();
+        pags.push(0);
+        pags.push(total_paginas);
+        pags.sort_unstable();
+        pags.dedup();
+        let hueco = pags.windows(2).map(|w| w[1] - w[0]).max().unwrap_or(0);
+        if hueco as f32 > total_paginas as f32 * 0.6 {
+            marcadores.clear();
+        }
+    }
     if marcadores.len() >= 2 {
         // Nivel por el que se corta: el más alto con al menos dos marcadores
         let sup = (0..=3u8).find(|n| marcadores.iter().filter(|m| m.nivel == *n).count() >= 2).unwrap_or(0);
@@ -722,6 +1149,16 @@ fn capitulos(
         }
     }
 
+    // El corte se lleva las marcas de página justo anteriores de la misma página (el capítulo empieza en ella)
+    for c in &mut cortes {
+        while c.0 > 0
+            && c.0 < bloques.len()
+            && matches!(bloques[c.0 - 1].1, Bloque::MarcaPagina(_))
+            && bloques[c.0 - 1].0 == bloques[c.0].0
+        {
+            c.0 -= 1;
+        }
+    }
     cortes.sort_by_key(|c| c.0);
     cortes.dedup_by_key(|c| c.0);
     let mut resto: Vec<Bloque> = bloques.into_iter().map(|(_, b)| b).collect();
@@ -736,7 +1173,7 @@ fn capitulos(
     for (k, (inicio, titulo, _)) in cortes.iter().enumerate() {
         let largo = cortes.get(k + 1).map(|c| c.0 - inicio).unwrap_or(usize::MAX).min(resto.len());
         let cola = resto.split_off(largo);
-        capitulos.push(Capitulo { titulo: Some(recortar(titulo)), bloques: resto });
+        capitulos.push(Capitulo { titulo: Some(con_palabra(&recortar(titulo), tx.capitulo)), bloques: resto });
         resto = cola;
     }
     if capitulos.is_empty() {
@@ -764,7 +1201,12 @@ fn capitulos(
     };
     let mut indice: Vec<EntradaIndice> = entradas
         .into_iter()
-        .map(|(b, titulo, nivel, ancla)| EntradaIndice { titulo: recortar(&titulo), nivel: nivel.clamp(1, 3), capitulo: cap_de_bloque(b), ancla })
+        .map(|(b, titulo, nivel, ancla)| EntradaIndice {
+            titulo: con_palabra(&recortar(&titulo), tx.capitulo),
+            nivel: nivel.clamp(1, 3),
+            capitulo: cap_de_bloque(b),
+            ancla,
+        })
         .collect();
     // El índice debe empezar en nivel 1 y no saltar niveles
     let mut anterior = 0u8;
@@ -784,6 +1226,11 @@ fn nivel_de_corte(niveles: &[u8], sup: u8, total_paginas: usize) -> u8 {
     if n_sig >= 2 * n_sup.max(1) && total_paginas as f32 / n_sig as f32 >= 2.0 { sup + 1 } else { sup }
 }
 
+/// Un capítulo que es solo un número («7») sale en el índice como «Capítulo 7».
+fn con_palabra(t: &str, capitulo: &str) -> String {
+    if es_numero_suelto(t) { format!("{capitulo} {}", t.trim()) } else { t.to_string() }
+}
+
 fn recortar(t: &str) -> String {
     let t = t.split_whitespace().collect::<Vec<_>>().join(" ");
     if t.chars().count() > 120 { format!("{}…", t.chars().take(117).collect::<String>()) } else { t }
@@ -798,6 +1245,22 @@ fn parecidos(a: &str, b: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn indice_impreso() {
+        let p = |v: &[(&str, Option<u32>)]| v.iter().map(|(a, b)| (a.to_string(), *b)).collect::<Vec<_>>();
+        assert_eq!(partir_entradas("Uno ....717 Dos y tres"), p(&[("Uno", Some(717)), ("Dos y tres", None)]));
+        assert_eq!(partir_entradas("En la infancia .. 61 Los problemas"), p(&[("En la infancia", Some(61)), ("Los problemas", None)]));
+        assert_eq!(partir_entradas("Sin nada que partir"), p(&[("Sin nada que partir", None)]));
+        assert_eq!(limpiar_titulo("MIS PROFESORES ______"), "MIS PROFESORES");
+        assert_eq!(limpiar_titulo("Índice. ______"), "Índice.");
+        assert_eq!(limpiar_titulo("snake_case"), "snake_case");
+        assert_eq!(limpiar_titulo("________"), "");
+        assert_eq!(sin_guia("Prefacio ........"), Some("Prefacio"));
+        assert_eq!(sin_guia("Y así siguió..."), None);
+        assert!(es_separador("________________________________"));
+        assert!(!es_separador("_a_"));
+    }
 
     #[test]
     fn numeros_de_pagina() {

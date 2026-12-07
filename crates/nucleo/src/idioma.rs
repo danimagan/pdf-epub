@@ -59,6 +59,8 @@ pub struct Textos {
     pub puntos_referencia: &'static str,
     pub imagen_de_pagina: &'static str,
     pub texto_principal: &'static str,
+    /// Para los capítulos que en el PDF son solo un número («7» → «Capítulo 7»).
+    pub capitulo: &'static str,
 }
 
 pub fn textos(idioma: Idioma) -> Textos {
@@ -73,6 +75,7 @@ pub fn textos(idioma: Idioma) -> Textos {
             puntos_referencia: "Puntos de referencia",
             imagen_de_pagina: "Imagen de la página",
             texto_principal: "Texto principal",
+            capitulo: "Capítulo",
         },
         Idioma::Catalan => Textos {
             indice: "Índex",
@@ -84,6 +87,7 @@ pub fn textos(idioma: Idioma) -> Textos {
             puntos_referencia: "Punts de referència",
             imagen_de_pagina: "Imatge de la pàgina",
             texto_principal: "Text principal",
+            capitulo: "Capítol",
         },
         Idioma::Ingles => Textos {
             indice: "Contents",
@@ -95,6 +99,7 @@ pub fn textos(idioma: Idioma) -> Textos {
             puntos_referencia: "Landmarks",
             imagen_de_pagina: "Image from page",
             texto_principal: "Main text",
+            capitulo: "Chapter",
         },
     }
 }

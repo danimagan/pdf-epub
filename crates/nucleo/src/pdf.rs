@@ -67,8 +67,10 @@ pub struct Region {
     pub y0: f32,
     pub x1: f32,
     pub y1: f32,
-    /// Trazados que contiene.
+    /// Trazados que contiene (dibujo vectorial).
     pub trazados: usize,
+    /// Si es una imagen: su resolución nativa en píxeles por punto (para renderizarla sin perder detalle).
+    pub nativa: Option<f32>,
 }
 
 impl Region {
@@ -111,7 +113,13 @@ fn regiones_vectoriales(pagina: &PdfPage, ancho_pag: f32, alto_pag: f32) -> Vec<
             y0: alto_pag - c.top().value,
             y1: alto_pag - c.bottom().value,
             trazados: 1,
+            nativa: None,
         };
+        // Fuera de la página no se ve: se recorta a la página
+        let r = Region { x0: r.x0.max(0.0), y0: r.y0.max(0.0), x1: r.x1.min(ancho_pag), y1: r.y1.min(alto_pag), ..r };
+        if r.x1 <= r.x0 || r.y1 <= r.y0 {
+            return;
+        }
         // Puntos sueltos y fondos de página enteros: fuera
         if (r.ancho() < 1.0 && r.alto() < 1.0) || (r.ancho() > ancho_pag * 0.9 && r.alto() > alto_pag * 0.9) {
             return;
@@ -142,6 +150,7 @@ fn regiones_vectoriales(pagina: &PdfPage, ancho_pag: f32, alto_pag: f32) -> Vec<
                 x1: actual.x1.max(r.x1),
                 y1: actual.y1.max(r.y1),
                 trazados: actual.trazados + r.trazados,
+                nativa: None,
             };
         }
         regiones.push(actual);
@@ -155,9 +164,9 @@ fn regiones_vectoriales(pagina: &PdfPage, ancho_pag: f32, alto_pag: f32) -> Vec<
     regiones
 }
 
-/// Renderiza las regiones de dibujo de una página como imágenes y quita de la página el texto y las imágenes
-/// que quedan dentro (ya salen en el dibujo; el texto pasa a ser el texto alternativo).
-fn dibujos_como_imagen(
+/// Renderiza las regiones de una página (imágenes y dibujos) como imágenes y quita de la página el texto que
+/// queda dentro (ya sale en la imagen; pasa a ser el texto alternativo).
+fn regiones_como_imagen(
     pagina_pdf: &PdfPage,
     pagina: &mut Pagina,
     regiones: &[Region],
@@ -166,9 +175,12 @@ fn dibujos_como_imagen(
 ) {
     // Fuera las regiones que en realidad son texto corrido con adornos (recuadros, puntos guía, subrayados):
     // tienen varias líneas de prosa, anchas y llenas. Las filas de una tabla son anchas pero con huecos.
-    let regiones: Vec<Region> = regiones
+    // Sobre una imagen, en cambio, la prosa se queda en el texto (revistas: texto sobre una foto) y solo los
+    // rótulos sueltos pasan al texto alternativo. Las páginas enteras forzadas (trazados 0, sin resolución
+    // nativa) se quedan siempre con todo. (región, quitar su texto del flujo)
+    let regiones: Vec<(Region, bool)> = regiones
         .iter()
-        .filter(|r| {
+        .filter_map(|r| {
             let prosa = pagina
                 .lineas
                 .iter()
@@ -188,32 +200,46 @@ fn dibujos_como_imagen(
                     pagina.numero, r.x0, r.y0, r.x1, r.y1, r.trazados, prosa
                 );
             }
-            prosa < 4
+            match (r.trazados, r.nativa) {
+                (0, None) => Some((*r, true)),
+                (0, Some(_)) => Some((*r, prosa < 4)),
+                _ => (prosa < 4).then_some((*r, true)),
+            }
         })
-        .copied()
         .collect();
     if regiones.is_empty() {
         return;
     }
-    let lado = if op.lado_max == 0 { 1600.0 } else { op.lado_max as f32 };
-    let mayor = regiones.iter().map(|r| r.ancho().max(r.alto())).fold(1.0, f32::max);
-    let escala = (lado / mayor).clamp(1.0, 4.0);
+    // Escala: la que pide el lado máximo para la región mayor, sin pasar de la resolución nativa de las
+    // imágenes (si solo hay imágenes) ni de 4×
+    let lado = if op.lado_max == 0 { 2400.0 } else { op.lado_max as f32 };
+    let mayor = regiones.iter().map(|(r, _)| r.ancho().max(r.alto())).fold(1.0, f32::max);
+    let mut escala = lado / mayor;
+    if regiones.iter().all(|(r, _)| r.nativa.is_some()) {
+        let nativa = regiones.iter().filter_map(|(r, _)| r.nativa).fold(1.0, f32::max);
+        escala = escala.min(nativa);
+    }
+    let escala = escala.clamp(1.0, 4.0);
     let Ok(mapa) = pagina_pdf.render_with_config(&PdfRenderConfig::new().scale_page_by_factor(escala)) else { return };
     let Ok(lienzo) = mapa.as_image() else { return };
     let (w, h) = lienzo.dimensions();
-    for r in &regiones {
-        let margen = 4.0;
+    for (r, quitar_texto) in &regiones {
+        let margen = if r.nativa.is_some() { 0.0 } else { 4.0 };
         let px = |v: f32, max: u32| ((v * escala).round().max(0.0) as u32).min(max);
         let (x0, y0) = (px(r.x0 - margen, w), px(r.y0 - margen, h));
         let (x1, y1) = (px(r.x1 + margen, w), px(r.y1 + margen, h));
         if x1 <= x0 + 8 || y1 <= y0 + 8 {
             continue;
         }
-        let recorte = lienzo.crop_imm(x0, y0, x1 - x0, y1 - y0);
+        let mut recorte = lienzo.crop_imm(x0, y0, x1 - x0, y1 - y0);
+        // Página entera: sin el margen en blanco de alrededor
+        if r.trazados == 0 && r.nativa.is_none() {
+            recorte = DynamicImage::ImageRgba8(sin_margen_blanco(recorte.to_rgba8()));
+        }
         // Texto de dentro: fuera del flujo, al texto alternativo
         let mut alt = String::new();
         pagina.lineas.retain(|l| {
-            let dentro = r.contiene((l.x0 + l.x1) / 2.0, l.y - l.tam * 0.3);
+            let dentro = *quitar_texto && r.contiene((l.x0 + l.x1) / 2.0, l.y - l.tam * 0.3);
             if dentro && alt.chars().count() < 300 {
                 if !alt.is_empty() {
                     alt.push(' ');
@@ -222,7 +248,6 @@ fn dibujos_como_imagen(
             }
             !dentro
         });
-        pagina.imagenes.retain(|i| !r.contiene(i.x + i.ancho / 2.0, i.y + i.alto / 2.0));
         let Some(mut imagen) = codificar(recorte, op, *siguiente_id, pagina.numero) else { continue };
         *siguiente_id += 1;
         imagen.alt = (!alt.is_empty()).then(|| alt.chars().take(300).collect());
@@ -318,16 +343,60 @@ pub fn leer(
         let ancho = pagina.width().value;
         let alto = pagina.height().value;
         let lineas = leer_lineas(&pagina, alto)?;
-        let imagenes = if img.incluir {
-            leer_imagenes(&doc, &pagina, i + 1, alto, img, &mut siguiente_id)
+        regiones.push(if img.incluir || (img.portada && i == 0) {
+            let mut rs = regiones_imagen(&pagina, ancho, alto);
+            // Un dibujo que cae dentro de una imagen ya sale en ella (y al revés)
+            let vectoriales = regiones_vectoriales(&pagina, ancho, alto);
+            let centro = |r: &Region| ((r.x0 + r.x1) / 2.0, (r.y0 + r.y1) / 2.0);
+            let vectoriales: Vec<Region> = vectoriales
+                .into_iter()
+                .filter(|v| !rs.iter().any(|r| { let (x, y) = centro(v); r.contiene(x, y) }))
+                .collect();
+            rs.retain(|r| !vectoriales.iter().any(|v| v.x0 <= r.x0 && v.y0 <= r.y0 && v.x1 >= r.x1 && v.y1 >= r.y1));
+            rs.extend(vectoriales);
+            rs.sort_by(|a, b| a.y0.total_cmp(&b.y0));
+            rs
         } else {
             Vec::new()
-        };
-        regiones.push(if img.incluir { regiones_vectoriales(&pagina, ancho, alto) } else { Vec::new() });
-        paginas.push(Pagina { numero: i + 1, ancho, alto, lineas, imagenes });
+        });
+        paginas.push(Pagina { numero: i + 1, ancho, alto, lineas, imagenes: Vec::new() });
     }
 
-    // Dibujos vectoriales como imagen, salvo los que se repiten en muchas páginas (marcos, adornos)
+    // Portada: la imagen grande de la primera página (sin repetirla luego en el texto) o la página entera
+    let mut portada = None;
+    if img.portada
+        && total > 0
+        && let Ok(p) = paginas_pdf.get(0)
+    {
+        let area = paginas[0].ancho * paginas[0].alto;
+        let grande = regiones[0]
+            .iter()
+            .enumerate()
+            .filter(|(_, r)| r.nativa.is_some() && r.ancho() * r.alto() >= area * 0.2)
+            .max_by(|a, b| (a.1.ancho() * a.1.alto()).total_cmp(&(b.1.ancho() * b.1.alto())))
+            .map(|(k, r)| (k, *r));
+        portada = match grande {
+            Some((k, r)) => {
+                regiones[0].remove(k);
+                renderizar_zona(&p, r, 1600, img.calidad_jpeg.max(80))
+            }
+            None => {
+                let entera = Region { x0: 0.0, y0: 0.0, x1: paginas[0].ancho, y1: paginas[0].alto, trazados: 0, nativa: None };
+                // Página de portada compuesta (imagen pequeña y título): toda ella es la portada, no se repite
+                let caracteres: usize = paginas[0].lineas.iter().map(|l| l.texto().chars().count()).sum();
+                if caracteres < 200 && !regiones[0].is_empty() {
+                    regiones[0].clear();
+                    paginas[0].lineas.clear();
+                }
+                renderizar_zona(&p, entera, 1600, img.calidad_jpeg.max(80))
+            }
+        };
+    }
+    if !img.incluir {
+        regiones.iter_mut().for_each(Vec::clear);
+    }
+
+    // Imágenes y dibujos, salvo los que se repiten en muchas páginas (marcos, logotipos, adornos)
     let firma = |r: &Region| ((r.x0 / 8.0) as i32, (r.y0 / 8.0) as i32, (r.x1 / 8.0) as i32, (r.y1 / 8.0) as i32);
     let mut veces: std::collections::HashMap<(i32, i32, i32, i32), usize> = std::collections::HashMap::new();
     for rs in &regiones {
@@ -338,16 +407,26 @@ pub fn leer(
     let repetida = (total / 5).max(3);
     for (i, rs) in regiones.iter().enumerate() {
         let mut rs: Vec<Region> = rs.iter().filter(|r| veces[&firma(r)] < repetida).copied().collect();
-        // Región casi de página entera: si la página apenas tiene texto, es un dibujo a toda página (mapa,
-        // esquema) y va la página entera como imagen; si tiene texto, es un fondo o un marco y no cuenta
+        // Región casi de página entera: si la página apenas tiene texto, es un dibujo o una imagen a toda
+        // página y va la página entera como imagen; si tiene texto, es un fondo o un marco y no cuenta
         let pag = &paginas[i];
         let area_pag = pag.ancho * pag.alto;
         if rs.iter().any(|r| r.ancho() * r.alto() > area_pag * 0.75) {
             let caracteres: usize = pag.lineas.iter().map(|l| l.texto().chars().count()).sum();
             if caracteres < 300 {
-                rs = vec![Region { x0: 0.0, y0: 0.0, x1: pag.ancho, y1: pag.alto, trazados: 0 }];
+                let nativa = rs.iter().filter_map(|r| r.nativa).reduce(f32::max);
+                rs = vec![Region { x0: 0.0, y0: 0.0, x1: pag.ancho, y1: pag.alto, trazados: 0, nativa }];
             } else {
                 rs.retain(|r| r.ancho() * r.alto() <= area_pag * 0.75);
+            }
+        }
+        // Texto girado o disperso (rótulos en vertical de una figura): casi todas las líneas son letras sueltas
+        // y como texto no se puede leer. La página entera va como imagen
+        if img.incluir {
+            let lineas = &paginas[i].lineas;
+            let sueltas = lineas.iter().filter(|l| l.texto().chars().filter(|c| !c.is_whitespace()).count() <= 2).count();
+            if lineas.len() >= 30 && sueltas * 10 >= lineas.len() * 6 {
+                rs = vec![Region { x0: 0.0, y0: 0.0, x1: pag.ancho, y1: pag.alto, trazados: 0, nativa: None }];
             }
         }
         if rs.is_empty() {
@@ -357,15 +436,9 @@ pub fn leer(
             return Err(Error::Cancelado);
         }
         if let Ok(p) = paginas_pdf.get(i as i32) {
-            dibujos_como_imagen(&p, &mut paginas[i], &rs, img, &mut siguiente_id);
+            regiones_como_imagen(&p, &mut paginas[i], &rs, img, &mut siguiente_id);
         }
     }
-
-    let portada = if img.portada && total > 0 {
-        renderizar_portada(&paginas_pdf.first().map_err(|e| Error::PdfDanado(format!("{e:?}")))?, img.calidad_jpeg)
-    } else {
-        None
-    };
 
     Ok(Documento { titulo, autor, paginas, marcadores, portada })
 }
@@ -505,31 +578,56 @@ fn leer_lineas(pagina: &PdfPage, alto: f32) -> Result<Vec<Linea>, Error> {
     Ok(lineas)
 }
 
-fn leer_imagenes(
-    doc: &PdfDocument,
-    pagina: &PdfPage,
-    numero: usize,
-    alto_pag: f32,
-    op: OpcionesImagen,
-    siguiente_id: &mut usize,
-) -> Vec<ImagenEnPagina> {
+/// Zonas de las imágenes de la página. No se extraen en bruto: se renderiza su zona de la página, que
+/// respeta volteos, giros, máscaras y transparencias (y no toca el documento, al contrario que
+/// `get_processed_image`, que reescribe la matriz de la imagen y estropea los renders posteriores).
+fn regiones_imagen(pagina: &PdfPage, ancho_pag: f32, alto_pag: f32) -> Vec<Region> {
     let mut v = Vec::new();
     for objeto in pagina.objects().iter() {
         let Some(img) = objeto.as_image_object() else { continue };
         let Ok(caja) = objeto.bounds() else { continue };
         let caja = caja.to_rect();
-        let (ancho, alto) = (caja.width().value, caja.height().value);
+        // Dentro de la página (las imágenes a sangre se salen)
+        let r = Region {
+            x0: caja.left().value.max(0.0),
+            x1: caja.right().value.min(ancho_pag),
+            y0: (alto_pag - caja.top().value).max(0.0),
+            y1: (alto_pag - caja.bottom().value).min(alto_pag),
+            trazados: 0,
+            nativa: None,
+        };
         // Adornos y viñetas diminutas: fuera
-        if ancho < 30.0 || alto < 30.0 {
+        if r.ancho() < 30.0 || r.alto() < 30.0 {
             continue;
         }
-        let Ok(dinamica) = img.get_processed_image(doc).or_else(|_| img.get_raw_image()) else { continue };
-        let Some(imagen) = codificar(dinamica, op, *siguiente_id, numero) else { continue };
-        *siguiente_id += 1;
-        v.push(ImagenEnPagina { x: caja.left().value, y: alto_pag - caja.top().value, alto, ancho, imagen });
+        let (pw, ph) = (img.width().unwrap_or(0) as f32, img.height().unwrap_or(0) as f32);
+        if pw < 8.0 || ph < 8.0 {
+            continue;
+        }
+        let lado_pt = (caja.width().value.max(caja.height().value)).max(1.0);
+        v.push(Region { nativa: Some(pw.max(ph) / lado_pt), ..r });
     }
-    v.sort_by(|a, b| a.y.total_cmp(&b.y));
-    v
+    // Imágenes que se tocan o se solapan (teselas de una imagen partida, marco y foto): una sola
+    let mut unidas: Vec<Region> = Vec::new();
+    for r in v {
+        let mut actual = r;
+        while let Some(i) = unidas.iter().position(|u| u.toca(&actual, 2.0)) {
+            let u = unidas.swap_remove(i);
+            actual = Region {
+                x0: actual.x0.min(u.x0),
+                y0: actual.y0.min(u.y0),
+                x1: actual.x1.max(u.x1),
+                y1: actual.y1.max(u.y1),
+                trazados: 0,
+                nativa: match (actual.nativa, u.nativa) {
+                    (Some(a), Some(b)) => Some(a.max(b)),
+                    (a, b) => a.or(b),
+                },
+            };
+        }
+        unidas.push(actual);
+    }
+    unidas
 }
 
 /// Reescala y codifica: JPEG si es una foto opaca; PNG si tiene transparencia o pocos colores.
@@ -573,12 +671,45 @@ fn es_dibujo(img: &DynamicImage) -> bool {
     true
 }
 
-fn renderizar_portada(pagina: &PdfPage, calidad: u8) -> Option<Imagen> {
-    let mapa = pagina.render_with_config(&PdfRenderConfig::new().set_target_width(1200)).ok()?;
-    let img = DynamicImage::ImageRgb8(mapa.as_image().ok()?.to_rgb8());
+/// Quita el margen casi blanco de alrededor de una imagen (deja un poco de aire).
+fn sin_margen_blanco(img: image::RgbaImage) -> image::RgbaImage {
+    let (w, h) = img.dimensions();
+    let tinta = |x: u32, y: u32| {
+        let p = img.get_pixel(x, y);
+        p[3] > 20 && (p[0] < 235 || p[1] < 235 || p[2] < 235)
+    };
+    let fila = |y: u32| (0..w).step_by(2).any(|x| tinta(x, y));
+    let columna = |x: u32| (0..h).step_by(2).any(|y| tinta(x, y));
+    let (Some(y0), Some(y1)) = ((0..h).find(|&y| fila(y)), (0..h).rev().find(|&y| fila(y))) else { return img };
+    let (Some(x0), Some(x1)) = ((0..w).find(|&x| columna(x)), (0..w).rev().find(|&x| columna(x))) else { return img };
+    let aire = (w.max(h) / 60).max(4);
+    let (x0, y0) = (x0.saturating_sub(aire), y0.saturating_sub(aire));
+    let (x1, y1) = ((x1 + aire).min(w - 1), (y1 + aire).min(h - 1));
+    if x1 <= x0 + 8 || y1 <= y0 + 8 {
+        return img;
+    }
+    image::imageops::crop_imm(&img, x0, y0, x1 - x0 + 1, y1 - y0 + 1).to_image()
+}
+
+/// Renderiza una zona de la página como JPEG con el lado mayor a `lado` píxeles (o su resolución nativa).
+fn renderizar_zona(pagina: &PdfPage, r: Region, lado: u32, calidad: u8) -> Option<Imagen> {
+    let mut escala = lado as f32 / r.ancho().max(r.alto()).max(1.0);
+    if let Some(n) = r.nativa {
+        escala = escala.min(n.max(1.0));
+    }
+    let escala = escala.clamp(0.5, 6.0);
+    let mapa = pagina.render_with_config(&PdfRenderConfig::new().scale_page_by_factor(escala)).ok()?;
+    let lienzo = mapa.as_image().ok()?;
+    let (w, h) = lienzo.dimensions();
+    let px = |v: f32, max: u32| ((v * escala).round().max(0.0) as u32).min(max);
+    let (x0, y0, x1, y1) = (px(r.x0, w), px(r.y0, h), px(r.x1, w), px(r.y1, h));
+    if x1 <= x0 + 8 || y1 <= y0 + 8 {
+        return None;
+    }
+    let img = DynamicImage::ImageRgb8(lienzo.crop_imm(x0, y0, x1 - x0, y1 - y0).to_rgb8());
     let (ancho, alto) = img.dimensions();
     let mut datos = Vec::new();
-    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut datos, calidad.max(80)).encode_image(&img).ok()?;
+    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut datos, calidad).encode_image(&img).ok()?;
     Some(Imagen { id: 0, datos, extension: "jpg", ancho, alto, pagina: 1, alt: None })
 }
 
@@ -600,7 +731,19 @@ pub fn renderizar_paginas(
             return Err(Error::Cancelado);
         }
         progreso(i + 1, total);
-        // Lado mayor de la página = `lado` píxeles (vertical o apaisada)
+        // Lado mayor de la página = `lado` píxeles (vertical o apaisada). En documentos de pocas páginas (mapas,
+        // infografías, carteles) más: la resolución de sus imágenes o unos 180 ppp si es vectorial, hasta 4096
+        let lado = if total <= 4 {
+            let largo = pagina.width().value.max(pagina.height().value).max(1.0);
+            let nativa = regiones_imagen(&pagina, pagina.width().value, pagina.height().value)
+                .iter()
+                .filter_map(|r| r.nativa)
+                .fold(0.0f32, f32::max);
+            let util = if nativa > 0.0 { nativa * largo } else { largo * 2.5 };
+            (util.min(4096.0) as u32).max(lado)
+        } else {
+            lado
+        };
         let config = if pagina.height().value >= pagina.width().value {
             PdfRenderConfig::new().set_target_height(lado as i32)
         } else {

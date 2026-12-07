@@ -59,7 +59,13 @@ fn css(estilo: Estilo) -> String {
          a[epub|type~=\"noteref\"]{{text-decoration:none;}}\n\
          sup{{font-size:.7em;line-height:0;vertical-align:super;}}\n\
          aside.nota{{font-size:.9em;margin:.6em 0;}}\n\
-         aside.nota p{{text-indent:0;text-align:left;}}\n"
+         aside.nota p{{text-indent:0;text-align:left;}}\n\
+         section.indice-impreso p{{text-indent:0;text-align:left;margin:.35em 0;hyphens:none;-webkit-hyphens:none;}}\n\
+         section.indice-impreso p.n1{{margin-top:.7em;}}\n\
+         section.indice-impreso p.n2{{margin-left:1.5em;}}\n\
+         section.indice-impreso p.n3{{margin-left:3em;}}\n\
+         section.indice-impreso p.desc{{font-style:italic;font-size:.9em;margin:0 0 .6em 1.5em;}}\n\
+         section.indice-impreso a{{text-decoration:none;color:inherit;}}\n"
     )
 }
 
@@ -107,6 +113,20 @@ fn en_linea(contenido: &[EnLinea], notas: &[crate::libro::Nota], llamadas: &mut 
 
 fn marca(n: usize, s: &mut String) {
     s.push_str(&format!("<span epub:type=\"pagebreak\" role=\"doc-pagebreak\" id=\"pag{n}\" aria-label=\"{n}\"></span>"));
+}
+
+/// Destino de un enlace del índice impreso: (texto normalizado, enlace, posición, página del PDF).
+type Destino = (String, String, usize, Option<usize>);
+
+/// Texto para comparar títulos: solo letras y números, en minúscula, y sin la numeración del principio
+/// («1. Lo más preciado», «XII: La vuelta» → «lomáspreciado», «lavuelta»).
+fn normalizar(t: &str) -> String {
+    let t = t.trim();
+    let num = t.chars().take_while(|c| c.is_ascii_digit() || "IVXLCDM".contains(*c)).count();
+    let resto = t.chars().skip(num).collect::<String>();
+    let sin_num = if num > 0 && resto.starts_with(['.', ':', '-', ')', '—', '–']) { resto.as_str() } else { t };
+    let n: String = sin_num.chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase).collect();
+    if n.chars().count() >= 3 { n } else { t.chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase).collect() }
 }
 
 fn nombre_capitulo(i: usize) -> String {
@@ -184,6 +204,13 @@ pub fn escribir(libro: &Libro, destino: &std::path::Path, estilo: Estilo) -> Res
     let mut primer_archivo: Vec<usize> = Vec::new();
     let mut posicion = 0usize;
     let mut k = 0usize;
+    // Índices impresos: van en su propio archivo, que se escribe al final (cuando ya se sabe dónde cae cada
+    // título al que enlazan). (archivo, posición, bloque)
+    let mut reservados: Vec<(usize, usize, &Option<String>, &Vec<crate::libro::EntradaImpresa>)> = Vec::new();
+    // Títulos escritos: (texto normalizado, enlace, posición, página del PDF), para enlazar las entradas del
+    // índice impreso
+    let mut titulos_escritos: Vec<Destino> = Vec::new();
+    let mut pagina_actual = 0usize;
     // Cierra el archivo: notas al pie al final (los lectores las muestran emergentes desde la llamada)
     let cerrar = |z: &mut ZipWriter<_>,
                   s: &mut String,
@@ -215,6 +242,7 @@ pub fn escribir(libro: &Libro, destino: &std::path::Path, estilo: Estilo) -> Res
         let seccion = if cap.titulo.is_some() { "chapter" } else { "frontmatter" };
         let abrir = || format!("{}<section epub:type=\"{seccion}\">\n", cabecera_xhtml(lang, &titulo, None));
         let mut s = abrir();
+        let vacio = s.len();
         let mut llamadas: Vec<usize> = Vec::new();
         for (ib, b) in cap.bloques.iter().enumerate() {
             if s.len() > TAM_ARCHIVO && ib + 1 < cap.bloques.len() && !matches!(b, Bloque::MarcaPagina(_)) {
@@ -230,6 +258,7 @@ pub fn escribir(libro: &Libro, destino: &std::path::Path, estilo: Estilo) -> Res
                     s.push_str("</p>\n");
                     for e in contenido {
                         if let EnLinea::Pagina(n) = e {
+                            pagina_actual = *n;
                             paginas.push((*n, k));
                             posicion += 1;
                             anclas.entry(format!("pag{n}")).or_insert((k, posicion));
@@ -240,6 +269,7 @@ pub fn escribir(libro: &Libro, destino: &std::path::Path, estilo: Estilo) -> Res
                     let n = (*nivel).clamp(1, 3);
                     posicion += 1;
                     anclas.entry(ancla.clone()).or_insert((k, posicion));
+                    titulos_escritos.push((normalizar(texto), format!("{}#{ancla}", nombre_capitulo(k)), posicion, Some(pagina_actual)));
                     s.push_str(&format!("<h{n} id=\"{ancla}\">{}</h{n}>\n", xml(texto)));
                 }
                 Bloque::Imagen { id } => {
@@ -253,7 +283,27 @@ pub fn escribir(libro: &Libro, destino: &std::path::Path, estilo: Estilo) -> Res
                     }
                 }
                 Bloque::Separador => s.push_str("<hr class=\"escena\"/>\n"),
+                Bloque::Indice { titulo: t, entradas } => {
+                    // Salto de página antes: cierra lo que haya en el archivo actual
+                    if s.len() > vacio {
+                        cerrar(&mut z, &mut s, &llamadas, k, &mut manifiesto, &mut lomo)?;
+                        k += 1;
+                        llamadas.clear();
+                    }
+                    posicion += 1;
+                    reservados.push((k, posicion, t, entradas));
+                    manifiesto.push_str(&format!(
+                        "<item id=\"c{}\" href=\"{}\" media-type=\"application/xhtml+xml\"/>\n",
+                        k + 1,
+                        nombre_capitulo(k)
+                    ));
+                    lomo.push_str(&format!("<itemref idref=\"c{}\"/>\n", k + 1));
+                    // …y después: lo que sigue va en otro archivo
+                    k += 1;
+                    s = abrir();
+                }
                 Bloque::MarcaPagina(n) => {
+                    pagina_actual = *n;
                     marca(*n, &mut s);
                     s.push('\n');
                     paginas.push((*n, k));
@@ -262,8 +312,11 @@ pub fn escribir(libro: &Libro, destino: &std::path::Path, estilo: Estilo) -> Res
                 }
             }
         }
-        cerrar(&mut z, &mut s, &llamadas, k, &mut manifiesto, &mut lomo)?;
-        k += 1;
+        // Sin archivo vacío al final de un capítulo que ya tiene alguno (tras un índice impreso)
+        if s.len() > vacio || k == *primer_archivo.last().unwrap_or(&0) {
+            cerrar(&mut z, &mut s, &llamadas, k, &mut manifiesto, &mut lomo)?;
+            k += 1;
+        }
     }
     paginas.sort_unstable();
     paginas.dedup_by_key(|p| p.0);
@@ -279,6 +332,59 @@ pub fn escribir(libro: &Libro, destino: &std::path::Path, estilo: Estilo) -> Res
             }
         }
     };
+    // Índices impresos, con cada entrada enlazada al título que mejor le corresponde (el más largo que coincide;
+    // mejor uno de después del índice)
+    let mut destinos = titulos_escritos;
+    for e in &libro.indice {
+        let (href, pos) = enlace(e.capitulo, &e.ancla);
+        destinos.push((normalizar(&e.titulo), href, pos, None));
+    }
+    for (kk, pos, titulo, entradas) in &reservados {
+        // Destino por el título
+        let por_titulo: Vec<Option<&Destino>> = entradas
+            .iter()
+            .map(|e| {
+                let n = normalizar(&e.texto);
+                if e.descripcion || n.chars().count() < 3 {
+                    return None;
+                }
+                destinos
+                    .iter()
+                    .filter(|(d, _, p, _)| *p > *pos && d.chars().count() >= 3 && (n.starts_with(d.as_str()) || d.starts_with(n.as_str())))
+                    .max_by_key(|(d, _, p, pag)| (d.len().min(n.len()), std::cmp::Reverse(*p), pag.is_some()))
+            })
+            .collect();
+        // Desfase entre la página impresa y la del PDF, según las entradas ya enlazadas (el más repetido, si
+        // lo comparten al menos tres y la mitad)
+        let mut desfases: HashMap<i64, usize> = HashMap::new();
+        for (e, d) in entradas.iter().zip(&por_titulo) {
+            if let (Some(impresa), Some((_, _, _, Some(pdf)))) = (e.pagina, d) {
+                *desfases.entry(*pdf as i64 - impresa as i64).or_default() += 1;
+            }
+        }
+        let total: usize = desfases.values().sum();
+        let desfase = desfases.iter().max_by_key(|(d, n)| (**n, std::cmp::Reverse(d.abs()))).filter(|(_, n)| **n >= 3 && **n * 2 >= total).map(|(d, _)| *d);
+
+        let mut s = cabecera_xhtml(lang, titulo.as_deref().unwrap_or(tx.indice), None);
+        s.push_str("<section class=\"indice-impreso\">\n");
+        s.push_str(&format!("<h1>{}</h1>\n", xml(titulo.as_deref().unwrap_or(tx.indice))));
+        for (e, d) in entradas.iter().zip(&por_titulo) {
+            let clase = format!("n{}{}", e.nivel.clamp(1, 3), if e.descripcion { " desc" } else { "" });
+            // Sin título equivalente: a su página, si se sabe el desfase
+            let destino = d.map(|d| d.1.clone()).or_else(|| {
+                let pag = (e.pagina? as i64 + desfase?) as usize;
+                let (archivo, p) = anclas.get(&format!("pag{pag}"))?;
+                (*p > *pos && !e.descripcion).then(|| format!("{}#pag{pag}", nombre_capitulo(*archivo)))
+            });
+            match destino {
+                Some(h) => s.push_str(&format!("<p class=\"{clase}\"><a href=\"{h}\">{}</a></p>\n", xml(&e.texto))),
+                None => s.push_str(&format!("<p class=\"{clase}\">{}</p>\n", xml(&e.texto))),
+            }
+        }
+        s.push_str("</section>\n</body>\n</html>\n");
+        poner(&mut z, &format!("OEBPS/{}", nombre_capitulo(*kk)), s.as_bytes(), comprimido)?;
+    }
+
     let mut nav = cabecera_xhtml(lang, tx.indice, None);
     nav.push_str(&format!("<nav epub:type=\"toc\" role=\"doc-toc\" id=\"toc\">\n<h1>{}</h1>\n", xml(tx.indice)));
     let mut ncx_puntos = String::new();

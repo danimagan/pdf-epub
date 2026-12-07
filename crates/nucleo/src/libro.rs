@@ -29,6 +29,20 @@ pub enum Bloque {
     Separador,
     /// Empieza la página `n` del PDF entre dos bloques (si cae dentro de un párrafo, va en `EnLinea::Pagina`).
     MarcaPagina(usize),
+    /// Índice impreso del libro (el de papel), sin guías ni números de página. Va en su propio archivo, con
+    /// salto de página antes y después, y cada entrada enlaza a su capítulo.
+    Indice { titulo: Option<String>, entradas: Vec<EntradaImpresa> },
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct EntradaImpresa {
+    pub texto: String,
+    /// 1, 2, 3 (por la sangría).
+    pub nivel: u8,
+    /// Texto que acompaña a una entrada (el resumen de un capítulo): va sin enlace.
+    pub descripcion: bool,
+    /// Número de página impreso (sirve para enlazar las entradas sin título equivalente en el texto).
+    pub pagina: Option<u32>,
 }
 
 #[derive(Debug, Clone)]
