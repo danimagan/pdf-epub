@@ -293,6 +293,7 @@ pub fn convertir(
         capitulos: maq.capitulos,
         indice: maq.indice,
         imagenes: maq.imagenes,
+        notas: maq.notas,
         paginas_pdf: doc.paginas.len(),
     };
     if esta_cancelado() {

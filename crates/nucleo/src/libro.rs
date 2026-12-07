@@ -8,6 +8,16 @@ pub enum EnLinea {
     Texto { texto: String, cursiva: bool, negrita: bool },
     /// Aquí empieza la página `n` (1, 2, 3…) del PDF: sirve para la *page-list* del EPUB.
     Pagina(usize),
+    /// Llamada a la nota al pie `id` (el índice en `Libro::notas`).
+    Nota(usize),
+}
+
+/// Nota al pie: se muestra emergente desde su llamada.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Nota {
+    /// Marca original: `3`, `*`, `†`…
+    pub marca: String,
+    pub contenido: Vec<EnLinea>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -60,5 +70,6 @@ pub struct Libro {
     pub capitulos: Vec<Capitulo>,
     pub indice: Vec<EntradaIndice>,
     pub imagenes: Vec<Imagen>,
+    pub notas: Vec<Nota>,
     pub paginas_pdf: usize,
 }

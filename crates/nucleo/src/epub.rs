@@ -41,6 +41,7 @@ fn css(estilo: Estilo) -> String {
     };
     format!(
         "@charset \"utf-8\";\n\
+         @namespace epub \"http://www.idpf.org/2007/ops\";\n\
          body{{margin:0 4%;line-height:1.45;hyphens:auto;-webkit-hyphens:auto;widows:2;orphans:2;}}\n\
          {parrafos}\n\
          p.centrado{{text-align:center;text-indent:0;}}\n\
@@ -54,7 +55,11 @@ fn css(estilo: Estilo) -> String {
          figure img{{max-width:100%;max-height:95vh;}}\n\
          body.portada{{margin:0;padding:0;text-align:center;}}\n\
          body.portada img{{max-width:100%;max-height:100vh;}}\n\
-         nav ol{{list-style:none;padding-left:1em;}}\n"
+         nav ol{{list-style:none;padding-left:1em;}}\n\
+         a[epub|type~=\"noteref\"]{{text-decoration:none;}}\n\
+         sup{{font-size:.7em;line-height:0;vertical-align:super;}}\n\
+         aside.nota{{font-size:.9em;margin:.6em 0;}}\n\
+         aside.nota p{{text-indent:0;text-align:left;}}\n"
     )
 }
 
@@ -69,7 +74,7 @@ fn cabecera_xhtml(idioma: &str, titulo: &str, clase: Option<&str>) -> String {
     )
 }
 
-fn en_linea(contenido: &[EnLinea], s: &mut String) {
+fn en_linea(contenido: &[EnLinea], notas: &[crate::libro::Nota], llamadas: &mut Vec<usize>, s: &mut String) {
     for e in contenido {
         match e {
             EnLinea::Texto { texto, cursiva, negrita } => {
@@ -82,6 +87,20 @@ fn en_linea(contenido: &[EnLinea], s: &mut String) {
                 }
             }
             EnLinea::Pagina(n) => marca(*n, s),
+            EnLinea::Nota(id) => {
+                let Some(nota) = notas.get(*id) else { continue };
+                // Solo la primera llamada lleva el id al que vuelve la nota
+                let id_llamada = if llamadas.contains(id) {
+                    String::new()
+                } else {
+                    llamadas.push(*id);
+                    format!(" id=\"r{id}\"")
+                };
+                s.push_str(&format!(
+                    "<a epub:type=\"noteref\" role=\"doc-noteref\"{id_llamada} href=\"#n{id}\"><sup>{}</sup></a>",
+                    xml(&nota.marca)
+                ));
+            }
         }
     }
 }
@@ -166,11 +185,12 @@ pub fn escribir(libro: &Libro, destino: &std::path::Path, estilo: Estilo) -> Res
         let titulo = cap.titulo.clone().unwrap_or_else(|| libro.titulo.clone());
         let mut s = cabecera_xhtml(lang, &titulo, None);
         s.push_str(&format!("<section epub:type=\"{}\">\n", if cap.titulo.is_some() { "chapter" } else { "frontmatter" }));
+        let mut llamadas: Vec<usize> = Vec::new();
         for b in &cap.bloques {
             match b {
                 Bloque::Parrafo { contenido, centrado } => {
                     s.push_str(if *centrado { "<p class=\"centrado\">" } else { "<p>" });
-                    en_linea(contenido, &mut s);
+                    en_linea(contenido, &libro.notas, &mut llamadas, &mut s);
                     s.push_str("</p>\n");
                     for e in contenido {
                         if let EnLinea::Pagina(n) = e {
@@ -205,6 +225,16 @@ pub fn escribir(libro: &Libro, destino: &std::path::Path, estilo: Estilo) -> Res
                     anclas.entry(format!("pag{n}")).or_insert((i, posicion));
                 }
             }
+        }
+        // Notas al pie del capítulo, al final: los lectores las muestran emergentes desde la llamada
+        for id in &llamadas {
+            let nota = &libro.notas[*id];
+            s.push_str(&format!(
+                "<aside epub:type=\"footnote\" role=\"doc-footnote\" class=\"nota\" id=\"n{id}\"><p><a href=\"#r{id}\">{}</a> ",
+                xml(&nota.marca)
+            ));
+            en_linea(&nota.contenido, &libro.notas, &mut Vec::new(), &mut s);
+            s.push_str("</p></aside>\n");
         }
         s.push_str("</section>\n</body>\n</html>\n");
         let nombre = nombre_capitulo(i);

@@ -7,8 +7,8 @@
 
 use crate::Idioma;
 use crate::idioma::{PALABRAS_DE_CAPITULO, textos};
-use crate::libro::{Bloque, Capitulo, EnLinea, EntradaIndice, Imagen};
-use crate::pdf::{Documento, Linea, Marcador};
+use crate::libro::{Bloque, Capitulo, EnLinea, EntradaIndice, Imagen, Nota};
+use crate::pdf::{Documento, Linea, Marcador, Tramo};
 use std::collections::HashMap;
 
 #[derive(Debug, Clone, Copy)]
@@ -20,6 +20,7 @@ pub struct Resultado {
     pub capitulos: Vec<Capitulo>,
     pub indice: Vec<EntradaIndice>,
     pub imagenes: Vec<Imagen>,
+    pub notas: Vec<Nota>,
     /// Muestra del texto normal, para detectar el idioma.
     pub muestra: String,
 }
@@ -201,11 +202,13 @@ struct Constructor<'a> {
     parrafo: Option<Vec<EnLinea>>,
     parrafo_centrado: bool,
     parrafo_pagina: usize,
-    imagenes_pendientes: Vec<usize>,
+    /// Bloques que esperan a que se cierre el párrafo abierto (imágenes, notas sin llamada).
+    pendientes: Vec<Bloque>,
     marcas_pendientes: Vec<usize>,
     capitular: Option<String>,
     idioma_ca: bool,
     anclas: usize,
+    notas: Vec<Nota>,
     _v: std::marker::PhantomData<&'a ()>,
 }
 
@@ -214,8 +217,17 @@ impl Constructor<'_> {
         if let Some(c) = self.parrafo.take() {
             self.bloques.push((self.parrafo_pagina, Bloque::Parrafo { contenido: c, centrado: self.parrafo_centrado }));
         }
-        for id in std::mem::take(&mut self.imagenes_pendientes) {
-            self.bloques.push((self.parrafo_pagina, Bloque::Imagen { id }));
+        for b in std::mem::take(&mut self.pendientes) {
+            self.bloques.push((self.parrafo_pagina, b));
+        }
+    }
+
+    /// Pone un bloque cuando se cierre el párrafo abierto (o ya, si no hay ninguno).
+    fn bloque_tras_parrafo(&mut self, pagina: usize, b: Bloque) {
+        if self.parrafo.is_some() {
+            self.pendientes.push(b);
+        } else {
+            self.bloques.push((pagina, b));
         }
     }
 
@@ -246,8 +258,16 @@ impl Constructor<'_> {
         self.bloques.push((pagina, Bloque::Titulo { nivel, texto, ancla }));
     }
 
-    /// Añade una línea de texto normal al párrafo abierto (o abre uno).
-    fn linea(&mut self, pagina: usize, linea: &Linea, nuevo: bool, centrado: bool) {
+    /// Añade una línea de texto normal al párrafo abierto (o abre uno). `llamada` dice si un tramo es la
+    /// llamada a una nota al pie (y a cuál).
+    fn linea(
+        &mut self,
+        pagina: usize,
+        linea: &Linea,
+        nuevo: bool,
+        centrado: bool,
+        llamada: &mut dyn FnMut(&Tramo, f32) -> Option<usize>,
+    ) {
         if nuevo || self.parrafo.is_none() {
             self.cerrar_parrafo();
             self.parrafo = Some(Vec::new());
@@ -255,23 +275,40 @@ impl Constructor<'_> {
             self.parrafo_pagina = pagina;
         }
         let ca = self.idioma_ca;
+        let capitular = self.capitular.take();
         let contenido = self.parrafo.as_mut().expect("párrafo abierto");
         for n in std::mem::take(&mut self.marcas_pendientes) {
             contenido.push(EnLinea::Pagina(n));
         }
-        let mut primera = true;
-        for t in &linea.tramos {
-            let mut texto = t.texto.clone();
-            if primera {
-                if let Some(cap) = self.capitular.take() {
-                    texto = format!("{cap}{texto}");
-                }
-                // Unir con la línea anterior: palabra partida con guion, o un espacio
-                let ultimo_texto = contenido.iter_mut().rev().find_map(|e| match e {
-                    EnLinea::Texto { texto, .. } => Some(texto),
-                    EnLinea::Pagina(_) => None,
-                });
-                if let Some(prev) = ultimo_texto {
+        unir(contenido, &linea.tramos, ca, capitular, &mut |t| llamada(t, linea.tam));
+    }
+}
+
+/// Añade los tramos de una línea a un párrafo: une la palabra partida con guion (y la ela geminada catalana)
+/// o pone un espacio, y convierte en llamada a nota los tramos que lo sean.
+fn unir(
+    contenido: &mut Vec<EnLinea>,
+    tramos: &[Tramo],
+    ca: bool,
+    prefijo: Option<String>,
+    llamada: &mut dyn FnMut(&Tramo) -> Option<usize>,
+) {
+    let mut primera = true;
+    for t in tramos {
+        if let Some(id) = llamada(t) {
+            contenido.push(EnLinea::Nota(id));
+            primera = false;
+            continue;
+        }
+        let mut texto = t.texto.clone();
+        if primera {
+            if let Some(p) = &prefijo {
+                texto = format!("{p}{texto}");
+            }
+            // ¿Con qué acaba lo anterior? (las marcas de página no cuentan)
+            let ultimo = contenido.iter().rposition(|e| !matches!(e, EnLinea::Pagina(_)));
+            match ultimo.map(|i| &mut contenido[i]) {
+                Some(EnLinea::Texto { texto: prev, .. }) => {
                     let empieza_minuscula = texto.chars().next().is_some_and(char::is_lowercase);
                     let antes = prev.chars().rev().nth(1);
                     if prev.ends_with('-') && antes.is_some_and(char::is_alphabetic) && empieza_minuscula {
@@ -284,15 +321,95 @@ impl Constructor<'_> {
                         prev.push(' ');
                     }
                 }
-                primera = false;
-            }
-            match contenido.last_mut() {
-                Some(EnLinea::Texto { texto: p, cursiva, negrita }) if *cursiva == t.cursiva && *negrita == t.negrita => {
-                    p.push_str(&texto)
+                Some(EnLinea::Nota(_)) if !texto.starts_with([' ', ',', '.', ';', ':', ')', '»', '”', '!', '?']) => {
+                    texto.insert(0, ' ')
                 }
-                _ => contenido.push(EnLinea::Texto { texto, cursiva: t.cursiva, negrita: t.negrita }),
+                _ => {}
             }
+            primera = false;
         }
+        match contenido.last_mut() {
+            Some(EnLinea::Texto { texto: p, cursiva, negrita }) if *cursiva == t.cursiva && *negrita == t.negrita => {
+                p.push_str(&texto)
+            }
+            _ => contenido.push(EnLinea::Texto { texto, cursiva: t.cursiva, negrita: t.negrita }),
+        }
+    }
+}
+
+/// Marca de nota al pie: `3`, `12`, `*`, `**`, `†`.
+fn es_marca(t: &str) -> bool {
+    let t = t.trim();
+    let n = t.chars().count();
+    (1..=3).contains(&n) && (t.chars().all(|c| c.is_ascii_digit()) || t.chars().all(|c| "*†‡§".contains(c)))
+}
+
+/// Cómo empieza una línea de la zona de notas.
+enum InicioNota {
+    /// Línea con solo la marca, diminuta: la nota empieza en la línea siguiente.
+    SoloMarca(String),
+    /// Nota nueva: marca y el resto de la línea.
+    Nueva(String, Vec<Tramo>),
+    /// Sigue la nota anterior.
+    Sigue,
+}
+
+fn inicio_nota(l: &Linea, cuerpo: f32) -> InicioNota {
+    let texto = l.texto();
+    if l.tam < cuerpo * 0.75 && es_marca(&texto) {
+        return InicioNota::SoloMarca(texto.trim().to_string());
+    }
+    if let Some(primero) = l.tramos.first() {
+        // Marca volada, más pequeña que el texto de la nota
+        if l.tramos.len() > 1 && primero.tam < l.tam * 0.85 && es_marca(&primero.texto) {
+            let mut tramos = l.tramos[1..].to_vec();
+            tramos[0].texto = tramos[0].texto.trim_start_matches(['.', ')', ' ']).to_string();
+            if tramos[0].texto.is_empty() {
+                tramos.remove(0);
+            }
+            return InicioNota::Nueva(primero.texto.trim().to_string(), tramos);
+        }
+        // «3 Es decir…», «3. Es decir…», «* Nota…»
+        let marca: String = primero.texto.chars().take_while(|c| c.is_ascii_digit() || "*†‡§".contains(*c)).collect();
+        let resto = &primero.texto[marca.len()..];
+        if es_marca(&marca) && (resto.starts_with([' ', '.', ')']) || resto.is_empty() && l.tramos.len() > 1) {
+            let mut tramos = l.tramos.clone();
+            tramos[0].texto = resto.trim_start_matches(['.', ')']).trim_start().to_string();
+            if tramos[0].texto.is_empty() {
+                tramos.remove(0);
+            }
+            return InicioNota::Nueva(marca, tramos);
+        }
+    }
+    InicioNota::Sigue
+}
+
+/// Busca la zona de notas al pie al final de la página: líneas de letra más pequeña que el cuerpo, abajo, que
+/// empiezan por una marca que también aparece volada en el texto (o que siguen una nota de la página anterior).
+/// Devuelve dónde empieza (`lineas.len()` si no hay).
+fn zona_notas(lineas: &[&Linea], m: &Medidas, alto: f32, hay_nota_previa: bool) -> usize {
+    let n = lineas.len();
+    let mut k = n;
+    while k > 0 && lineas[k - 1].tam < m.cuerpo * 0.88 {
+        k -= 1;
+    }
+    if k == n || k == 0 || lineas[k].y < alto * 0.45 {
+        return n;
+    }
+    // Marcas voladas en el texto de la página
+    let llamadas: Vec<String> = lineas[..k]
+        .iter()
+        .flat_map(|l| l.tramos.iter().filter(|t| t.tam < l.tam * 0.8 && es_marca(&t.texto)).map(|t| t.texto.trim().to_string()))
+        .collect();
+    let primera = (k..n).find(|&i| match inicio_nota(lineas[i], m.cuerpo) {
+        InicioNota::SoloMarca(mk) | InicioNota::Nueva(mk, _) => llamadas.contains(&mk),
+        InicioNota::Sigue => false,
+    });
+    let separada = lineas[k].y - lineas[k - 1].y > m.interlineado * 1.2;
+    match primera {
+        Some(i) if i == k => k,
+        Some(i) => if hay_nota_previa && separada { k } else { i },
+        None => if hay_nota_previa && separada && !llamadas.is_empty() { k } else { n },
     }
 }
 
@@ -317,11 +434,12 @@ pub fn maquetar(doc: &Documento, idioma: Idioma, op: OpcionesMaqueta) -> Resulta
         parrafo: None,
         parrafo_centrado: false,
         parrafo_pagina: 1,
-        imagenes_pendientes: Vec::new(),
+        pendientes: Vec::new(),
         marcas_pendientes: Vec::new(),
         capitular: None,
         idioma_ca: idioma == Idioma::Catalan,
         anclas: 0,
+        notas: Vec::new(),
         _v: std::marker::PhantomData,
     };
     let mut imagenes = Vec::new();
@@ -329,6 +447,7 @@ pub fn maquetar(doc: &Documento, idioma: Idioma, op: OpcionesMaqueta) -> Resulta
     let mut margenes_previos = Margenes { izq: 0.0, der: 0.0 };
     let mut prev: Option<(usize, f32, f32, String, bool)> = None; // (página, y, x1, texto, era_título)
     let mut tam_prev = m.cuerpo;
+    let mut ultima_nota: Option<(usize, usize)> = None; // (página, id)
 
     for (ip, p) in doc.paginas.iter().enumerate() {
         let n = p.numero;
@@ -346,15 +465,50 @@ pub fn maquetar(doc: &Documento, idioma: Idioma, op: OpcionesMaqueta) -> Resulta
 
         let mut imagenes_pag = p.imagenes.iter().peekable();
         let lineas: Vec<&Linea> = p.lineas.iter().enumerate().filter(|(i, _)| !quitar[ip][*i]).map(|(_, l)| l).collect();
+
+        // Notas al pie de esta página (y continuación de la de la página anterior)
+        let sigue_previa = ultima_nota.is_some_and(|(pag, _)| pag + 1 == n);
+        let inicio_notas = zona_notas(&lineas, &m, p.alto, sigue_previa);
+        let mut de_pagina: Vec<(String, usize)> = Vec::new(); // (marca, id)
+        let mut solo_marca: Option<String> = None;
+        let ca = c.idioma_ca;
+        for l in &lineas[inicio_notas..] {
+            let nueva = match (solo_marca.take(), inicio_nota(l, m.cuerpo)) {
+                (_, InicioNota::SoloMarca(mk)) => {
+                    solo_marca = Some(mk);
+                    continue;
+                }
+                (Some(mk), _) => Some((mk, l.tramos.clone())),
+                (None, InicioNota::Nueva(mk, tramos)) => Some((mk, tramos)),
+                (None, InicioNota::Sigue) => None,
+            };
+            match (nueva, ultima_nota) {
+                (Some((marca, mut tramos)), _) => {
+                    // Sin el punto o paréntesis que suele seguir a la marca («1. Texto», «1) Texto»)
+                    if let Some(t) = tramos.first_mut() {
+                        t.texto = t.texto.trim_start_matches(['.', ')', ' ']).to_string();
+                    }
+                    let id = c.notas.len();
+                    let mut contenido = Vec::new();
+                    unir(&mut contenido, &tramos, ca, None, &mut |_| None);
+                    c.notas.push(Nota { marca: marca.clone(), contenido });
+                    de_pagina.push((marca, id));
+                    ultima_nota = Some((n, id));
+                }
+                (None, Some((_, id))) => {
+                    unir(&mut c.notas[id].contenido, &l.tramos, ca, None, &mut |_| None);
+                    ultima_nota = Some((n, id));
+                }
+                (None, None) => {}
+            }
+        }
+        let lineas: Vec<&Linea> = lineas[..inicio_notas].to_vec();
+        let mut usadas: Vec<usize> = Vec::new();
         for (il, l) in lineas.iter().enumerate() {
             // Imágenes que quedan por encima de esta línea
             while let Some(img) = imagenes_pag.next_if(|im| im.y < l.y - l.tam) {
                 imagenes.push(img.imagen.clone());
-                if c.parrafo.is_some() {
-                    c.imagenes_pendientes.push(img.imagen.id);
-                } else {
-                    c.bloques.push((n, Bloque::Imagen { id: img.imagen.id }));
-                }
+                c.bloque_tras_parrafo(n, Bloque::Imagen { id: img.imagen.id });
             }
             let texto = l.texto();
             let largo = texto.chars().count();
@@ -417,25 +571,37 @@ pub fn maquetar(doc: &Documento, idioma: Idioma, op: OpcionesMaqueta) -> Resulta
                 muestra.push_str(&texto);
                 muestra.push(' ');
             }
-            c.linea(n, l, nuevo, centrado);
+            c.linea(n, l, nuevo, centrado, &mut |t, tam_linea| {
+                if t.tam >= tam_linea * 0.8 || !es_marca(&t.texto) {
+                    return None;
+                }
+                let id = de_pagina.iter().find(|(mk, _)| mk == t.texto.trim())?.1;
+                usadas.push(id);
+                Some(id)
+            });
             tam_prev = l.tam;
             prev = Some((n, l.y, l.x1, texto, false));
+        }
+        // Notas sin llamada en el texto: como párrafo aparte, para no perder nada
+        for (marca, id) in &de_pagina {
+            if !usadas.contains(id) {
+                let mut contenido = vec![EnLinea::Texto { texto: format!("{marca} "), cursiva: false, negrita: false }];
+                contenido.extend(c.notas[*id].contenido.iter().cloned());
+                c.bloque_tras_parrafo(n, Bloque::Parrafo { contenido, centrado: false });
+            }
         }
         // Imágenes por debajo de la última línea
         for img in imagenes_pag {
             imagenes.push(img.imagen.clone());
-            if c.parrafo.is_some() {
-                c.imagenes_pendientes.push(img.imagen.id);
-            } else {
-                c.bloques.push((n, Bloque::Imagen { id: img.imagen.id }));
-            }
+            c.bloque_tras_parrafo(n, Bloque::Imagen { id: img.imagen.id });
         }
     }
     c.cerrar_parrafo();
     c.soltar_marcas(doc.paginas.len());
 
+    let notas = std::mem::take(&mut c.notas);
     let (capitulos, indice) = capitulos(c.bloques, &doc.marcadores, idioma, doc.paginas.len());
-    Resultado { capitulos, indice, imagenes, muestra }
+    Resultado { capitulos, indice, imagenes, notas, muestra }
 }
 
 /// Corta los bloques en capítulos y arma el índice: con los marcadores del PDF si los hay; si no, con los
