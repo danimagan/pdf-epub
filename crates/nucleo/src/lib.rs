@@ -8,6 +8,8 @@ pub mod fijo;
 pub mod idioma;
 pub mod libro;
 pub mod maqueta;
+#[cfg(feature = "ocr")]
+pub mod ocr;
 pub mod pdf;
 
 pub use epub::Estilo;
@@ -49,6 +51,8 @@ pub enum Error {
     Lectura(String),
     Escritura(String),
     Cancelado,
+    /// El OCR no se ha podido cargar o ha fallado.
+    Ocr(String),
 }
 
 impl std::fmt::Display for Error {
@@ -61,6 +65,7 @@ impl std::fmt::Display for Error {
             Error::Lectura(e) => write!(f, "no se puede leer: {e}"),
             Error::Escritura(e) => write!(f, "no se puede escribir: {e}"),
             Error::Cancelado => write!(f, "cancelado"),
+            Error::Ocr(e) => write!(f, "OCR: {e}"),
         }
     }
 }
@@ -106,6 +111,10 @@ pub struct Opciones {
     pub subcarpetas: bool,
     /// Solo dice qué haría, sin escribir nada.
     pub simulacion: bool,
+    /// Pasar por el OCR las páginas escaneadas (si la carpeta `ocr/` está disponible).
+    pub ocr: bool,
+    /// Carpeta del OCR (`None`: la variable `PDF_EPUB_OCR` o `ocr/` junto al ejecutable).
+    pub carpeta_ocr: Option<PathBuf>,
 }
 
 impl Default for Opciones {
@@ -122,6 +131,8 @@ impl Default for Opciones {
             si_existe: SiExiste::Dejar,
             subcarpetas: true,
             simulacion: false,
+            ocr: true,
+            carpeta_ocr: None,
         }
     }
 }
@@ -145,7 +156,71 @@ pub struct Detalles {
     pub fijo: bool,
     pub bytes: u64,
     pub segundos: f32,
+    /// Páginas leídas con OCR.
+    pub paginas_ocr: usize,
+    /// Confianza media del OCR (0–1), si hubo páginas con OCR.
+    pub confianza_ocr: Option<f32>,
 }
+
+/// Por debajo de esta confianza media, el resultado del OCR conviene revisarlo.
+pub const CONFIANZA_OCR_REVISAR: f32 = 0.90;
+
+impl Detalles {
+    /// El OCR no está seguro de bastantes palabras: el estado es «Con OCR, revisar».
+    pub fn revisar(&self) -> bool {
+        self.confianza_ocr.is_some_and(|c| c < CONFIANZA_OCR_REVISAR)
+    }
+}
+
+/// Motores de OCR que leen páginas a la vez, y los hilos de cada uno: un motor por cada 4 núcleos (como mucho 4),
+/// porque un motor solo no aprovecha bien muchos núcleos.
+#[cfg(feature = "ocr")]
+fn reparto_ocr() -> (usize, usize) {
+    let nucleos = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(2);
+    let motores = (nucleos / 4).clamp(1, 4);
+    (motores, (nucleos / motores).clamp(1, 8))
+}
+
+/// Los motores de OCR del proceso: se cargan la primera vez que hacen falta (ONNX Runtime y los modelos) y se
+/// comparten entre conversiones.
+#[cfg(feature = "ocr")]
+static OCR: std::sync::OnceLock<Result<Vec<std::sync::Mutex<ocr::Ocr>>, String>> = std::sync::OnceLock::new();
+
+/// Lee una imagen con un motor libre (cargándolos si es la primera vez).
+#[cfg(feature = "ocr")]
+fn leer_con_ocr(carpeta: Option<&Path>, img: &image::RgbImage) -> Result<Vec<pdf::LineaOcr>, Error> {
+    let motores = OCR.get_or_init(|| {
+        let dir = ocr::carpeta(carpeta).ok_or_else(|| "no se encuentra la carpeta ocr/ con los modelos".to_string())?;
+        let (n, hilos) = reparto_ocr();
+        (0..n).map(|_| ocr::Ocr::cargar(&dir, hilos).map(std::sync::Mutex::new).map_err(|e| e.to_string())).collect()
+    });
+    let motores = motores.as_ref().map_err(|e| Error::Ocr(e.clone()))?;
+    // Hay tantos hilos leyendo como motores: siempre queda uno libre (si no, se espera al primero)
+    let mut motor = match motores.iter().find_map(|m| m.try_lock().ok()) {
+        Some(m) => m,
+        None => motores[0].lock().map_err(|_| Error::Ocr("bloqueado".into()))?,
+    };
+    motor.leer(img)
+}
+
+#[cfg(feature = "ocr")]
+fn hilos_ocr() -> usize {
+    reparto_ocr().0
+}
+
+#[cfg(not(feature = "ocr"))]
+fn hilos_ocr() -> usize {
+    1
+}
+
+#[cfg(not(feature = "ocr"))]
+fn leer_con_ocr(_: Option<&Path>, _: &image::RgbImage) -> Result<Vec<pdf::LineaOcr>, Error> {
+    Err(Error::Ocr("esta compilación no incluye OCR".into()))
+}
+
+/// Mínimo de letras por página (de media, en la muestra) para tratar un PDF sin texto como libro escaneado y no
+/// como cómic.
+const LETRAS_LIBRO_ESCANEADO: f32 = 600.0;
 
 /// Lo que va pasando, para la barra de progreso.
 #[derive(Debug, Clone)]
@@ -276,15 +351,26 @@ pub fn convertir(
         return Estado::Simulado { destino };
     }
 
+    let carpeta_ocr = op.carpeta_ocr.clone();
+    let leer_ocr = |img: &image::RgbImage| leer_con_ocr(carpeta_ocr.as_deref(), img);
+    let lector_ocr = pdf::LectorOcr { leer: &leer_ocr, hilos: hilos_ocr() };
+    let depurar = std::env::var_os("PDF_EPUB_DEPURAR").is_some();
     let fijo = match op.modo {
         Modo::Texto => false,
         Modo::Paginas => true,
         Modo::Automatico => match pdf::texto_por_pagina(pdfium, ruta) {
+            Ok(t) if t >= TEXTO_MINIMO_POR_PAGINA => false,
+            // Casi sin texto: libro escaneado (con OCR) o cómic (páginas como imagen)
             Ok(t) => {
-                if std::env::var_os("PDF_EPUB_DEPURAR").is_some() {
-                    eprintln!("{t:.0} caracteres por página: {}", ruta.display());
+                let muestra = if op.ocr { pdf::muestra_ocr(pdfium, ruta, lector_ocr) } else { Err(Error::Ocr(String::new())) };
+                if depurar {
+                    eprintln!("{t:.0} caracteres por página; muestra del OCR: {muestra:?}: {}", ruta.display());
                 }
-                t < TEXTO_MINIMO_POR_PAGINA
+                match muestra {
+                    Ok((letras, confianza)) => letras < LETRAS_LIBRO_ESCANEADO || confianza < 0.6,
+                    Err(Error::Ocr(_)) => true,
+                    Err(e) => return Estado::Fallo(e),
+                }
             }
             Err(e) => return Estado::Fallo(e),
         },
@@ -300,7 +386,8 @@ pub fn convertir(
         portada: op.portada,
     };
     let esta_cancelado = || cancelado.load(Ordering::Relaxed);
-    let doc = match pdf::leer(pdfium, ruta, img, |p, de| progreso(Evento::Pagina { pagina: p, de }), &esta_cancelado) {
+    let lector = op.ocr.then_some(lector_ocr);
+    let doc = match pdf::leer(pdfium, ruta, img, |p, de| progreso(Evento::Pagina { pagina: p, de }), &esta_cancelado, lector) {
         Ok(d) => d,
         Err(e) => return Estado::Fallo(e),
     };
@@ -318,7 +405,13 @@ pub fn convertir(
             .collect();
         idioma::detectar(&muestra).unwrap_or(Idioma::Castellano)
     });
-    let maq = maqueta::maquetar(&doc, idioma, opm);
+    let mut maq = maqueta::maquetar(&doc, idioma, opm);
+    // OCR: confianza (ponderada por páginas) y arreglos de lo que los modelos no saben leer («¡», «l·l»)
+    let confianzas: Vec<f32> = doc.paginas.iter().filter_map(|p| p.ocr).collect();
+    let confianza_ocr = (!confianzas.is_empty()).then(|| confianzas.iter().sum::<f32>() / confianzas.len() as f32);
+    if confianzas.len() * 2 >= doc.paginas.len().max(1) {
+        maqueta::corregir_ocr(&mut maq.capitulos, idioma);
+    }
     let (titulo, autor) = titulo_y_autor(&doc, ruta);
     let libro = libro::Libro {
         titulo,
@@ -350,6 +443,8 @@ pub fn convertir(
             fijo: false,
             bytes,
             segundos: inicio.elapsed().as_secs_f32(),
+            paginas_ocr: confianzas.len(),
+            confianza_ocr,
         },
     }
 }
@@ -383,7 +478,7 @@ fn convertir_fijo(
     let esta_cancelado = || cancelado.load(Ordering::Relaxed);
     // Metadatos, marcadores y el poco texto que haya (para el idioma), sin imágenes
     let sin_imagenes = pdf::OpcionesImagen { incluir: false, lado_max: 0, calidad_jpeg: op.calidad_jpeg, portada: false };
-    let doc = match pdf::leer(pdfium, ruta, sin_imagenes, |_, _| {}, &esta_cancelado) {
+    let doc = match pdf::leer(pdfium, ruta, sin_imagenes, |_, _| {}, &esta_cancelado, None) {
         Ok(d) => d,
         Err(e) => return Estado::Fallo(e),
     };
@@ -422,6 +517,8 @@ fn convertir_fijo(
                 fijo: true,
                 bytes,
                 segundos: inicio.elapsed().as_secs_f32(),
+                paginas_ocr: 0,
+                confianza_ocr: None,
             },
         },
         Err(e) => Estado::Fallo(e),

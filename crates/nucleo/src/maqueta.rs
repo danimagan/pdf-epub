@@ -1002,6 +1002,91 @@ fn indices_de_titulos(bloques: &mut Vec<(usize, Bloque)>) {
     }
 }
 
+/// Arreglos tras el OCR, que los modelos no saben leer:
+/// - castellano: la `¡` de apertura (la frase acaba en `!` y no empieza por `¡`);
+/// - catalán: la ela geminada, que se lee como `l-l` o `l.l` (`col-lecció` → `col·lecció`).
+pub fn corregir_ocr(capitulos: &mut [Capitulo], idioma: Idioma) {
+    for cap in capitulos.iter_mut() {
+        for b in cap.bloques.iter_mut() {
+            let Bloque::Parrafo { contenido, .. } = b else { continue };
+            for e in contenido.iter_mut() {
+                let EnLinea::Texto { texto, .. } = e else { continue };
+                match idioma {
+                    Idioma::Castellano => *texto = abrir_exclamaciones(texto),
+                    Idioma::Catalan => *texto = ela_geminada(texto),
+                    Idioma::Ingles => {}
+                }
+            }
+        }
+    }
+}
+
+/// Pone `¡` al principio de cada frase que acaba en `!` y no lo tiene.
+fn abrir_exclamaciones(t: &str) -> String {
+    let c: Vec<char> = t.chars().collect();
+    let mut inicio = 0; // dónde empieza la frase actual
+    let mut poner: Vec<usize> = Vec::new();
+    let mut cambiar: Vec<usize> = Vec::new();
+    let mut i = 0;
+    while i < c.len() {
+        match c[i] {
+            '!' => {
+                // Inicio de la frase: tras rayas, comillas y espacios
+                let mut k = inicio;
+                while k < i && (c[k].is_whitespace() || "—–-«\"“'‘(".contains(c[k])) {
+                    k += 1;
+                }
+                if !c[inicio..i].contains(&'¡') && k < i {
+                    // El OCR suele leer la `¡` como `i` o `j` pegada a la palabra: «iCochino!»
+                    let leida = (k..i).find(|&p| {
+                        "ijl|1".contains(c[p])
+                            && c[p + 1].is_uppercase()
+                            && (p == 0 || !c[p - 1].is_alphanumeric())
+                    });
+                    if let Some(p) = leida {
+                        cambiar.push(p);
+                    } else {
+                        poner.push(k);
+                    }
+                }
+                while i + 1 < c.len() && c[i + 1] == '!' {
+                    i += 1;
+                }
+                inicio = i + 1;
+            }
+            '.' | '?' | '…' | ':' | ';' => inicio = i + 1,
+            '—' if i > 0 && c[i - 1].is_whitespace() => inicio = i, // inciso del narrador en un diálogo
+            _ => {}
+        }
+        i += 1;
+    }
+    let mut r = String::with_capacity(t.len() + poner.len() * 2);
+    for (i, ch) in c.iter().enumerate() {
+        if poner.contains(&i) {
+            r.push('¡');
+        }
+        r.push(if cambiar.contains(&i) { '¡' } else { *ch });
+    }
+    r
+}
+
+/// `l-l` o `l.l` entre letras → `l·l`.
+fn ela_geminada(t: &str) -> String {
+    let c: Vec<char> = t.chars().collect();
+    let mut r = String::with_capacity(t.len());
+    for i in 0..c.len() {
+        let geminada = (c[i] == '-' || c[i] == '.')
+            && i >= 2
+            && i + 2 < c.len()
+            && c[i - 1].eq_ignore_ascii_case(&'l')
+            && c[i + 1] == 'l'
+            && c[i - 2].is_alphabetic()
+            && c[i + 2].is_alphabetic();
+        r.push(if geminada { '·' } else { c[i] });
+    }
+    r
+}
+
 /// Glosarios: diez títulos cortos o más seguidos, en orden alfabético y con texto entre ellos, son términos
 /// en negrita, no capítulos.
 fn glosarios(bloques: &mut [(usize, Bloque)]) {
@@ -1245,6 +1330,17 @@ fn parecidos(a: &str, b: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn arreglos_de_ocr() {
+        assert_eq!(abrir_exclamaciones("Qué bien! Y luego"), "¡Qué bien! Y luego");
+        assert_eq!(abrir_exclamaciones("—Ai, senyor! —va dir."), "—¡Ai, senyor! —va dir.");
+        assert_eq!(abrir_exclamaciones("Dijo: ¡ya está!"), "Dijo: ¡ya está!");
+        assert_eq!(abrir_exclamaciones("Fue así. Corre!!"), "Fue así. ¡Corre!!");
+        assert_eq!(abrir_exclamaciones("Decía: \"iCochino!\" y jAh!"), "Decía: \"¡Cochino!\" y ¡Ah!");
+        assert_eq!(ela_geminada("una col-lecció i el col.legi"), "una col·lecció i el col·legi");
+        assert_eq!(ela_geminada("parla-li"), "parla-li");
+    }
 
     #[test]
     fn indice_impreso() {

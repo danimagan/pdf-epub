@@ -20,3 +20,9 @@ local.properties
 /salida/
 /prototipos/*/target*/
 /prototipos/android/build/
+
+# Bibliotecas y modelos descargados por herramientas/recursos.sh (el diccionario sí se sube)
+/recursos/*
+!/recursos/ocr/
+/recursos/ocr/*
+!/recursos/ocr/dict.txt

@@ -31,6 +31,35 @@ pub struct Linea {
     pub hueco_max: f32,
 }
 
+/// Una línea leída por el OCR, en píxeles de la imagen de la página.
+#[derive(Debug, Clone)]
+pub struct LineaOcr {
+    pub x0: f32,
+    pub y0: f32,
+    pub x1: f32,
+    pub y1: f32,
+    pub texto: String,
+    /// Confianza media de sus caracteres (0–1).
+    pub confianza: f32,
+    /// Grosor medio del trazo en píxeles (la negrita lo tiene mayor).
+    pub grosor: f32,
+}
+
+/// Quien lee las páginas escaneadas (el OCR).
+#[derive(Clone, Copy)]
+pub struct LectorOcr<'a> {
+    /// Lee una imagen; se llama desde varios hilos a la vez. Devuelve `Error::Ocr` si el OCR no está disponible.
+    pub leer: &'a (dyn Fn(&image::RgbImage) -> Result<Vec<LineaOcr>, Error> + Sync),
+    /// Páginas que se leen a la vez.
+    pub hilos: usize,
+}
+
+/// Lo que sale del OCR de una página: sus líneas, la confianza y la zona de la ilustración (si hay).
+type PaginaOcr = (Vec<Linea>, f32, Option<[f32; 4]>);
+
+/// Ancho en píxeles al que se renderiza una página para el OCR (1200 lee igual que 1600 y gasta menos).
+const ANCHO_OCR: f32 = 1200.0;
+
 impl Linea {
     pub fn texto(&self) -> String {
         self.tramos.iter().map(|t| t.texto.as_str()).collect()
@@ -58,6 +87,8 @@ pub struct Pagina {
     pub alto: f32,
     pub lineas: Vec<Linea>,
     pub imagenes: Vec<ImagenEnPagina>,
+    /// Si el texto sale del OCR: la confianza media de la página.
+    pub ocr: Option<f32>,
 }
 
 /// Zona de la página con dibujo vectorial (gráfico, esquema, tabla con bordes). Coordenadas desde arriba.
@@ -316,7 +347,8 @@ pub fn leer(
     ruta: &Path,
     img: OpcionesImagen,
     mut progreso: impl FnMut(usize, usize),
-    cancelado: &dyn Fn() -> bool,
+    cancelado: &(dyn Fn() -> bool + Sync),
+    ocr: Option<LectorOcr>,
 ) -> Result<Documento, Error> {
     let doc = pdfium.load_pdf_from_file(ruta, None).map_err(|e| match e {
         PdfiumError::PdfiumLibraryInternalError(PdfiumInternalError::PasswordError) => Error::Protegido,
@@ -335,15 +367,51 @@ pub fn leer(
     let mut paginas = Vec::with_capacity(total);
     let mut siguiente_id = 1;
     let mut regiones: Vec<Vec<Region>> = Vec::with_capacity(total);
+    // Primero, el OCR de las páginas escaneadas, varias a la vez (es lo lento); el progreso es el suyo
+    let mut del_ocr = match ocr {
+        Some(lector) => ocr_en_paralelo(&doc, lector, &mut progreso, cancelado)?,
+        None => Vec::new(),
+    };
+    let hubo_ocr = del_ocr.iter().any(Option::is_some);
     for (i, pagina) in paginas_pdf.iter().enumerate() {
         if cancelado() {
             return Err(Error::Cancelado);
         }
-        progreso(i + 1, total);
+        if !hubo_ocr {
+            progreso(i + 1, total);
+        }
         let ancho = pagina.width().value;
         let alto = pagina.height().value;
-        let lineas = leer_lineas(&pagina, alto)?;
-        regiones.push(if img.incluir || (img.portada && i == 0) {
+        let mut lineas = leer_lineas(&pagina, alto)?;
+        // Página escaneada (casi sin texto y cubierta por una imagen): su texto, del OCR
+        let mut confianza_ocr = None;
+        let mut figura_ocr: Option<[f32; 4]> = None;
+        if let Some(resultado) = del_ocr.get_mut(i).and_then(Option::take) {
+            match resultado {
+                // Texto de verdad: bastante prosa (líneas largas), o poco texto pero sin nada más en la página (el
+                // final de un capítulo). Una lámina, una foto o un mapa con etiquetas se queda como imagen.
+                Ok((l, c, figura)) if c >= 0.75 && (letras_de_prosa(&l, ancho) >= 150 || (letras(&l) >= 20 && figura.is_none())) => {
+                    if std::env::var_os("PDF_EPUB_DEPURAR").is_some() {
+                        eprintln!("pág. {}: OCR, confianza {c:.2}, {} letras, figura {figura:?}", i + 1, letras(&l));
+                    }
+                    lineas = l;
+                    confianza_ocr = Some(c);
+                    figura_ocr = figura;
+                }
+                Ok(_) => {}
+                // Sin OCR disponible: la página se queda como imagen
+                Err(Error::Ocr(_)) => {}
+                Err(e) => return Err(e),
+            }
+        }
+        regiones.push(if confianza_ocr.is_some() {
+            // El escaneo ya es el texto; no se repite como imagen, salvo la ilustración que haya
+            let nativa = regiones_imagen(&pagina, ancho, alto).iter().filter_map(|r| r.nativa).fold(None, |m: Option<f32>, n| Some(m.map_or(n, |m| m.max(n))));
+            figura_ocr
+                .filter(|_| img.incluir)
+                .map(|[x0, y0, x1, y1]| vec![Region { x0, y0, x1, y1, trazados: 0, nativa }])
+                .unwrap_or_default()
+        } else if img.incluir || (img.portada && i == 0) {
             let mut rs = regiones_imagen(&pagina, ancho, alto);
             // Un dibujo que cae dentro de una imagen ya sale en ella (y al revés)
             let vectoriales = regiones_vectoriales(&pagina, ancho, alto);
@@ -359,7 +427,7 @@ pub fn leer(
         } else {
             Vec::new()
         });
-        paginas.push(Pagina { numero: i + 1, ancho, alto, lineas, imagenes: Vec::new() });
+        paginas.push(Pagina { numero: i + 1, ancho, alto, lineas, imagenes: Vec::new(), ocr: confianza_ocr });
     }
 
     // Portada: la imagen grande de la primera página (sin repetirla luego en el texto) o la página entera
@@ -440,6 +508,8 @@ pub fn leer(
         }
     }
 
+    romanos_del_ocr(&mut paginas);
+    igualar_tamanos_ocr(&mut paginas);
     Ok(Documento { titulo, autor, paginas, marcadores, portada })
 }
 
@@ -689,6 +759,258 @@ fn sin_margen_blanco(img: image::RgbaImage) -> image::RgbaImage {
         return img;
     }
     image::imageops::crop_imm(&img, x0, y0, x1 - x0 + 1, y1 - y0 + 1).to_image()
+}
+
+/// OCR de las páginas escaneadas del documento. PDFium no admite hilos: este hilo renderiza las páginas y otros
+/// las leen (`lector.hilos` a la vez). Cada posición es el resultado de esa página, o `None` si no es escaneada.
+fn ocr_en_paralelo(
+    doc: &PdfDocument,
+    lector: LectorOcr,
+    progreso: &mut impl FnMut(usize, usize),
+    cancelado: &(dyn Fn() -> bool + Sync),
+) -> Result<Vec<Option<Result<PaginaOcr, Error>>>, Error> {
+    use std::sync::{Mutex, mpsc};
+    let paginas = doc.pages();
+    let total = paginas.len() as usize;
+    let resultados: Mutex<Vec<Option<Result<PaginaOcr, Error>>>> = Mutex::new((0..total).map(|_| None).collect());
+    let (envio, recibo) = mpsc::sync_channel::<(usize, image::RgbImage, f32)>(lector.hilos * 2);
+    let recibo = Mutex::new(recibo);
+    std::thread::scope(|hilos| {
+        let envio = envio; // se suelta al salir, aunque sea por un error: así terminan los hilos
+        for _ in 0..lector.hilos.max(1) {
+            hilos.spawn(|| {
+                // La cola se bloquea solo para sacar la página, no mientras se lee
+                let siguiente = || recibo.lock().ok()?.recv().ok();
+                while let Some((i, img, ancho)) = siguiente() {
+                    if cancelado() {
+                        continue; // vacía la cola sin leer
+                    }
+                    let r = (lector.leer)(&img).map(|leidas| procesar_ocr(&img, leidas, ancho));
+                    if let Ok(mut v) = resultados.lock() {
+                        v[i] = Some(r);
+                    }
+                }
+            });
+        }
+        for (i, pagina) in paginas.iter().enumerate() {
+            if cancelado() {
+                return Err(Error::Cancelado);
+            }
+            progreso(i + 1, total);
+            let (ancho, alto) = (pagina.width().value, pagina.height().value);
+            if !es_escaneada(&pagina, ancho, alto) {
+                continue;
+            }
+            let img = imagen_para_ocr(&pagina)?;
+            if envio.send((i, img, ancho)).is_err() {
+                break;
+            }
+        }
+        Ok(())
+    })?;
+    if cancelado() {
+        return Err(Error::Cancelado);
+    }
+    resultados.into_inner().map_err(|_| Error::Ocr("OCR interrumpido".into()))
+}
+
+/// ¿Página escaneada? Casi sin texto (menos de 20 letras) y con una imagen que cubre al menos el 40 %.
+fn es_escaneada(pagina: &PdfPage, ancho: f32, alto: f32) -> bool {
+    // Primero lo rápido: alguna imagen grande (sin mirar su recorte ni su matriz); luego, el texto
+    let imagen_grande = pagina.objects().iter().any(|o| {
+        o.object_type() == PdfPageObjectType::Image
+            && o.bounds().is_ok_and(|b| b.width().value * b.height().value >= ancho * alto * 0.4)
+    });
+    imagen_grande
+        && pagina.text().map(|t| t.all().chars().filter(|c| c.is_alphanumeric()).count()).unwrap_or(0) < 20
+        && regiones_imagen(pagina, ancho, alto).iter().any(|r| r.ancho() * r.alto() >= ancho * alto * 0.4)
+}
+
+fn letras(lineas: &[Linea]) -> usize {
+    lineas.iter().map(|l| l.texto().chars().filter(|c| c.is_alphanumeric()).count()).sum()
+}
+
+/// Letras en líneas largas (25 caracteres o más, y un tercio del ancho de la página): las de la prosa, no las de
+/// las etiquetas o la leyenda de un mapa o un dibujo.
+fn letras_de_prosa(lineas: &[Linea], ancho: f32) -> usize {
+    lineas
+        .iter()
+        .filter(|l| l.x1 - l.x0 >= ancho / 3.0)
+        .map(|l| l.texto())
+        .filter(|t| t.chars().count() >= 25)
+        .map(|t| t.chars().filter(|c| c.is_alphanumeric()).count())
+        .sum()
+}
+
+/// Pasa una página por el OCR: sus líneas (en puntos, como las del PDF) y la confianza media.
+/// La página como imagen para el OCR.
+fn imagen_para_ocr(pagina: &PdfPage) -> Result<image::RgbImage, Error> {
+    // Apaisada (dos páginas escaneadas juntas): más ancho, para que la letra quede del mismo tamaño
+    let px = if pagina.width().value > pagina.height().value { ANCHO_OCR * 1.6 } else { ANCHO_OCR };
+    let mapa = pagina
+        .render_with_config(&PdfRenderConfig::new().set_target_width(px as i32))
+        .map_err(|e| Error::PdfDanado(format!("{e:?}")))?;
+    Ok(mapa.as_image().map_err(|e| Error::PdfDanado(format!("{e:?}")))?.to_rgb8())
+}
+
+/// Del OCR de la imagen de una página (de `ancho` puntos) a sus líneas en puntos, como las del PDF. También da la
+/// confianza media y la zona (en puntos) de la ilustración que haya fuera del texto.
+fn procesar_ocr(img: &image::RgbImage, mut leidas: Vec<LineaOcr>, ancho: f32) -> PaginaOcr {
+    let escala = ancho / img.width() as f32; // puntos por píxel
+    // Lo que el OCR lee con poca seguridad no es texto (los cromosomas de un cariotipo se leen «1111»): por
+    // debajo de 0,8 cuenta como dibujo al buscar la ilustración, y por debajo de 0,6 se descarta (salvo los números
+    // cortos, como el «II» de un capítulo, que se leen con poca seguridad y se arreglan luego con `romanos_del_ocr`)
+    let seguras: Vec<LineaOcr> = leidas.iter().filter(|l| l.confianza >= 0.8).cloned().collect();
+    let figura = figura_fuera_del_texto(img, &seguras).map(|z| z.map(|v| v * escala));
+    leidas.retain(|l| {
+        l.confianza >= 0.6 || (l.texto.chars().count() <= 4 && l.texto.chars().all(|c| "1Il|IVXLC".contains(c) || c.is_ascii_digit()))
+    });
+    let confianza = leidas.iter().map(|l| l.confianza * l.texto.chars().count() as f32).sum::<f32>()
+        / leidas.iter().map(|l| l.texto.chars().count() as f32).sum::<f32>().max(1.0);
+    // Negrita: trazo claramente más grueso que el del texto de la página (en proporción a la altura de la línea)
+    let mut grosores: Vec<f32> =
+        leidas.iter().filter(|l| l.texto.chars().count() > 20).map(|l| l.grosor / (l.y1 - l.y0).max(1.0)).collect();
+    grosores.sort_by(f32::total_cmp);
+    let grosor_texto = grosores.get(grosores.len() / 2).copied();
+    let lineas = leidas
+        .into_iter()
+        .map(|l| {
+            // La caja del detector abarca de las ascendentes a las descendentes, con algo de margen: su alto es más o
+            // menos el tamaño de la letra, y la línea base está a un cuarto del borde inferior
+            let propio = l.y1 - l.y0;
+            let alto = propio * escala;
+            let tam = (alto * FACTOR_TAM_OCR).max(1.0);
+            // El texto normal llega a 1,2 veces la mediana; la negrita, de 1,27 en adelante
+            let negrita = grosor_texto.is_some_and(|g| l.grosor / propio.max(1.0) > g * 1.25);
+            Linea {
+                tramos: vec![Tramo { texto: separar_numero(l.texto), tam, negrita, cursiva: false }],
+                x0: l.x0 * escala,
+                x1: l.x1 * escala,
+                y: l.y1 * escala - alto * 0.25,
+                tam,
+                hueco_max: 0.0,
+            }
+        })
+        .collect();
+    (lineas, confianza, figura)
+}
+
+/// Números de capítulo romanos leídos por el OCR: con letra de remates, `I` y `1` (o `l`, `|`) son casi iguales.
+/// Si los números sueltos de las páginas con OCR son sobre todo romanos (`III`, `IV`…), las líneas hechas solo de
+/// esos trazos (`1`, `I1`, `l1`) son `I`, `II`, `III`.
+fn romanos_del_ocr(paginas: &mut [Pagina]) {
+    let sueltos = || {
+        paginas.iter().filter(|p| p.ocr.is_some()).flat_map(|p| p.lineas.iter()).map(|l| l.texto()).filter(|t| t.chars().count() <= 6)
+    };
+    let romanos = sueltos().filter(|t| t.chars().all(|c| "IVXLC".contains(c)) && t.chars().any(|c| "VXLC".contains(c)) || t == "III").count();
+    let arabigos = sueltos().filter(|t| t.chars().all(|c| c.is_ascii_digit()) && t.chars().any(|c| c != '1')).count();
+    if romanos < 2 || romanos <= arabigos {
+        return;
+    }
+    for l in paginas.iter_mut().filter(|p| p.ocr.is_some()).flat_map(|p| p.lineas.iter_mut()) {
+        let t = l.texto();
+        let n = t.chars().count();
+        if (1..=3).contains(&n) && t.chars().all(|c| "1Il|".contains(c)) && t != "I".repeat(n) {
+            l.tramos = vec![Tramo { texto: "I".repeat(n), ..l.tramos[0].clone() }];
+        }
+    }
+}
+
+/// Ilustración de una página escaneada: la tinta que queda fuera de las líneas de texto (sin contar los bordes,
+/// donde los escaneos tienen sombras). Si es más del 0,5 % de la página, su zona en píxeles (sin los puntos
+/// sueltos de los extremos: del percentil 1 al 99).
+fn figura_fuera_del_texto(img: &image::RgbImage, lineas: &[LineaOcr]) -> Option<[f32; 4]> {
+    let (w, h) = img.dimensions();
+    let (bx, by) = (w / 30, h / 30);
+    let mut texto = vec![false; (w * h) as usize];
+    for l in lineas {
+        let m = ((l.y1 - l.y0) * 0.3) as u32;
+        let (x0, y0) = ((l.x0 as u32).saturating_sub(m), (l.y0 as u32).saturating_sub(m));
+        let (x1, y1) = ((l.x1 as u32 + m).min(w), (l.y1 as u32 + m).min(h));
+        for y in y0..y1 {
+            texto[(y * w + x0) as usize..(y * w + x1) as usize].fill(true);
+        }
+    }
+    let (mut xs, mut ys) = (Vec::new(), Vec::new());
+    for y in by..h - by {
+        for x in bx..w - bx {
+            let p = img.get_pixel(x, y);
+            let luz = (p[0] as u32 * 3 + p[1] as u32 * 6 + p[2] as u32) / 10;
+            if luz < 110 && !texto[(y * w + x) as usize] {
+                xs.push(x);
+                ys.push(y);
+            }
+        }
+    }
+    if (xs.len() as f32) < (w * h) as f32 * 0.005 {
+        return None;
+    }
+    xs.sort_unstable();
+    ys.sort_unstable();
+    let pct = |v: &[u32], p: f32| v[((v.len() - 1) as f32 * p) as usize] as f32;
+    Some([pct(&xs, 0.01), pct(&ys, 0.01), pct(&xs, 0.99) + 1.0, pct(&ys, 0.99) + 1.0])
+}
+
+/// El OCR a veces se come el espacio entre la palabra y el número de un encabezado: `CAPÍTOL1` → `CAPÍTOL 1`.
+fn separar_numero(t: String) -> String {
+    let letras = t.chars().take_while(|c| c.is_alphabetic()).count();
+    let resto: String = t.chars().skip(letras).collect();
+    if letras >= 4 && !resto.is_empty() && resto.chars().all(|c| c.is_ascii_digit()) {
+        format!("{} {resto}", t.chars().take(letras).collect::<String>())
+    } else {
+        t
+    }
+}
+
+/// El alto de la caja del OCR cambia con las letras de cada línea (con o sin `l`, `g`, acentos en mayúsculas…):
+/// las líneas cerca del tamaño mediano del documento son del tamaño del texto, para que no parezca que la letra
+/// cambia a cada línea (y eso abra párrafos o haga títulos). Los títulos de verdad más grandes se quedan.
+fn igualar_tamanos_ocr(paginas: &mut [Pagina]) {
+    let mut tams: Vec<f32> = paginas
+        .iter()
+        .filter(|p| p.ocr.is_some())
+        .flat_map(|p| p.lineas.iter())
+        .filter(|l| l.texto().chars().count() > 20)
+        .map(|l| l.tam)
+        .collect();
+    if tams.is_empty() {
+        return;
+    }
+    tams.sort_by(f32::total_cmp);
+    let m = tams[tams.len() / 2];
+    for l in paginas.iter_mut().filter(|p| p.ocr.is_some()).flat_map(|p| p.lineas.iter_mut()) {
+        if l.tam > m * 0.8 && l.tam < m * 1.3 {
+            l.tam = m;
+            for t in &mut l.tramos {
+                t.tam = m;
+            }
+        }
+    }
+}
+
+/// Del alto de la caja del OCR al tamaño de letra (calibrado con páginas de texto real).
+const FACTOR_TAM_OCR: f32 = 0.95;
+
+/// Muestra del OCR en unas páginas del centro del documento: letras de prosa por página y confianza media. Sirve para
+/// decidir si un PDF sin texto es un libro escaneado (mucho texto) o un cómic (poco).
+pub fn muestra_ocr(pdfium: &Pdfium, ruta: &Path, lector: LectorOcr) -> Result<(f32, f32), Error> {
+    let ocr_de_pagina = |p: &PdfPage| -> Result<PaginaOcr, Error> {
+        let img = imagen_para_ocr(p)?;
+        Ok(procesar_ocr(&img, (lector.leer)(&img)?, p.width().value))
+    };
+    let doc = pdfium.load_pdf_from_file(ruta, None).map_err(|e| Error::PdfDanado(format!("{e:?}")))?;
+    let paginas = doc.pages();
+    let total = paginas.len() as usize;
+    let elegidas: Vec<usize> = if total <= 3 { (0..total).collect() } else { vec![total / 4, total / 2, total * 3 / 4] };
+    let (mut letras, mut confianza) = (0usize, 0f32);
+    for &i in &elegidas {
+        let p = paginas.get(i as i32).map_err(|e| Error::PdfDanado(format!("{e:?}")))?;
+        let (lineas, c, _) = ocr_de_pagina(&p)?;
+        letras += letras_de_prosa(&lineas, p.width().value);
+        confianza += c;
+    }
+    let n = elegidas.len().max(1) as f32;
+    Ok((letras as f32 / n, confianza / n))
 }
 
 /// Renderiza una zona de la página como JPEG con el lado mayor a `lado` píxeles (o su resolución nativa).

@@ -10,3 +10,10 @@ repository.workspace = true
 pdfium-render = "0.9.7"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 zip = { version = "9", default-features = false, features = ["deflate"] }
+# ONNX Runtime para el OCR: se carga en tiempo de ejecución (load-dynamic) solo si hay páginas escaneadas.
+# Commit de pykeio/ort revisado el 07/12/2026; nunca descarga binarios (sin `download-binaries`).
+ort = { git = "https://github.com/pykeio/ort", rev = "2092bf40d07032e2eec459e0942a953e97153a88", default-features = false, features = ["load-dynamic"], optional = true }
+
+[features]
+default = ["ocr"]
+ocr = ["dep:ort"]

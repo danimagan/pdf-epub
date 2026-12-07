@@ -26,6 +26,8 @@ Opciones:
   --imagenes-px <n>    lado mayor de las imágenes (por defecto 1200; 0 = original)
   --estilo <clasico|moderno>
   --idioma <es|ca|en>  idioma de los libros (por defecto se detecta)
+  --sin-ocr            no pasa por el OCR las páginas escaneadas (van como imagen)
+  --ocr <carpeta>      carpeta del OCR (por defecto: ocr/ junto al ejecutable)
   --simulacion         dice qué haría, sin escribir nada
   --pdfium <carpeta>   carpeta donde está la biblioteca PDFium
   -h, --help           esta ayuda
@@ -62,6 +64,11 @@ fn main() -> ExitCode {
             "--sin-portada" => op.portada = false,
             "--con-cabeceras" => op.quitar_cabeceras = false,
             "--simulacion" => op.simulacion = true,
+            "--sin-ocr" => op.ocr = false,
+            "--ocr" => match valor(&s) {
+                Some(v) => op.carpeta_ocr = Some(PathBuf::from(v)),
+                None => return ExitCode::from(2),
+            },
             "--imagenes-px" => match valor(&s).and_then(|v| v.parse().ok()) {
                 Some(n) => op.lado_imagen = n,
                 None => return ExitCode::from(2),
@@ -128,16 +135,24 @@ fn main() -> ExitCode {
                     d.bytes as f64 / 1_048_576.0,
                     d.segundos
                 ),
-                Estado::Convertido { destino, detalles: d } => println!(
-                    "  ✅ {} ({} págs., {} capítulos, {} imágenes, idioma {}, {:.1} MB, {:.1} s)",
-                    destino.display(),
-                    d.paginas,
-                    d.capitulos,
-                    d.imagenes,
-                    d.idioma.unwrap_or("?"),
-                    d.bytes as f64 / 1_048_576.0,
-                    d.segundos
-                ),
+                Estado::Convertido { destino, detalles: d } => {
+                    let ocr = match d.confianza_ocr {
+                        Some(c) => format!(", OCR en {} págs. (confianza {:.0} %)", d.paginas_ocr, c * 100.0),
+                        None => String::new(),
+                    };
+                    println!(
+                        "  {} {} ({} págs., {} capítulos, {} imágenes, idioma {}{ocr}, {:.1} MB, {:.1} s){}",
+                        if d.revisar() { "🟠" } else { "✅" },
+                        destino.display(),
+                        d.paginas,
+                        d.capitulos,
+                        d.imagenes,
+                        d.idioma.unwrap_or("?"),
+                        d.bytes as f64 / 1_048_576.0,
+                        d.segundos,
+                        if d.revisar() { " · con OCR, revisar" } else { "" }
+                    )
+                }
                 Estado::YaExistia { destino } => println!("  ⚪ ya existía: {}", destino.display()),
                 Estado::Simulado { destino } => println!("  🔎 crearía: {}", destino.display()),
                 Estado::Fallo(e) => println!("  ❌ {e}"),

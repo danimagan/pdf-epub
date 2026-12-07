@@ -1,5 +1,6 @@
 //! Herramienta de desarrollo: vuelca las líneas de unas páginas con su tamaño, estilo y posición.
 //! Uso: cargo run --release -p nucleo --example volcar -- <archivo.pdf> <desde> <hasta>
+//! Con `OCR=1`, las páginas escaneadas pasan por el OCR.
 
 use nucleo::pdf;
 use std::path::Path;
@@ -10,7 +11,12 @@ fn main() {
     let hasta: usize = a.get(3).and_then(|v| v.parse().ok()).unwrap_or(desde + 2);
     let pdfium = pdf::cargar_pdfium(None).expect("PDFium");
     let op = pdf::OpcionesImagen { incluir: true, lado_max: 64, calidad_jpeg: 50, portada: false };
-    let doc = pdf::leer(&pdfium, Path::new(&a[1]), op, |_, _| {}, &|| false).expect("leer");
+    let ocr = std::env::var_os("OCR").map(|_| {
+        std::sync::Mutex::new(nucleo::ocr::Ocr::cargar(&nucleo::ocr::carpeta(None).expect("carpeta ocr/"), 8).expect("OCR"))
+    });
+    let leer_ocr = |img: &image::RgbImage| ocr.as_ref().expect("OCR").lock().unwrap().leer(img);
+    let lector = ocr.is_some().then_some(pdf::LectorOcr { leer: &leer_ocr, hilos: 1 });
+    let doc = pdf::leer(&pdfium, Path::new(&a[1]), op, |_, _| {}, &|| false, lector).expect("leer");
     println!("título {:?} · autor {:?} · {} marcadores", doc.titulo, doc.autor, doc.marcadores.len());
     if std::env::var_os("MARCADORES").is_some() {
         for m in &doc.marcadores {
