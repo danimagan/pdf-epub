@@ -430,7 +430,7 @@ pub fn escribir(libro: &Libro, destino: &std::path::Path, estilo: Estilo) -> Res
     Ok(())
 }
 
-fn tipo(ext: &str) -> &'static str {
+pub(crate) fn tipo(ext: &str) -> &'static str {
     match ext {
         "png" => "image/png",
         _ => "image/jpeg",
@@ -438,7 +438,7 @@ fn tipo(ext: &str) -> &'static str {
 }
 
 /// Fecha y hora UTC actual en formato `AAAA-MM-DDThh:mm:ssZ`, sin dependencias.
-fn fecha_utc() -> String {
+pub(crate) fn fecha_utc() -> String {
     let s = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
     let (dias, resto) = ((s / 86400) as i64, s % 86400);
     // Algoritmo de días civiles (Howard Hinnant)

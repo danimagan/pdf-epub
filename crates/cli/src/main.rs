@@ -1,6 +1,6 @@
 //! `pdf-epub`: línea de comandos de «Conversor PDF a EPUB».
 
-use nucleo::{Estado, Estilo, Evento, Idioma, Opciones, SiExiste};
+use nucleo::{Estado, Estilo, Evento, Idioma, Modo, Opciones, SiExiste};
 use std::io::Write;
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -14,6 +14,9 @@ Uso: pdf-epub [opciones] <archivo.pdf | carpeta>...
 Cada EPUB se guarda junto a su PDF, con el mismo nombre.
 
 Opciones:
+  --modo <auto|texto|paginas>
+                       texto adaptable o páginas como imagen (por defecto: según el PDF;
+                       si casi no tiene texto, como un cómic o un escaneado, páginas como imagen)
   --sustituir          sustituye el .epub si ya existe (por defecto se deja)
   --numerar            si ya existe, crea «nombre (2).epub»
   --sin-subcarpetas    en las carpetas, no entra en las subcarpetas
@@ -63,6 +66,12 @@ fn main() -> ExitCode {
                 Some(n) => op.lado_imagen = n,
                 None => return ExitCode::from(2),
             },
+            "--modo" => match valor(&s).as_deref() {
+                Some("auto") => op.modo = Modo::Automatico,
+                Some("texto") => op.modo = Modo::Texto,
+                Some("paginas" | "páginas") => op.modo = Modo::Paginas,
+                _ => return ExitCode::from(2),
+            },
             "--estilo" => match valor(&s).as_deref() {
                 Some("clasico" | "clásico") => op.estilo = Estilo::Clasico,
                 Some("moderno") => op.estilo = Estilo::Moderno,
@@ -111,6 +120,14 @@ fn main() -> ExitCode {
         Evento::Termina { estado, .. } => {
             eprintln!();
             match estado {
+                Estado::Convertido { destino, detalles: d } if d.fijo => println!(
+                    "  ✅ {} ({} págs. como imagen, idioma {}, {:.1} MB, {:.1} s)",
+                    destino.display(),
+                    d.paginas,
+                    d.idioma.unwrap_or("?"),
+                    d.bytes as f64 / 1_048_576.0,
+                    d.segundos
+                ),
                 Estado::Convertido { destino, detalles: d } => println!(
                     "  ✅ {} ({} págs., {} capítulos, {} imágenes, idioma {}, {:.1} MB, {:.1} s)",
                     destino.display(),

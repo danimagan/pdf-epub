@@ -4,6 +4,7 @@
 //! Lo usan la línea de comandos, la app de escritorio y la de Android.
 
 pub mod epub;
+pub mod fijo;
 pub mod idioma;
 pub mod libro;
 pub mod maqueta;
@@ -66,6 +67,20 @@ impl std::fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
+/// Cómo se convierte el libro.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Modo {
+    /// Texto adaptable si el PDF tiene texto; páginas como imagen si casi no tiene (cómic, escaneado).
+    Automatico,
+    /// Siempre texto adaptable.
+    Texto,
+    /// Siempre páginas como imagen (maquetación fija).
+    Paginas,
+}
+
+/// Por debajo de estos caracteres por página, el modo automático hace páginas como imagen.
+const TEXTO_MINIMO_POR_PAGINA: f32 = 50.0;
+
 /// Qué hacer si el `.epub` ya existe.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SiExiste {
@@ -77,6 +92,7 @@ pub enum SiExiste {
 
 #[derive(Debug, Clone)]
 pub struct Opciones {
+    pub modo: Modo,
     /// `None`: detectar el idioma de cada libro.
     pub idioma: Option<Idioma>,
     pub imagenes: bool,
@@ -95,6 +111,7 @@ pub struct Opciones {
 impl Default for Opciones {
     fn default() -> Self {
         Opciones {
+            modo: Modo::Automatico,
             idioma: None,
             imagenes: true,
             lado_imagen: 1200,
@@ -124,6 +141,8 @@ pub struct Detalles {
     pub capitulos: usize,
     pub imagenes: usize,
     pub idioma: Option<&'static str>,
+    /// Páginas como imagen (maquetación fija).
+    pub fijo: bool,
     pub bytes: u64,
     pub segundos: f32,
 }
@@ -257,6 +276,23 @@ pub fn convertir(
         return Estado::Simulado { destino };
     }
 
+    let fijo = match op.modo {
+        Modo::Texto => false,
+        Modo::Paginas => true,
+        Modo::Automatico => match pdf::texto_por_pagina(pdfium, ruta) {
+            Ok(t) => {
+                if std::env::var_os("PDF_EPUB_DEPURAR").is_some() {
+                    eprintln!("{t:.0} caracteres por página: {}", ruta.display());
+                }
+                t < TEXTO_MINIMO_POR_PAGINA
+            }
+            Err(e) => return Estado::Fallo(e),
+        },
+    };
+    if fijo {
+        return convertir_fijo(pdfium, ruta, &destino, op, progreso, cancelado, inicio);
+    }
+
     let img = pdf::OpcionesImagen {
         incluir: op.imagenes,
         lado_max: op.lado_imagen,
@@ -300,21 +336,10 @@ pub fn convertir(
         return Estado::Fallo(Error::Cancelado);
     }
 
-    // Escritura segura: primero `.epub.part`, al final se renombra
-    let parcial = destino.with_extension("epub.part");
-    if let Err(e) = epub::escribir(&libro, &parcial, op.estilo) {
-        let _ = std::fs::remove_file(&parcial);
-        return Estado::Fallo(e);
-    }
-    if esta_cancelado() {
-        let _ = std::fs::remove_file(&parcial);
-        return Estado::Fallo(Error::Cancelado);
-    }
-    if let Err(e) = std::fs::rename(&parcial, &destino) {
-        let _ = std::fs::remove_file(&parcial);
-        return Estado::Fallo(Error::Escritura(e.to_string()));
-    }
-    let bytes = std::fs::metadata(&destino).map(|m| m.len()).unwrap_or(0);
+    let bytes = match escribir_seguro(&destino, cancelado, |p| epub::escribir(&libro, p, op.estilo)) {
+        Ok(b) => b,
+        Err(e) => return Estado::Fallo(e),
+    };
     Estado::Convertido {
         destino,
         detalles: Detalles {
@@ -322,9 +347,84 @@ pub fn convertir(
             capitulos: libro.capitulos.len(),
             imagenes: libro.imagenes.len(),
             idioma: Some(idioma.codigo()),
+            fijo: false,
             bytes,
             segundos: inicio.elapsed().as_secs_f32(),
         },
+    }
+}
+
+/// Escribe el EPUB en `.epub.part` y lo renombra a `destino` (borra el parcial si algo falla o se cancela).
+fn escribir_seguro(destino: &Path, cancelado: &AtomicBool, escribir: impl FnOnce(&Path) -> Result<(), Error>) -> Result<u64, Error> {
+    let parcial = destino.with_extension("epub.part");
+    let r = escribir(&parcial).and_then(|()| {
+        if cancelado.load(Ordering::Relaxed) {
+            return Err(Error::Cancelado);
+        }
+        std::fs::rename(&parcial, destino).map_err(|e| Error::Escritura(e.to_string()))
+    });
+    if let Err(e) = r {
+        let _ = std::fs::remove_file(&parcial);
+        return Err(e);
+    }
+    Ok(std::fs::metadata(destino).map(|m| m.len()).unwrap_or(0))
+}
+
+/// Páginas como imagen, en un EPUB de maquetación fija.
+fn convertir_fijo(
+    pdfium: &Pdfium,
+    ruta: &Path,
+    destino: &Path,
+    op: &Opciones,
+    progreso: &mut dyn FnMut(Evento),
+    cancelado: &AtomicBool,
+    inicio: std::time::Instant,
+) -> Estado {
+    let esta_cancelado = || cancelado.load(Ordering::Relaxed);
+    // Metadatos, marcadores y el poco texto que haya (para el idioma), sin imágenes
+    let sin_imagenes = pdf::OpcionesImagen { incluir: false, lado_max: 0, calidad_jpeg: op.calidad_jpeg, portada: false };
+    let doc = match pdf::leer(pdfium, ruta, sin_imagenes, |_, _| {}, &esta_cancelado) {
+        Ok(d) => d,
+        Err(e) => return Estado::Fallo(e),
+    };
+    // Lado mayor de cada página: un tercio más que el de las imágenes sueltas (cómics: que se lean los bocadillos)
+    let lado = if op.lado_imagen == 0 { 2400 } else { op.lado_imagen * 4 / 3 };
+    let paginas = match pdf::renderizar_paginas(
+        pdfium,
+        ruta,
+        lado,
+        op.calidad_jpeg,
+        |p, de| progreso(Evento::Pagina { pagina: p, de }),
+        &esta_cancelado,
+    ) {
+        Ok(p) => p,
+        Err(e) => return Estado::Fallo(e),
+    };
+    let muestra: String = doc.paginas.iter().flat_map(|p| p.lineas.iter()).take(150).map(|l| l.texto() + " ").collect();
+    let idioma = op.idioma.or_else(|| idioma::detectar(&muestra)).unwrap_or(Idioma::Castellano);
+    let (titulo, autor) = titulo_y_autor(&doc, ruta);
+    let libro = fijo::LibroFijo {
+        titulo,
+        autor,
+        idioma,
+        identificador: identificador(ruta),
+        paginas,
+        marcadores: doc.marcadores,
+    };
+    match escribir_seguro(destino, cancelado, |p| fijo::escribir(&libro, p)) {
+        Ok(bytes) => Estado::Convertido {
+            destino: destino.to_path_buf(),
+            detalles: Detalles {
+                paginas: libro.paginas.len(),
+                capitulos: 0,
+                imagenes: libro.paginas.len(),
+                idioma: Some(idioma.codigo()),
+                fijo: true,
+                bytes,
+                segundos: inicio.elapsed().as_secs_f32(),
+            },
+        },
+        Err(e) => Estado::Fallo(e),
     }
 }
 

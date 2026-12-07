@@ -569,3 +569,62 @@ fn renderizar_portada(pagina: &PdfPage, calidad: u8) -> Option<Imagen> {
     image::codecs::jpeg::JpegEncoder::new_with_quality(&mut datos, calidad.max(80)).encode_image(&img).ok()?;
     Some(Imagen { id: 0, datos, extension: "jpg", ancho, alto, pagina: 1, alt: None })
 }
+
+/// Renderiza cada página entera como imagen (maquetación fija). `lado` es el lado mayor en píxeles.
+pub fn renderizar_paginas(
+    pdfium: &Pdfium,
+    ruta: &Path,
+    lado: u32,
+    calidad: u8,
+    mut progreso: impl FnMut(usize, usize),
+    cancelado: &dyn Fn() -> bool,
+) -> Result<Vec<Imagen>, Error> {
+    let doc = pdfium.load_pdf_from_file(ruta, None).map_err(|e| Error::PdfDanado(format!("{e:?}")))?;
+    let paginas = doc.pages();
+    let total = paginas.len() as usize;
+    let mut v = Vec::with_capacity(total);
+    for (i, pagina) in paginas.iter().enumerate() {
+        if cancelado() {
+            return Err(Error::Cancelado);
+        }
+        progreso(i + 1, total);
+        // Lado mayor de la página = `lado` píxeles (vertical o apaisada)
+        let config = if pagina.height().value >= pagina.width().value {
+            PdfRenderConfig::new().set_target_height(lado as i32)
+        } else {
+            PdfRenderConfig::new().set_target_width(lado as i32)
+        };
+        let mapa = pagina.render_with_config(&config).map_err(|e| Error::PdfDanado(format!("{e:?}")))?;
+        let img = mapa.as_image().map_err(|e| Error::PdfDanado(format!("{e:?}")))?;
+        let op = OpcionesImagen { incluir: true, lado_max: 0, calidad_jpeg: calidad, portada: false };
+        if let Some(im) = codificar(img, op, i + 1, i + 1) {
+            v.push(im);
+        }
+    }
+    Ok(v)
+}
+
+/// Caracteres de texto por página, de media, en una muestra de hasta 40 páginas repartidas por el documento.
+/// Sirve para decidir si un PDF es de texto o de imágenes (cómic, escaneado) sin leerlo entero.
+pub fn texto_por_pagina(pdfium: &Pdfium, ruta: &Path) -> Result<f32, Error> {
+    let doc = pdfium.load_pdf_from_file(ruta, None).map_err(|e| match e {
+        PdfiumError::PdfiumLibraryInternalError(PdfiumInternalError::PasswordError) => Error::Protegido,
+        _ => Error::PdfDanado(format!("{e:?}")),
+    })?;
+    let paginas = doc.pages();
+    let total = paginas.len() as usize;
+    if total == 0 {
+        return Ok(0.0);
+    }
+    let muestra = total.min(40);
+    let mut caracteres = 0usize;
+    for k in 0..muestra {
+        let i = k * total / muestra;
+        if let Ok(p) = paginas.get(i as i32)
+            && let Ok(t) = p.text()
+        {
+            caracteres += t.all().chars().filter(|c| !c.is_whitespace()).count();
+        }
+    }
+    Ok(caracteres as f32 / muestra as f32)
+}
