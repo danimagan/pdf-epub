@@ -212,7 +212,7 @@ pub fn escribir(libro: &Libro, destino: &std::path::Path, estilo: Estilo) -> Res
                             "<figure><img src=\"img/i{:04}.{}\" alt=\"{}\"/></figure>\n",
                             img.id,
                             img.extension,
-                            xml(&format!("{} {}", tx.imagen_de_pagina, img.pagina))
+                            xml(&img.alt.clone().unwrap_or_else(|| format!("{} {}", tx.imagen_de_pagina, img.pagina)))
                         ));
                     }
                 }

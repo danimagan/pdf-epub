@@ -41,6 +41,8 @@ pub struct Imagen {
     pub alto: u32,
     /// Página del PDF de la que sale (para el texto alternativo).
     pub pagina: usize,
+    /// Texto alternativo (p. ej. las etiquetas de un dibujo o el texto de una tabla).
+    pub alt: Option<String>,
 }
 
 #[derive(Debug, Clone)]
