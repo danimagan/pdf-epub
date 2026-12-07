@@ -1,0 +1,23 @@
+[package]
+name = "prototipo-android"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# Prototipo de la fase 0: fuera del workspace principal.
+[workspace]
+
+[lib]
+name = "pdfepub"
+crate-type = ["cdylib"]
+
+[dependencies]
+slint = { version = "1.19", default-features = false, features = ["compat-1-2", "std", "backend-android-activity-06", "renderer-femtovg", "accessibility"] }
+pdfium-render = "0.9.7"
+jni = "0.21"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+opt-level = "s"

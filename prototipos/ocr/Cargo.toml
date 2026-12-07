@@ -1,0 +1,29 @@
+[package]
+name = "prototipo-ocr"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# Prototipo de la fase 0: fuera del workspace principal.
+[workspace]
+
+[dependencies]
+oar-ocr = { version = "0.11.2", default-features = false }
+pdfium-render = "0.9.7"
+image = { version = "0.25", default-features = false }
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std"] }
+ort-tract = { git = "https://github.com/pykeio/ort", rev = "2092bf40d07032e2eec459e0942a953e97153a88", optional = true }
+
+[features]
+# Motor ONNX en Rust puro (tract) en vez de ONNX Runtime de Microsoft
+tract = ["dep:ort-tract", "ort/alternative-backend", "ort/api-24"]
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+
+# Una sola copia de ort y ort-sys: la del commit de pykeio/ort revisado el 07/12/2026.
+[patch.crates-io]
+ort = { git = "https://github.com/pykeio/ort", rev = "2092bf40d07032e2eec459e0942a953e97153a88" }
+ort-sys = { git = "https://github.com/pykeio/ort", rev = "2092bf40d07032e2eec459e0942a953e97153a88" }

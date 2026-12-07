@@ -18,4 +18,5 @@ local.properties
 
 # PDF y EPUB de prueba generados o privados (el corpus público va en tests/corpus/)
 /salida/
-/prototipos/*/target/
+/prototipos/*/target*/
+/prototipos/android/build/

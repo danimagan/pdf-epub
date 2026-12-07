@@ -23,6 +23,8 @@ en la tabla de estado de ese plan.
    `NOMBRE_en.md` (p. ej. `README.md`, `README_ca.md`, `README_en.md`; también `SECURITY`, `CHANGELOG`,
    `docs/NOTAS-TECNICAS`, `INSTALAR-<versión>`). Arriba de cada uno, enlaces a los otros dos. Un cambio de
    documentación no está terminado hasta que está en los tres.
+4. **Enlaces:** cada biblioteca, herramienta o modelo externo nombrado en la documentación enlaza a su
+   repositorio oficial, siempre (regla global de `~/.claude/CLAUDE.md`).
 
 ## Forma de trabajar
 
