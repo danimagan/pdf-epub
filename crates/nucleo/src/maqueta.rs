@@ -663,7 +663,9 @@ fn capitulos(
     let marcadores: Vec<&Marcador> = marcadores.iter().filter(|m| m.pagina < total_paginas).collect();
     if marcadores.len() >= 2 {
         // Nivel por el que se corta: el más alto con al menos dos marcadores
-        let nivel_corte = (0..=3u8).find(|n| marcadores.iter().filter(|m| m.nivel == *n).count() >= 2).unwrap_or(0);
+        let sup = (0..=3u8).find(|n| marcadores.iter().filter(|m| m.nivel == *n).count() >= 2).unwrap_or(0);
+        let niveles: Vec<u8> = marcadores.iter().map(|m| m.nivel).collect();
+        let nivel_corte = nivel_de_corte(&niveles, sup, total_paginas);
         for mk in &marcadores {
             let pag = mk.pagina + 1;
             // Si en esa página hay un título que se parece, el enlace va a él
@@ -678,11 +680,11 @@ fn capitulos(
                 Some((i, a)) => (i, Some(a)),
                 None => (desde, Some(format!("pag{pag}"))),
             };
-            if mk.nivel == nivel_corte {
+            if mk.nivel >= sup && mk.nivel <= nivel_corte {
                 cortes.push((bloque, mk.titulo.clone(), mk.nivel));
             }
-            if mk.nivel <= nivel_corte + 2 {
-                entradas.push((bloque, mk.titulo.clone(), mk.nivel.saturating_sub(nivel_corte) + 1, ancla));
+            if mk.nivel <= (nivel_corte + 1).max(sup + 2) {
+                entradas.push((bloque, mk.titulo.clone(), mk.nivel.saturating_sub(sup) + 1, ancla));
             }
         }
     } else {
@@ -694,14 +696,16 @@ fn capitulos(
                 _ => None,
             })
             .collect();
-        let nivel_corte = (1..=3u8).find(|n| titulos.iter().filter(|t| t.1 == *n).count() >= 2);
-        if let Some(nc) = nivel_corte {
+        let nivel_sup = (1..=3u8).find(|n| titulos.iter().filter(|t| t.1 == *n).count() >= 2);
+        let niveles: Vec<u8> = titulos.iter().map(|t| t.1).collect();
+        let nivel_corte = nivel_sup.map(|sup| (sup, nivel_de_corte(&niveles, sup, total_paginas)));
+        if let Some((sup, nc)) = nivel_corte {
             for (i, nivel, texto, ancla) in &titulos {
-                if *nivel == nc {
+                if *nivel >= sup && *nivel <= nc {
                     cortes.push((*i, texto.clone(), *nivel));
                 }
-                if *nivel >= nc && *nivel <= nc + 1 {
-                    entradas.push((*i, recortar(texto), nivel - nc + 1, Some(ancla.clone())));
+                if *nivel >= sup && *nivel <= nc + 1 {
+                    entradas.push((*i, recortar(texto), nivel - sup + 1, Some(ancla.clone())));
                 }
             }
         } else {
@@ -769,6 +773,15 @@ fn capitulos(
         anterior = e.nivel;
     }
     (capitulos, indice)
+}
+
+/// Nivel por el que se corta el libro en archivos (cada corte empieza en página nueva): el superior, o el
+/// siguiente si lo subdivide en capítulos de verdad (partes → capítulos): al menos el doble de entradas y una
+/// media de dos páginas o más por entrada.
+fn nivel_de_corte(niveles: &[u8], sup: u8, total_paginas: usize) -> u8 {
+    let cuenta = |n: u8| niveles.iter().filter(|v| **v == n).count();
+    let (n_sup, n_sig) = (cuenta(sup), cuenta(sup + 1));
+    if n_sig >= 2 * n_sup.max(1) && total_paginas as f32 / n_sig as f32 >= 2.0 { sup + 1 } else { sup }
 }
 
 fn recortar(t: &str) -> String {
