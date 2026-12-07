@@ -1,7 +1,18 @@
 //! Núcleo de «Conversor PDF a EPUB»: PDF → modelo de libro → EPUB.
 //!
-//! No sabe nada de la interfaz ni de la red: solo convierte y emite eventos de progreso.
+//! No sabe nada de la interfaz ni de la red: solo convierte y avisa del progreso con eventos.
 //! Lo usan la línea de comandos, la app de escritorio y la de Android.
+
+pub mod epub;
+pub mod idioma;
+pub mod libro;
+pub mod maqueta;
+pub mod pdf;
+
+pub use epub::Estilo;
+pub use pdfium_render::prelude::Pdfium;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 /// Versión del programa (la misma en todas las plataformas).
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -25,6 +36,320 @@ impl Idioma {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Error {
+    /// No se encuentra la biblioteca PDFium.
+    SinPdfium,
+    /// El archivo no empieza por `%PDF-`.
+    NoEsPdf,
+    /// Pide contraseña para abrirse.
+    Protegido,
+    PdfDanado(String),
+    Lectura(String),
+    Escritura(String),
+    Cancelado,
+}
+
+impl std::fmt::Display for Error {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Error::SinPdfium => write!(f, "no se encuentra la biblioteca PDFium"),
+            Error::NoEsPdf => write!(f, "no es un PDF"),
+            Error::Protegido => write!(f, "el PDF está protegido con contraseña"),
+            Error::PdfDanado(e) => write!(f, "PDF dañado: {e}"),
+            Error::Lectura(e) => write!(f, "no se puede leer: {e}"),
+            Error::Escritura(e) => write!(f, "no se puede escribir: {e}"),
+            Error::Cancelado => write!(f, "cancelado"),
+        }
+    }
+}
+
+impl std::error::Error for Error {}
+
+/// Qué hacer si el `.epub` ya existe.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SiExiste {
+    Dejar,
+    Sustituir,
+    /// `Mi libro (2).epub`
+    Numerar,
+}
+
+#[derive(Debug, Clone)]
+pub struct Opciones {
+    /// `None`: detectar el idioma de cada libro.
+    pub idioma: Option<Idioma>,
+    pub imagenes: bool,
+    /// Lado mayor de las imágenes en píxeles (0 = original).
+    pub lado_imagen: u32,
+    pub calidad_jpeg: u8,
+    pub portada: bool,
+    pub quitar_cabeceras: bool,
+    pub estilo: Estilo,
+    pub si_existe: SiExiste,
+    pub subcarpetas: bool,
+    /// Solo dice qué haría, sin escribir nada.
+    pub simulacion: bool,
+}
+
+impl Default for Opciones {
+    fn default() -> Self {
+        Opciones {
+            idioma: None,
+            imagenes: true,
+            lado_imagen: 1200,
+            calidad_jpeg: 82,
+            portada: true,
+            quitar_cabeceras: true,
+            estilo: Estilo::Clasico,
+            si_existe: SiExiste::Dejar,
+            subcarpetas: true,
+            simulacion: false,
+        }
+    }
+}
+
+/// Resultado de convertir un archivo.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Estado {
+    Convertido { destino: PathBuf, detalles: Detalles },
+    YaExistia { destino: PathBuf },
+    Simulado { destino: PathBuf },
+    Fallo(Error),
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Detalles {
+    pub paginas: usize,
+    pub capitulos: usize,
+    pub imagenes: usize,
+    pub idioma: Option<&'static str>,
+    pub bytes: u64,
+    pub segundos: f32,
+}
+
+/// Lo que va pasando, para la barra de progreso.
+#[derive(Debug, Clone)]
+pub enum Evento<'a> {
+    Empieza { archivo: &'a Path, indice: usize, total: usize },
+    Pagina { pagina: usize, de: usize },
+    Termina { archivo: &'a Path, estado: &'a Estado },
+}
+
+/// `Mi libro.pdf` → `Mi libro.epub`, en la misma carpeta.
+pub fn ruta_epub(pdf: &Path) -> PathBuf {
+    pdf.with_extension("epub")
+}
+
+/// Comprueba que el archivo empieza por la firma de un PDF (en los primeros 1024 bytes, como los lectores).
+pub fn es_pdf(ruta: &Path) -> Result<bool, Error> {
+    use std::io::Read;
+    let mut f = std::fs::File::open(ruta).map_err(|e| Error::Lectura(e.to_string()))?;
+    let mut buf = [0u8; 1024];
+    let n = f.read(&mut buf).map_err(|e| Error::Lectura(e.to_string()))?;
+    Ok(buf[..n].windows(5).any(|w| w == b"%PDF-"))
+}
+
+/// Lista los PDF de las rutas dadas (archivos sueltos y carpetas, con subcarpetas si se pide), sin repetir.
+pub fn expandir(rutas: &[PathBuf], subcarpetas: bool) -> Vec<PathBuf> {
+    fn recorrer(dir: &Path, sub: bool, v: &mut Vec<PathBuf>) {
+        let Ok(entradas) = std::fs::read_dir(dir) else { return };
+        let mut entradas: Vec<_> = entradas.flatten().map(|e| e.path()).collect();
+        entradas.sort();
+        for p in entradas {
+            if p.is_dir() {
+                if sub {
+                    recorrer(&p, sub, v);
+                }
+            } else if p.extension().is_some_and(|e| e.eq_ignore_ascii_case("pdf")) {
+                v.push(p);
+            }
+        }
+    }
+    let mut v = Vec::new();
+    for r in rutas {
+        if r.is_dir() {
+            recorrer(r, subcarpetas, &mut v);
+        } else {
+            v.push(r.clone());
+        }
+    }
+    let mut vistos = std::collections::HashSet::new();
+    v.retain(|p| vistos.insert(p.canonicalize().unwrap_or_else(|_| p.clone())));
+    v
+}
+
+/// Identificador estable a partir del contenido (el mismo PDF da siempre el mismo EPUB).
+fn identificador(ruta: &Path) -> String {
+    use std::io::Read;
+    let mut h1: u64 = 0xcbf2_9ce4_8422_2325;
+    let mut h2: u64 = 0x8422_2325_cbf2_9ce4;
+    if let Ok(mut f) = std::fs::File::open(ruta) {
+        let mut buf = vec![0u8; 1 << 16];
+        while let Ok(n) = f.read(&mut buf) {
+            if n == 0 {
+                break;
+            }
+            for b in &buf[..n] {
+                h1 = (h1 ^ u64::from(*b)).wrapping_mul(0x0000_0100_0000_01b3);
+                h2 = (h2 ^ u64::from(*b)).wrapping_mul(0x0000_0100_0000_0193).rotate_left(5);
+            }
+        }
+    }
+    let x = format!("{h1:016x}{h2:016x}");
+    format!("urn:uuid:{}-{}-8{}-a{}-{}", &x[0..8], &x[8..12], &x[13..16], &x[17..20], &x[20..32])
+}
+
+/// Título y autor: los metadatos del PDF si parecen buenos; si no, el nombre del archivo.
+fn titulo_y_autor(doc: &pdf::Documento, ruta: &Path) -> (String, Option<String>) {
+    let malo = |t: &str| {
+        let l = t.to_lowercase();
+        t.chars().count() < 2
+            || l.starts_with("microsoft word")
+            || l.contains(".doc")
+            || l.contains(".pdf")
+            || l.contains(".indd")
+            || l.contains(".tex")
+            || l == "untitled"
+            || l == "sin título"
+            || l == "documento"
+            || l == "document"
+    };
+    let nombre = ruta.file_stem().map(|s| s.to_string_lossy().trim().to_string()).unwrap_or_default();
+    let titulo = doc.titulo.clone().filter(|t| !malo(t)).unwrap_or(nombre);
+    let autor = doc.autor.clone().filter(|a| {
+        let l = a.to_lowercase();
+        !malo(a) && !["user", "usuario", "admin", "administrator", "administrador", "unknown", "owner", "pc"].contains(&l.as_str())
+    });
+    (titulo, autor)
+}
+
+/// Convierte un PDF en su EPUB, en la misma carpeta y con el mismo nombre. Nunca pregunta nada.
+pub fn convertir(
+    pdfium: &Pdfium,
+    ruta: &Path,
+    op: &Opciones,
+    progreso: &mut dyn FnMut(Evento),
+    cancelado: &AtomicBool,
+) -> Estado {
+    let inicio = std::time::Instant::now();
+    let mut destino = ruta_epub(ruta);
+    match es_pdf(ruta) {
+        Ok(true) => {}
+        Ok(false) => return Estado::Fallo(Error::NoEsPdf),
+        Err(e) => return Estado::Fallo(e),
+    }
+    if destino.exists() {
+        match op.si_existe {
+            SiExiste::Dejar => return Estado::YaExistia { destino },
+            SiExiste::Sustituir => {}
+            SiExiste::Numerar => {
+                let base = ruta.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+                let mut n = 2;
+                while destino.exists() {
+                    destino = ruta.with_file_name(format!("{base} ({n}).epub"));
+                    n += 1;
+                }
+            }
+        }
+    }
+    if op.simulacion {
+        return Estado::Simulado { destino };
+    }
+
+    let img = pdf::OpcionesImagen {
+        incluir: op.imagenes,
+        lado_max: op.lado_imagen,
+        calidad_jpeg: op.calidad_jpeg,
+        portada: op.portada,
+    };
+    let esta_cancelado = || cancelado.load(Ordering::Relaxed);
+    let doc = match pdf::leer(pdfium, ruta, img, |p, de| progreso(Evento::Pagina { pagina: p, de }), &esta_cancelado) {
+        Ok(d) => d,
+        Err(e) => return Estado::Fallo(e),
+    };
+
+    // Primera pasada para detectar el idioma (las reglas de guiones dependen de él)
+    let opm = maqueta::OpcionesMaqueta { quitar_cabeceras: op.quitar_cabeceras };
+    let idioma = op.idioma.unwrap_or_else(|| {
+        let muestra: String = doc
+            .paginas
+            .iter()
+            .skip(doc.paginas.len() / 10)
+            .flat_map(|p| p.lineas.iter())
+            .take(150)
+            .map(|l| l.texto() + " ")
+            .collect();
+        idioma::detectar(&muestra).unwrap_or(Idioma::Castellano)
+    });
+    let maq = maqueta::maquetar(&doc, idioma, opm);
+    let (titulo, autor) = titulo_y_autor(&doc, ruta);
+    let libro = libro::Libro {
+        titulo,
+        autor,
+        idioma,
+        identificador: identificador(ruta),
+        portada: doc.portada.clone(),
+        capitulos: maq.capitulos,
+        indice: maq.indice,
+        imagenes: maq.imagenes,
+        paginas_pdf: doc.paginas.len(),
+    };
+    if esta_cancelado() {
+        return Estado::Fallo(Error::Cancelado);
+    }
+
+    // Escritura segura: primero `.epub.part`, al final se renombra
+    let parcial = destino.with_extension("epub.part");
+    if let Err(e) = epub::escribir(&libro, &parcial, op.estilo) {
+        let _ = std::fs::remove_file(&parcial);
+        return Estado::Fallo(e);
+    }
+    if esta_cancelado() {
+        let _ = std::fs::remove_file(&parcial);
+        return Estado::Fallo(Error::Cancelado);
+    }
+    if let Err(e) = std::fs::rename(&parcial, &destino) {
+        let _ = std::fs::remove_file(&parcial);
+        return Estado::Fallo(Error::Escritura(e.to_string()));
+    }
+    let bytes = std::fs::metadata(&destino).map(|m| m.len()).unwrap_or(0);
+    Estado::Convertido {
+        destino,
+        detalles: Detalles {
+            paginas: libro.paginas_pdf,
+            capitulos: libro.capitulos.len(),
+            imagenes: libro.imagenes.len(),
+            idioma: Some(idioma.codigo()),
+            bytes,
+            segundos: inicio.elapsed().as_secs_f32(),
+        },
+    }
+}
+
+/// Convierte una tanda: archivos y carpetas. Sigue aunque falle alguno.
+pub fn convertir_lote(
+    pdfium: &Pdfium,
+    rutas: &[PathBuf],
+    op: &Opciones,
+    progreso: &mut dyn FnMut(Evento),
+    cancelado: &AtomicBool,
+) -> Vec<(PathBuf, Estado)> {
+    let archivos = expandir(rutas, op.subcarpetas);
+    let total = archivos.len();
+    let mut resultados = Vec::with_capacity(total);
+    for (i, a) in archivos.into_iter().enumerate() {
+        if cancelado.load(Ordering::Relaxed) {
+            break;
+        }
+        progreso(Evento::Empieza { archivo: &a, indice: i + 1, total });
+        let estado = convertir(pdfium, &a, op, progreso, cancelado);
+        progreso(Evento::Termina { archivo: &a, estado: &estado });
+        resultados.push((a, estado));
+    }
+    resultados
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -34,5 +359,21 @@ mod tests {
         assert_eq!(Idioma::Castellano.codigo(), "es");
         assert_eq!(Idioma::Catalan.codigo(), "ca");
         assert_eq!(Idioma::Ingles.codigo(), "en");
+    }
+
+    #[test]
+    fn mismo_nombre_otra_extension() {
+        assert_eq!(ruta_epub(Path::new("/a/Mi libro.v2.pdf")), PathBuf::from("/a/Mi libro.v2.epub"));
+        assert_eq!(ruta_epub(Path::new("L'origen.PDF")), PathBuf::from("L'origen.epub"));
+    }
+
+    #[test]
+    fn detecta_los_tres_idiomas() {
+        let es = "El hombre caminaba despacio por la calle mientras pensaba en todo lo que le había ocurrido aquella mañana tan extraña de invierno, sin saber muy bien qué hacer con su vida.";
+        let ca = "L'home caminava a poc a poc pel carrer mentre pensava en tot el que li havia passat aquell matí tan estrany d'hivern, sense saber gaire bé què fer amb la seva vida.";
+        let en = "The man walked slowly along the street while he thought about everything that had happened to him that strange winter morning, not knowing what to do with his life.";
+        assert_eq!(idioma::detectar(es), Some(Idioma::Castellano));
+        assert_eq!(idioma::detectar(ca), Some(Idioma::Catalan));
+        assert_eq!(idioma::detectar(en), Some(Idioma::Ingles));
     }
 }

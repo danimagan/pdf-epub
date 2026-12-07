@@ -1,0 +1,26 @@
+//! Herramienta de desarrollo: vuelca las líneas de unas páginas con su tamaño, estilo y posición.
+//! Uso: cargo run --release -p nucleo --example volcar -- <archivo.pdf> <desde> <hasta>
+
+use nucleo::pdf;
+use std::path::Path;
+
+fn main() {
+    let a: Vec<String> = std::env::args().collect();
+    let desde: usize = a.get(2).and_then(|v| v.parse().ok()).unwrap_or(1);
+    let hasta: usize = a.get(3).and_then(|v| v.parse().ok()).unwrap_or(desde + 2);
+    let pdfium = pdf::cargar_pdfium(None).expect("PDFium");
+    let op = pdf::OpcionesImagen { incluir: true, lado_max: 64, calidad_jpeg: 50, portada: false };
+    let doc = pdf::leer(&pdfium, Path::new(&a[1]), op, |_, _| {}, &|| false).expect("leer");
+    println!("título {:?} · autor {:?} · {} marcadores", doc.titulo, doc.autor, doc.marcadores.len());
+    for p in doc.paginas.iter().filter(|p| p.numero >= desde && p.numero <= hasta) {
+        println!("--- página {} ({:.0}×{:.0}) ---", p.numero, p.ancho, p.alto);
+        for i in &p.imagenes {
+            println!("   [imagen y={:.0} {:.0}×{:.0}]", i.y, i.ancho, i.alto);
+        }
+        for l in &p.lineas {
+            let estilo: String = l.tramos.iter().map(|t| match (t.negrita, t.cursiva) {
+                (true, true) => 'X', (true, false) => 'N', (false, true) => 'C', _ => '.' }).collect();
+            println!("{:6.1} x{:5.1}-{:5.1} t{:4.1} {:4} | {}", l.y, l.x0, l.x1, l.tam, estilo, l.texto());
+        }
+    }
+}

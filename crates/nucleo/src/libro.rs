@@ -1,0 +1,64 @@
+//! Modelo intermedio del libro: lo que sale de maquetar el PDF y lo que se escribe como EPUB.
+
+use crate::Idioma;
+
+/// Un trozo de texto con el mismo estilo, o una marca de página del PDF original.
+#[derive(Debug, Clone, PartialEq)]
+pub enum EnLinea {
+    Texto { texto: String, cursiva: bool, negrita: bool },
+    /// Aquí empieza la página `n` (1, 2, 3…) del PDF: sirve para la *page-list* del EPUB.
+    Pagina(usize),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Bloque {
+    Parrafo { contenido: Vec<EnLinea>, centrado: bool },
+    Titulo { nivel: u8, texto: String, ancla: String },
+    Imagen { id: usize },
+    /// Separador de escena (`* * *`, `***`, `—`…).
+    Separador,
+    /// Empieza la página `n` del PDF entre dos bloques (si cae dentro de un párrafo, va en `EnLinea::Pagina`).
+    MarcaPagina(usize),
+}
+
+#[derive(Debug, Clone)]
+pub struct Imagen {
+    pub id: usize,
+    pub datos: Vec<u8>,
+    /// `jpg` o `png`.
+    pub extension: &'static str,
+    pub ancho: u32,
+    pub alto: u32,
+    /// Página del PDF de la que sale (para el texto alternativo).
+    pub pagina: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct Capitulo {
+    /// Título para el índice (`None`: no sale en el índice, p. ej. lo que va antes del primer capítulo).
+    pub titulo: Option<String>,
+    pub bloques: Vec<Bloque>,
+}
+
+/// Entrada del índice: apunta a un capítulo y, dentro, a un ancla.
+#[derive(Debug, Clone)]
+pub struct EntradaIndice {
+    pub titulo: String,
+    pub nivel: u8,
+    pub capitulo: usize,
+    pub ancla: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct Libro {
+    pub titulo: String,
+    pub autor: Option<String>,
+    pub idioma: Idioma,
+    /// Identificador estable (el mismo PDF da siempre el mismo identificador).
+    pub identificador: String,
+    pub portada: Option<Imagen>,
+    pub capitulos: Vec<Capitulo>,
+    pub indice: Vec<EntradaIndice>,
+    pub imagenes: Vec<Imagen>,
+    pub paginas_pdf: usize,
+}

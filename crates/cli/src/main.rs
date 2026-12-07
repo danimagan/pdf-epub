@@ -1,5 +1,135 @@
 //! `pdf-epub`: línea de comandos de «Conversor PDF a EPUB».
 
-fn main() {
-    println!("pdf-epub {}", nucleo::VERSION);
+use nucleo::{Estado, Estilo, Evento, Idioma, Opciones, SiExiste};
+use std::io::Write;
+use std::path::PathBuf;
+use std::process::ExitCode;
+use std::sync::atomic::AtomicBool;
+
+const AYUDA: &str = "\
+pdf-epub — Conversor PDF a EPUB
+
+Uso: pdf-epub [opciones] <archivo.pdf | carpeta>...
+
+Cada EPUB se guarda junto a su PDF, con el mismo nombre.
+
+Opciones:
+  --sustituir          sustituye el .epub si ya existe (por defecto se deja)
+  --numerar            si ya existe, crea «nombre (2).epub»
+  --sin-subcarpetas    en las carpetas, no entra en las subcarpetas
+  --sin-imagenes       quita las imágenes (EPUB más ligero)
+  --sin-portada        no pone portada
+  --con-cabeceras      no quita cabeceras, pies ni números de página
+  --imagenes-px <n>    lado mayor de las imágenes (por defecto 1200; 0 = original)
+  --estilo <clasico|moderno>
+  --idioma <es|ca|en>  idioma de los libros (por defecto se detecta)
+  --simulacion         dice qué haría, sin escribir nada
+  --pdfium <carpeta>   carpeta donde está la biblioteca PDFium
+  -h, --help           esta ayuda
+  -V, --version        versión
+";
+
+fn main() -> ExitCode {
+    let mut op = Opciones::default();
+    let mut rutas: Vec<PathBuf> = Vec::new();
+    let mut carpeta_pdfium: Option<PathBuf> = None;
+    let mut args = std::env::args_os().skip(1);
+    while let Some(a) = args.next() {
+        let s = a.to_string_lossy().to_string();
+        let mut valor = |nombre: &str| -> Option<String> {
+            let v = args.next().map(|v| v.to_string_lossy().to_string());
+            if v.is_none() {
+                eprintln!("falta el valor de {nombre}");
+            }
+            v
+        };
+        match s.as_str() {
+            "-h" | "--help" => {
+                print!("{AYUDA}");
+                return ExitCode::SUCCESS;
+            }
+            "-V" | "--version" => {
+                println!("pdf-epub {}", nucleo::VERSION);
+                return ExitCode::SUCCESS;
+            }
+            "--sustituir" => op.si_existe = SiExiste::Sustituir,
+            "--numerar" => op.si_existe = SiExiste::Numerar,
+            "--sin-subcarpetas" => op.subcarpetas = false,
+            "--sin-imagenes" => op.imagenes = false,
+            "--sin-portada" => op.portada = false,
+            "--con-cabeceras" => op.quitar_cabeceras = false,
+            "--simulacion" => op.simulacion = true,
+            "--imagenes-px" => match valor(&s).and_then(|v| v.parse().ok()) {
+                Some(n) => op.lado_imagen = n,
+                None => return ExitCode::from(2),
+            },
+            "--estilo" => match valor(&s).as_deref() {
+                Some("clasico" | "clásico") => op.estilo = Estilo::Clasico,
+                Some("moderno") => op.estilo = Estilo::Moderno,
+                _ => return ExitCode::from(2),
+            },
+            "--idioma" => match valor(&s).as_deref() {
+                Some("es") => op.idioma = Some(Idioma::Castellano),
+                Some("ca") => op.idioma = Some(Idioma::Catalan),
+                Some("en") => op.idioma = Some(Idioma::Ingles),
+                _ => return ExitCode::from(2),
+            },
+            "--pdfium" => match valor(&s) {
+                Some(v) => carpeta_pdfium = Some(PathBuf::from(v)),
+                None => return ExitCode::from(2),
+            },
+            _ if s.starts_with('-') => {
+                eprintln!("opción desconocida: {s}\n\n{AYUDA}");
+                return ExitCode::from(2);
+            }
+            _ => rutas.push(PathBuf::from(a)),
+        }
+    }
+    if rutas.is_empty() {
+        eprint!("{AYUDA}");
+        return ExitCode::from(2);
+    }
+
+    let pdfium = match nucleo::pdf::cargar_pdfium(carpeta_pdfium.as_deref()) {
+        Ok(p) => p,
+        Err(e) => {
+            eprintln!("❌ {e}");
+            return ExitCode::FAILURE;
+        }
+    };
+    let cancelado = AtomicBool::new(false);
+    let mut progreso = |e: Evento| match e {
+        Evento::Empieza { archivo, indice, total } => {
+            eprint!("[{indice}/{total}] {} ", archivo.display());
+        }
+        Evento::Pagina { pagina, de } => {
+            if pagina == de || pagina % 50 == 0 {
+                eprint!(".");
+                let _ = std::io::stderr().flush();
+            }
+        }
+        Evento::Termina { estado, .. } => {
+            eprintln!();
+            match estado {
+                Estado::Convertido { destino, detalles: d } => println!(
+                    "  ✅ {} ({} págs., {} capítulos, {} imágenes, idioma {}, {:.1} MB, {:.1} s)",
+                    destino.display(),
+                    d.paginas,
+                    d.capitulos,
+                    d.imagenes,
+                    d.idioma.unwrap_or("?"),
+                    d.bytes as f64 / 1_048_576.0,
+                    d.segundos
+                ),
+                Estado::YaExistia { destino } => println!("  ⚪ ya existía: {}", destino.display()),
+                Estado::Simulado { destino } => println!("  🔎 crearía: {}", destino.display()),
+                Estado::Fallo(e) => println!("  ❌ {e}"),
+            }
+        }
+    };
+    let resultados = nucleo::convertir_lote(&pdfium, &rutas, &op, &mut progreso, &cancelado);
+    let fallos = resultados.iter().filter(|(_, e)| matches!(e, Estado::Fallo(_))).count();
+    let hechos = resultados.iter().filter(|(_, e)| matches!(e, Estado::Convertido { .. })).count();
+    println!("\nConvertidos: {hechos} · ya existían u omitidos: {} · con error: {fallos}", resultados.len() - hechos - fallos);
+    if fallos > 0 { ExitCode::FAILURE } else { ExitCode::SUCCESS }
 }

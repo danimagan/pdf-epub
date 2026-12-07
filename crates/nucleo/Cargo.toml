@@ -7,3 +7,6 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+pdfium-render = "0.9.7"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
