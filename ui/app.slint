@@ -1,0 +1,134 @@
+// Ventana principal de «Conversor PDF a EPUB» (escritorio y Android).
+
+import { MaterialWindow, MaterialPalette } from "material/material.slint";
+import { Pantalla, Archivo, EstadoArchivo, Recuento, Ajustes, Estados, Iconos } from "tema.slint";
+import { PantallaInicio } from "pantallas/inicio.slint";
+import { PantallaConvirtiendo } from "pantallas/convirtiendo.slint";
+import { PantallaResumen } from "pantallas/resumen.slint";
+import { PantallaConfiguracion } from "pantallas/configuracion.slint";
+import { PantallaAcerca } from "pantallas/acerca.slint";
+
+export { Pantalla, Archivo, EstadoArchivo, Recuento, Ajustes }
+export { Fase, Motivo } from "tema.slint";
+
+export component Ventana inherits MaterialWindow {
+    title: @tr("Conversor PDF a EPUB");
+    icon: Iconos.libro;
+    preferred_width: 760px;
+    preferred_height: 600px;
+    min_width: 420px;
+    min_height: 480px;
+
+    in_out property <Pantalla> pantalla: Pantalla.inicio;
+    // De dónde se llegó a Configuración, para volver allí
+    property <Pantalla> anterior: Pantalla.inicio;
+
+    in_out property <Ajustes> ajustes;
+    in property <string> version;
+    in property <string> version_nueva;
+    in property <string> estado_actualizacion;
+    in property <bool> en_android;
+    in property <bool> demo_arrastrando;   // solo para las capturas de la maqueta
+
+    // Convirtiendo
+    in property <[Archivo]> cola;
+    in property <int> hechos;
+    in property <int> total;
+    in property <float> progreso;
+    in property <string> actual;
+    in property <bool> cancelando;
+
+    // Resumen
+    in property <[Archivo]> resultado;
+    in property <Recuento> recuento;
+    in property <string> duracion;
+    in property <bool> cancelado;
+    in property <EstadoArchivo> filtro;
+    in property <bool> filtrando;
+
+    callback elegir_pdf();
+    callback elegir_carpeta();
+    callback soltados(data-transfer);
+    callback cancelar();
+    callback ajustes_cambiados();
+    callback actualizar();
+    callback descartar_actualizacion();
+    callback buscar_actualizaciones();
+    callback filtrar(EstadoArchivo);
+    callback abrir_epub(int);
+    callback abrir_carpeta();
+    callback copiar_resumen();
+    callback abrir_enlace(string);
+
+    init => { MaterialPalette.tema = root.ajustes.tema; }
+    changed ajustes => { MaterialPalette.tema = root.ajustes.tema; }
+
+    function ir_a_configuracion() {
+        root.anterior = root.pantalla;
+        root.pantalla = Pantalla.configuracion;
+    }
+
+    // Se pueden soltar archivos en cualquier pantalla menos en Configuración: en Convirtiendo, van a la cola.
+    zona := DropArea {
+        enabled: root.pantalla == Pantalla.inicio || root.pantalla == Pantalla.convirtiendo
+            || root.pantalla == Pantalla.resumen;
+        can_drop(evento) => { return evento.proposed_action; }
+        dropped(evento) => {
+            root.soltados(evento.data);
+            return evento.proposed_action;
+        }
+
+        VerticalLayout {
+
+        if root.pantalla == Pantalla.inicio : PantallaInicio {
+            ajustes: root.ajustes;
+            version_nueva: root.version_nueva;
+            arrastrando: zona.has_drag || root.demo_arrastrando;
+            elegir_pdf => { root.elegir_pdf(); }
+            elegir_carpeta => { root.elegir_carpeta(); }
+            configuracion => { root.ir_a_configuracion(); }
+            actualizar => { root.actualizar(); }
+            descartar_actualizacion => { root.descartar_actualizacion(); }
+        }
+        if root.pantalla == Pantalla.convirtiendo : PantallaConvirtiendo {
+            archivos: root.cola;
+            hechos: root.hechos;
+            total: root.total;
+            progreso: root.progreso;
+            actual: root.actual;
+            cancelando: root.cancelando;
+            cancelar => { root.cancelar(); }
+        }
+        if root.pantalla == Pantalla.resumen : PantallaResumen {
+            archivos: root.resultado;
+            recuento: root.recuento;
+            total: root.total;
+            duracion: root.duracion;
+            cancelado: root.cancelado;
+            filtro: root.filtro;
+            filtrando: root.filtrando;
+            filtrar(e) => { root.filtrar(e); }
+            abrir_epub(i) => { root.abrir_epub(i); }
+            abrir_carpeta => { root.abrir_carpeta(); }
+            copiar_resumen => { root.copiar_resumen(); }
+            inicio => { root.pantalla = Pantalla.inicio; }
+            configuracion => { root.ir_a_configuracion(); }
+        }
+        if root.pantalla == Pantalla.configuracion : PantallaConfiguracion {
+            ajustes <=> root.ajustes;
+            version: root.version;
+            estado_actualizacion: root.estado_actualizacion;
+            en_android: root.en_android;
+            cambiados => { root.ajustes_cambiados(); }
+            atras => { root.pantalla = root.anterior; }
+            buscar_actualizaciones => { root.buscar_actualizaciones(); }
+            acerca_de => { root.pantalla = Pantalla.acerca; }
+        }
+        if root.pantalla == Pantalla.acerca : PantallaAcerca {
+            version: root.version;
+            atras => { root.pantalla = Pantalla.configuracion; }
+            abrir_enlace(e) => { root.abrir_enlace(e); }
+        }
+        }
+    }
+}

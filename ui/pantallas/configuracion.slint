@@ -1,0 +1,248 @@
+// Pantalla de Configuración (sección 8 del plan). Todo se guarda al momento.
+
+import {
+    MaterialPalette, MaterialTypography, MaterialText, ScrollView, Switch, DropDownMenu, OutlineButton,
+    HorizontalDivider,
+} from "../material/material.slint";
+import { Ajustes, Iconos } from "../tema.slint";
+import { BarraSuperior, FilaAjuste, TituloSeccion } from "../componentes.slint";
+
+/// Lista desplegable con el ancho de la columna de controles, para que se lea la opción elegida.
+component Lista inherits DropDownMenu {
+    min_width: 250px;
+}
+
+export component PantallaConfiguracion {
+    in_out property <Ajustes> ajustes;
+    in property <string> version;
+    in property <string> estado_actualizacion;   // «», «Buscando…», «Tienes la última versión»…
+    in property <bool> en_android;
+    callback cambiados();
+    callback atras();
+    callback buscar_actualizaciones();
+    callback acerca_de();
+
+    VerticalLayout {
+        BarraSuperior {
+            titulo: @tr("Configuración");
+            con_atras: true;
+            atras => { root.atras(); }
+        }
+
+        ScrollView {
+            vertical_stretch: 1;
+            VerticalLayout {
+                padding_bottom: 24px;
+
+                // --- Conversión ---
+                TituloSeccion { text: @tr("Conversión"); }
+                FilaAjuste {
+                    titulo: @tr("Modo de conversión");
+                    descripcion: @tr("Automático decide en cada libro y en cada página");
+                    Lista {
+                        items: [
+                            { text: @tr("Automático"), enabled: true },
+                            { text: @tr("Texto fluido (libro)"), enabled: true },
+                            { text: @tr("Páginas como imagen"), enabled: true },
+                        ];
+                        current_index: root.ajustes.modo;
+                        selected(i) => { root.ajustes.modo = i; root.cambiados(); }
+                    }
+                }
+                FilaAjuste {
+                    titulo: @tr("OCR (reconocer texto)");
+                    descripcion: @tr("Para las páginas escaneadas, que son solo una foto");
+                    Lista {
+                        items: [
+                            { text: @tr("Solo en páginas sin texto"), enabled: true },
+                            { text: @tr("Nunca"), enabled: true },
+                            { text: @tr("Siempre"), enabled: true },
+                        ];
+                        current_index: root.ajustes.ocr;
+                        selected(i) => { root.ajustes.ocr = i; root.cambiados(); }
+                    }
+                }
+                FilaAjuste {
+                    titulo: @tr("Idioma de los libros");
+                    descripcion: @tr("Para el OCR, los guiones y los textos que se añaden al EPUB");
+                    Lista {
+                        items: [
+                            { text: @tr("Automático"), enabled: true },
+                            { text: "Castellano", enabled: true },
+                            { text: "Català", enabled: true },
+                            { text: "English", enabled: true },
+                        ];
+                        current_index: root.ajustes.idioma_libros;
+                        selected(i) => { root.ajustes.idioma_libros = i; root.cambiados(); }
+                    }
+                }
+                FilaAjuste {
+                    titulo: @tr("Incluir las imágenes");
+                    descripcion: @tr("Sin imágenes, el EPUB es solo texto y pesa mucho menos");
+                    Switch {
+                        checked: root.ajustes.imagenes;
+                        checked_state_changed(c) => { root.ajustes.imagenes = c; root.cambiados(); }
+                    }
+                }
+                FilaAjuste {
+                    titulo: @tr("Calidad de las imágenes");
+                    Lista {
+                        enabled: root.ajustes.imagenes;
+                        items: [
+                            { text: @tr("Alta (1600 px)"), enabled: true },
+                            { text: @tr("Equilibrada (1200 px)"), enabled: true },
+                            { text: @tr("Ligera (800 px)"), enabled: true },
+                            { text: @tr("Original"), enabled: true },
+                        ];
+                        current_index: root.ajustes.calidad;
+                        selected(i) => { root.ajustes.calidad = i; root.cambiados(); }
+                    }
+                }
+                FilaAjuste {
+                    titulo: @tr("Portada");
+                    descripcion: @tr("La primera página del PDF");
+                    Switch {
+                        checked: root.ajustes.portada;
+                        checked_state_changed(c) => { root.ajustes.portada = c; root.cambiados(); }
+                    }
+                }
+                FilaAjuste {
+                    titulo: @tr("Quitar cabeceras, pies y números de página");
+                    Switch {
+                        checked: root.ajustes.quitar_cabeceras;
+                        checked_state_changed(c) => { root.ajustes.quitar_cabeceras = c; root.cambiados(); }
+                    }
+                }
+                FilaAjuste {
+                    titulo: @tr("Notas al pie emergentes");
+                    descripcion: @tr("Se abren en una ventanita al tocar la llamada");
+                    Switch {
+                        checked: root.ajustes.notas_emergentes;
+                        checked_state_changed(c) => { root.ajustes.notas_emergentes = c; root.cambiados(); }
+                    }
+                }
+                FilaAjuste {
+                    titulo: @tr("Estilo del texto");
+                    Lista {
+                        items: [
+                            { text: @tr("Clásico (justificado)"), enabled: true },
+                            { text: @tr("Moderno (sin sangría)"), enabled: true },
+                        ];
+                        current_index: root.ajustes.estilo;
+                        selected(i) => { root.ajustes.estilo = i; root.cambiados(); }
+                    }
+                }
+
+                // --- Archivos ---
+                HorizontalDivider { }
+                TituloSeccion { text: @tr("Archivos"); }
+                FilaAjuste {
+                    titulo: @tr("Si el EPUB ya existe");
+                    Lista {
+                        items: [
+                            { text: @tr("Dejarlo como está"), enabled: true },
+                            { text: @tr("Sustituirlo"), enabled: true },
+                            { text: @tr("Crear «Libro (2).epub»"), enabled: true },
+                        ];
+                        current_index: root.ajustes.si_existe;
+                        selected(i) => { root.ajustes.si_existe = i; root.cambiados(); }
+                    }
+                }
+                FilaAjuste {
+                    titulo: @tr("Incluir subcarpetas");
+                    descripcion: @tr("Al soltar o elegir una carpeta");
+                    Switch {
+                        checked: root.ajustes.subcarpetas;
+                        checked_state_changed(c) => { root.ajustes.subcarpetas = c; root.cambiados(); }
+                    }
+                }
+                FilaAjuste {
+                    titulo: @tr("Al terminar, abrir la carpeta");
+                    Switch {
+                        checked: root.ajustes.abrir_carpeta;
+                        checked_state_changed(c) => { root.ajustes.abrir_carpeta = c; root.cambiados(); }
+                    }
+                }
+
+                // --- Integración con el sistema ---
+                HorizontalDivider { }
+                TituloSeccion { text: @tr("Integración con el sistema"); }
+                if !root.en_android : FilaAjuste {
+                    titulo: @tr("«pdf->epub» en el menú contextual");
+                    descripcion: @tr("Al pulsar con el botón derecho en un PDF o una carpeta");
+                    Switch {
+                        checked: root.ajustes.menu_contextual;
+                        checked_state_changed(c) => { root.ajustes.menu_contextual = c; root.cambiados(); }
+                    }
+                }
+                FilaAjuste {
+                    titulo: @tr("Al usar «pdf->epub» desde fuera de la app");
+                    descripcion: root.en_android ? @tr("Con «Abrir con» o «Compartir»")
+                        : @tr("Con el menú contextual o «Abrir con»");
+                    Lista {
+                        items: [
+                            { text: @tr("Mostrar la ventana"), enabled: true },
+                            { text: @tr("En segundo plano"), enabled: true },
+                        ];
+                        current_index: root.ajustes.segundo_plano ? 1 : 0;
+                        selected(i) => { root.ajustes.segundo_plano = i == 1; root.cambiados(); }
+                    }
+                }
+
+                // --- Aplicación ---
+                HorizontalDivider { }
+                TituloSeccion { text: @tr("Aplicación"); }
+                FilaAjuste {
+                    titulo: @tr("Idioma");
+                    Lista {
+                        items: [
+                            { text: @tr("El del sistema"), enabled: true },
+                            { text: "Español", enabled: true },
+                            { text: "Català", enabled: true },
+                            { text: "English", enabled: true },
+                        ];
+                        current_index: root.ajustes.idioma_app;
+                        selected(i) => { root.ajustes.idioma_app = i; root.cambiados(); }
+                    }
+                }
+                FilaAjuste {
+                    titulo: @tr("Tema");
+                    Lista {
+                        items: [
+                            { text: @tr("El del sistema"), enabled: true },
+                            { text: @tr("Claro"), enabled: true },
+                            { text: @tr("Oscuro"), enabled: true },
+                        ];
+                        current_index: root.ajustes.tema;
+                        selected(i) => { root.ajustes.tema = i; root.cambiados(); }
+                    }
+                }
+                FilaAjuste {
+                    titulo: @tr("Buscar actualizaciones al abrir");
+                    descripcion: @tr("Una vez al día como mucho. Solo se instalan si la firma es correcta");
+                    Switch {
+                        checked: root.ajustes.actualizaciones;
+                        checked_state_changed(c) => { root.ajustes.actualizaciones = c; root.cambiados(); }
+                    }
+                }
+                FilaAjuste {
+                    titulo: @tr("Versión {0}", root.version);
+                    descripcion: root.estado_actualizacion;
+                    OutlineButton {
+                        text: @tr("Buscar actualizaciones");
+                        clicked => { root.buscar_actualizaciones(); }
+                    }
+                }
+                FilaAjuste {
+                    titulo: @tr("Acerca de");
+                    descripcion: @tr("Licencia, bibliotecas y créditos");
+                    OutlineButton {
+                        icon: Iconos.info;
+                        text: @tr("Ver");
+                        clicked => { root.acerca_de(); }
+                    }
+                }
+            }
+        }
+    }
+}

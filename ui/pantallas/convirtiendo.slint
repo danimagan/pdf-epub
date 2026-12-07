@@ -1,0 +1,92 @@
+// Pantalla «Convirtiendo»: cola de archivos, progreso total y Cancelar.
+
+import {
+    MaterialPalette, MaterialTypography, MaterialText, OutlineButton, LinearProgressIndicator, ListView,
+} from "../material/material.slint";
+import { Archivo, Iconos } from "../tema.slint";
+import { BarraSuperior, FilaArchivo } from "../componentes.slint";
+
+export component PantallaConvirtiendo {
+    in property <[Archivo]> archivos;
+    in property <int> hechos;          // archivos terminados
+    in property <int> total;           // archivos en la cola (crece si se sueltan más)
+    in property <float> progreso;      // 0..1, de todo el lote
+    in property <string> actual;       // nombre del archivo que se convierte
+    in property <bool> cancelando;
+    callback cancelar();
+
+    VerticalLayout {
+        BarraSuperior {
+            titulo: @tr("Convirtiendo");
+            con_configuracion: true;
+            configuracion_activa: false;
+        }
+
+        // Progreso de todo el lote
+        VerticalLayout {
+            vertical_stretch: 0;
+            padding_left: 24px;
+            padding_right: 24px;
+            padding_bottom: 16px;
+            spacing: 8px;
+            accessible_role: progress_indicator;
+            accessible_label: @tr("Progreso total");
+            accessible_value: Math.round(root.progreso * 100) + " %";
+
+            HorizontalLayout {
+                spacing: 8px;
+                MaterialText {
+                    horizontal_stretch: 1;
+                    text: root.cancelando ? @tr("Cancelando…")
+                        : @tr("Archivo {0} de {1}", Math.min(root.hechos + 1, root.total), root.total);
+                    style: MaterialTypography.title_medium;
+                    color: MaterialPalette.on_surface;
+                }
+                MaterialText {
+                    text: Math.round(root.progreso * 100) + " %";
+                    style: MaterialTypography.title_medium;
+                    color: MaterialPalette.primary;
+                }
+            }
+            LinearProgressIndicator {
+                progress: root.progreso;
+            }
+        }
+
+        HorizontalLayout {
+            padding_left: 16px;
+            padding_right: 16px;
+            vertical_stretch: 1;
+            Rectangle {
+            background: MaterialPalette.surface_container_low;
+            border_radius: 16px;
+            clip: true;
+            ListView {
+                for archivo in root.archivos : FilaArchivo {
+                    archivo: archivo;
+                }
+            }
+            }
+        }
+
+        HorizontalLayout {
+            padding: 16px;
+            padding_left: 24px;
+            spacing: 16px;
+            MaterialText {
+                horizontal_stretch: 1;
+                vertical_alignment: center;
+                text: @tr("Si sueltas más PDF, se añaden a la cola.");
+                style: MaterialTypography.body_medium;
+                color: MaterialPalette.on_surface_variant;
+                wrap: word_wrap;
+            }
+            OutlineButton {
+                icon: Iconos.cerrar;
+                text: @tr("Cancelar");
+                enabled: !root.cancelando;
+                clicked => { root.cancelar(); }
+            }
+        }
+    }
+}

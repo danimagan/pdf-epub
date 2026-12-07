@@ -1,0 +1,269 @@
+// Piezas que se repiten en varias pantallas.
+
+import {
+    MaterialPalette, MaterialTypography, MaterialStyleMetrics, MaterialText, IconButton, Icon,
+    LinearProgressIndicator, StateLayerArea, HorizontalDivider,
+} from "material/material.slint";
+import { Archivo, EstadoArchivo, Fase, Estados, Iconos } from "tema.slint";
+
+/// Barra de arriba: botón de volver (opcional), título y botón de Configuración (opcional).
+export component BarraSuperior {
+    in property <string> titulo;
+    in property <bool> con_atras;
+    in property <bool> con_configuracion;
+    in property <bool> configuracion_activa: true;
+    callback atras();
+    callback configuracion();
+
+    min_height: 64px;
+    HorizontalLayout {
+        padding_left: root.con_atras ? 4px : 24px;
+        padding_right: 8px;
+        spacing: 4px;
+        alignment: stretch;
+
+        if root.con_atras : IconButton {
+            cross_axis_self_alignment: center;
+            icon: Iconos.atras;
+            tooltip: @tr("Volver");
+            clicked => { root.atras(); }
+        }
+        MaterialText {
+            vertical_alignment: center;
+            horizontal_stretch: 1;
+            text: root.titulo;
+            style: MaterialTypography.title_large;
+            color: MaterialPalette.on_surface;
+            accessible_role: AccessibleRole.text;
+        }
+        if root.con_configuracion : IconButton {
+            cross_axis_self_alignment: center;
+            icon: Iconos.configuracion;
+            tooltip: @tr("Configuración");
+            enabled: root.configuracion_activa;
+            clicked => { root.configuracion(); }
+        }
+    }
+}
+
+/// Título de un grupo de opciones en Configuración.
+export component TituloSeccion {
+    in property <string> text;
+    accessible_role: AccessibleRole.text;
+    accessible_label: root.text;
+    HorizontalLayout {
+        padding_left: 24px;
+        padding_right: 24px;
+        padding_top: 20px;
+        padding_bottom: 4px;
+        MaterialText {
+            text: root.text;
+            style: MaterialTypography.title_small;
+            color: MaterialPalette.primary;
+        }
+    }
+}
+
+/// Una opción de Configuración: título y explicación a la izquierda, el control a la derecha.
+export component FilaAjuste {
+    in property <string> titulo;
+    in property <string> descripcion;
+    in property <length> ancho_control: 260px;
+
+    min_height: 64px;
+    accessible_role: groupbox;
+    accessible_label: root.titulo;
+
+    HorizontalLayout {
+        padding_left: 24px;
+        padding_right: 24px;
+        padding_top: 8px;
+        padding_bottom: 8px;
+        spacing: 16px;
+
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal_stretch: 1;
+            MaterialText {
+                text: root.titulo;
+                style: MaterialTypography.body_large;
+                color: MaterialPalette.on_surface;
+                wrap: word_wrap;
+                overflow: clip;
+            }
+            if root.descripcion != "" : MaterialText {
+                text: root.descripcion;
+                style: MaterialTypography.body_medium;
+                color: MaterialPalette.on_surface_variant;
+                wrap: word_wrap;
+                overflow: clip;
+            }
+        }
+        HorizontalLayout {
+            alignment: end;
+            width: root.ancho_control;
+            VerticalLayout {
+                alignment: center;
+                @children
+            }
+        }
+    }
+}
+
+/// Círculo de color con el icono de un estado.
+export component IconoEstado {
+    in property <EstadoArchivo> estado;
+    in property <length> tamano: 40px;
+    width: root.tamano;
+    height: root.tamano;
+    Rectangle {
+        border_radius: self.height / 2;
+        background: Estados.contenedor(root.estado);
+    }
+    Icon {
+        width: root.tamano * 0.55;
+        source: Estados.icono(root.estado);
+        colorize: Estados.en_contenedor(root.estado);
+    }
+}
+
+/// Un archivo en la lista de «Convirtiendo» o del resumen.
+export component FilaArchivo {
+    in property <Archivo> archivo;
+    in property <bool> en_resumen;
+    callback abrir();
+
+    property <string> linea2: {
+        if (root.archivo.estado == EstadoArchivo.convirtiendo) {
+            if (root.archivo.paginas <= 0) { return @tr("Abriendo…"); }
+            if (root.archivo.fase == Fase.ocr) {
+                return @tr("OCR · página {0} de {1}", root.archivo.pagina, root.archivo.paginas);
+            }
+            if (root.archivo.fase == Fase.escribiendo) { return @tr("Escribiendo el EPUB…"); }
+            return @tr("Página {0} de {1}", root.archivo.pagina, root.archivo.paginas);
+        }
+        if (root.archivo.estado == EstadoArchivo.en_espera) { return @tr("En espera"); }
+        if (root.archivo.estado == EstadoArchivo.error) {
+            return Estados.motivo(root.archivo.motivo, root.archivo.detalle_error);
+        }
+        if (root.archivo.estado == EstadoArchivo.protegido) {
+            return @tr("Pide contraseña para abrirse: no se ha convertido");
+        }
+        if (root.archivo.estado == EstadoArchivo.ya_existia) {
+            return @tr("Ya había un EPUB con este nombre y no se ha tocado");
+        }
+        if (!root.en_resumen) { return Estados.nombre(root.archivo.estado); }
+        // Detalles del resumen: páginas, imágenes, OCR, peso y tiempo
+        let paginas = @tr("{n} página" | "{n} páginas" % root.archivo.paginas);
+        let imagenes = root.archivo.imagenes > 0 ? " · " + @tr("{n} imagen" | "{n} imágenes" % root.archivo.imagenes) : "";
+        let ocr = root.archivo.paginas_ocr > 0 ? " · " + @tr("{0} con OCR", root.archivo.paginas_ocr) : "";
+        return paginas + imagenes + ocr + " · " + root.archivo.peso + " · " + root.archivo.tiempo;
+    }
+    property <bool> se_puede_abrir: root.en_resumen && (root.archivo.estado == EstadoArchivo.convertido
+        || root.archivo.estado == EstadoArchivo.ya_existia || root.archivo.estado == EstadoArchivo.revisar_ocr
+        || root.archivo.estado == EstadoArchivo.como_imagenes);
+
+    min_height: 72px;
+    accessible_role: list_item;
+    accessible_label: root.archivo.nombre + ". " + Estados.nombre(root.archivo.estado) + ". " + root.linea2;
+
+    VerticalLayout {
+        HorizontalLayout {
+            padding_left: 16px;
+            padding_right: 12px;
+            padding_top: 10px;
+            padding_bottom: 10px;
+            spacing: 16px;
+
+            VerticalLayout {
+                alignment: center;
+                IconoEstado { estado: root.archivo.estado; }
+            }
+            VerticalLayout {
+                alignment: center;
+                spacing: 2px;
+                horizontal_stretch: 1;
+                MaterialText {
+                    text: root.archivo.nombre;
+                    style: MaterialTypography.body_large;
+                    color: MaterialPalette.on_surface;
+                }
+                MaterialText {
+                    text: root.linea2;
+                    style: MaterialTypography.body_medium;
+                    color: root.archivo.estado == EstadoArchivo.error || root.archivo.estado == EstadoArchivo.protegido
+                        ? MaterialPalette.error : MaterialPalette.on_surface_variant;
+                }
+                if root.archivo.estado == EstadoArchivo.convirtiendo && root.archivo.paginas > 0 : LinearProgressIndicator {
+                    progress: root.archivo.pagina / root.archivo.paginas;
+                }
+            }
+            if root.se_puede_abrir : IconButton {
+                cross_axis_self_alignment: center;
+                icon: Iconos.abrir;
+                tooltip: @tr("Abrir el EPUB");
+                clicked => { root.abrir(); }
+            }
+        }
+        HorizontalDivider { }
+    }
+}
+
+/// Tarjeta con el número de archivos de un estado. Al pulsarla, el resumen muestra solo esos archivos.
+export component TarjetaEstado {
+    in property <EstadoArchivo> estado;
+    in property <int> cantidad;
+    in property <bool> seleccionada;
+    callback pulsada();
+
+    min_width: 88px;
+    max_width: 180px;
+    horizontal_stretch: 1;
+    vertical_stretch: 0;
+    accessible_role: button;
+    accessible_checkable: true;
+    accessible_checked: root.seleccionada;
+    accessible_label: root.cantidad + " " + Estados.nombre_plural(root.estado, root.cantidad);
+    accessible_action_default => { root.pulsada(); }
+
+    fondo := Rectangle {
+        border_radius: 16px;
+        background: Estados.contenedor(root.estado);
+        border_width: root.seleccionada ? 3px : 0px;
+        border_color: Estados.color(root.estado);
+    }
+    capa := StateLayerArea {
+        width: 100%;
+        height: 100%;
+        border_radius: fondo.border_radius;
+        color: Estados.en_contenedor(root.estado);
+        clicked => { root.pulsada(); }
+    }
+    VerticalLayout {
+        padding: 12px;
+        spacing: 2px;
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: start;
+            Icon {
+                cross_axis_self_alignment: center;
+                width: 22px;
+                source: Estados.icono(root.estado);
+                colorize: Estados.en_contenedor(root.estado);
+            }
+            MaterialText {
+                text: root.cantidad;
+                style: MaterialTypography.headline_medium;
+                color: Estados.en_contenedor(root.estado);
+            }
+        }
+        MaterialText {
+            text: Estados.nombre_plural(root.estado, root.cantidad);
+            style: MaterialTypography.label_large;
+            color: Estados.en_contenedor(root.estado);
+            wrap: word_wrap;
+            overflow: clip;
+        }
+    }
+}

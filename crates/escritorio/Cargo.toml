@@ -1,0 +1,19 @@
+[package]
+name = "pdf-epub-escritorio"
+description = "Conversor PDF a EPUB: app de escritorio (Windows y Linux)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "pdf-epub-app"
+path = "src/main.rs"
+
+[dependencies]
+nucleo = { path = "../nucleo" }
+slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-femtovg", "renderer-software", "accessibility"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+[build-dependencies]
+slint-build = "1.19"

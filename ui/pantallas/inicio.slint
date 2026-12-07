@@ -1,0 +1,170 @@
+// Pantalla de inicio: zona para soltar PDF o carpetas y los dos botones para elegirlos.
+
+import {
+    MaterialPalette, MaterialTypography, MaterialText, FilledButton, TonalButton, TextButton, IconButton, Icon,
+} from "../material/material.slint";
+import { Ajustes, Iconos } from "../tema.slint";
+import { BarraSuperior } from "../componentes.slint";
+
+export component PantallaInicio {
+    in property <Ajustes> ajustes;
+    in property <string> version_nueva;   // «» si no hay actualización
+    in property <bool> arrastrando;       // hay archivos encima de la ventana
+    callback elegir_pdf();
+    callback elegir_carpeta();
+    callback configuracion();
+    callback actualizar();
+    callback descartar_actualizacion();
+
+    // Resumen de la configuración que más cambia el resultado: así se ve sin abrir Configuración.
+    property <string> resumen_ajustes: {
+        let modo = root.ajustes.modo == 0 ? @tr("Modo automático")
+            : root.ajustes.modo == 1 ? @tr("Texto fluido") : @tr("Páginas como imagen");
+        let ocr = root.ajustes.ocr == 0 ? @tr("OCR en páginas sin texto")
+            : root.ajustes.ocr == 1 ? @tr("Sin OCR") : @tr("OCR en todas las páginas");
+        let existe = root.ajustes.si_existe == 0 ? @tr("si el EPUB ya existe, se deja")
+            : root.ajustes.si_existe == 1 ? @tr("si el EPUB ya existe, se sustituye")
+            : @tr("si el EPUB ya existe, se crea otro");
+        return modo + " · " + ocr + " · " + existe;
+    }
+
+    VerticalLayout {
+        BarraSuperior {
+            titulo: @tr("Conversor PDF a EPUB");
+            con_configuracion: true;
+            configuracion => { root.configuracion(); }
+        }
+
+        // Aviso de versión nueva
+        if root.version_nueva != "" : HorizontalLayout {
+            padding_left: 16px;
+            padding_right: 16px;
+            padding_bottom: 8px;
+            Rectangle {
+                border_radius: 16px;
+                background: MaterialPalette.secondary_container;
+                min_height: aviso.min_height;
+                aviso := HorizontalLayout {
+                    padding_left: 16px;
+                    padding_right: 8px;
+                    padding_top: 6px;
+                    padding_bottom: 6px;
+                    spacing: 12px;
+                    Icon {
+                        cross_axis_self_alignment: center;
+                        width: 22px;
+                        source: Iconos.actualizar;
+                        colorize: MaterialPalette.on_secondary_container;
+                    }
+                    MaterialText {
+                        horizontal_stretch: 1;
+                        vertical_alignment: center;
+                        text: @tr("Hay una versión nueva: {0}", root.version_nueva);
+                        style: MaterialTypography.body_large;
+                        color: MaterialPalette.on_secondary_container;
+                    }
+                    TextButton {
+                        cross_axis_self_alignment: center;
+                        text: @tr("Actualizar");
+                        clicked => { root.actualizar(); }
+                    }
+                    IconButton {
+                        cross_axis_self_alignment: center;
+                        icon: Iconos.cerrar;
+                        tooltip: @tr("Ahora no");
+                        clicked => { root.descartar_actualizacion(); }
+                    }
+                }
+            }
+        }
+
+        // Zona para soltar
+        HorizontalLayout {
+            padding_left: 16px;
+            padding_right: 16px;
+            padding_bottom: 8px;
+            vertical_stretch: 1;
+
+            Rectangle {
+                border_radius: 28px;
+                border_width: 2px;
+                border_color: root.arrastrando ? MaterialPalette.primary : MaterialPalette.outline_variant;
+                background: root.arrastrando ? MaterialPalette.primary_container : MaterialPalette.surface_container_low;
+                accessible_role: groupbox;
+                accessible_label: @tr("Zona para soltar PDF o carpetas");
+                animate background, border_color { duration: 150ms; }
+
+                VerticalLayout {
+                    alignment: center;
+                    padding: 24px;
+                    spacing: 16px;
+
+                    HorizontalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 88px;
+                            height: 88px;
+                            border_radius: 44px;
+                            background: root.arrastrando ? MaterialPalette.primary : MaterialPalette.primary_container;
+                            Icon {
+                                width: 44px;
+                                source: root.arrastrando ? Iconos.soltar : Iconos.libro;
+                                colorize: root.arrastrando ? MaterialPalette.on_primary : MaterialPalette.on_primary_container;
+                            }
+                        }
+                    }
+                    MaterialText {
+                        horizontal_alignment: center;
+                        text: root.arrastrando ? @tr("Suelta para convertir") : @tr("Suelta aquí PDF o carpetas");
+                        style: MaterialTypography.headline_small;
+                        color: root.arrastrando ? MaterialPalette.on_primary_container : MaterialPalette.on_surface;
+                        wrap: word_wrap;
+                        overflow: clip;
+                    }
+                    MaterialText {
+                        horizontal_alignment: center;
+                        text: @tr("Cada EPUB se guarda junto a su PDF, con el mismo nombre.");
+                        style: MaterialTypography.body_large;
+                        color: root.arrastrando ? MaterialPalette.on_primary_container : MaterialPalette.on_surface_variant;
+                        wrap: word_wrap;
+                        overflow: clip;
+                    }
+                    HorizontalLayout {
+                        alignment: center;
+                        spacing: 12px;
+                        padding_top: 8px;
+                        FilledButton {
+                            icon: Iconos.pdf;
+                            text: @tr("Elegir PDF…");
+                            clicked => { root.elegir_pdf(); }
+                        }
+                        TonalButton {
+                            icon: Iconos.carpeta_abierta;
+                            text: @tr("Elegir carpeta…");
+                            clicked => { root.elegir_carpeta(); }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Configuración actual en una línea
+        HorizontalLayout {
+            padding_left: 24px;
+            padding_right: 12px;
+            padding_bottom: 8px;
+            spacing: 8px;
+            MaterialText {
+                horizontal_stretch: 1;
+                vertical_alignment: center;
+                text: root.resumen_ajustes;
+                style: MaterialTypography.body_medium;
+                color: MaterialPalette.on_surface_variant;
+            }
+            TextButton {
+                text: @tr("Cambiar");
+                clicked => { root.configuracion(); }
+            }
+        }
+    }
+}

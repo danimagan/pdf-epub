@@ -1,0 +1,176 @@
+// Tipos, colores de estado e iconos compartidos por todas las pantallas (escritorio y Android).
+
+import { MaterialPalette } from "material/material.slint";
+
+export enum Pantalla { inicio, convirtiendo, resumen, configuracion, acerca }
+
+/// Estado de un archivo en la cola y en el resumen (sección 7 del plan).
+export enum EstadoArchivo {
+    en_espera,
+    convirtiendo,
+    convertido,
+    ya_existia,
+    revisar_ocr,
+    como_imagenes,
+    protegido,
+    error,
+}
+
+/// Fase de la conversión de un archivo en curso.
+export enum Fase { leyendo, ocr, escribiendo }
+
+/// Motivo de un error (el texto se traduce aquí, no en Rust).
+export enum Motivo { ninguno, no_es_pdf, danado, sin_permiso, sin_espacio, otro }
+
+export struct Archivo {
+    nombre: string,
+    carpeta: string,
+    estado: EstadoArchivo,
+    // Mientras se convierte
+    fase: Fase,
+    pagina: int,
+    paginas: int,
+    // En el resumen
+    imagenes: int,
+    paginas_ocr: int,
+    peso: string,      // «1,2 MB», ya formateado
+    tiempo: string,    // «2,1 s», ya formateado
+    motivo: Motivo,
+    detalle_error: string,
+}
+
+/// Recuento por estado para las tarjetas del resumen.
+export struct Recuento {
+    convertidos: int,
+    ya_existian: int,
+    revisar_ocr: int,
+    como_imagenes: int,
+    protegidos: int,
+    errores: int,
+}
+
+/// Configuración (sección 8 del plan). Los índices siguen el orden de las opciones de cada lista.
+export struct Ajustes {
+    modo: int,             // 0 automático · 1 texto fluido · 2 páginas como imagen
+    ocr: int,              // 0 solo en páginas sin texto · 1 nunca · 2 siempre
+    idioma_libros: int,    // 0 automático · 1 castellano · 2 català · 3 English
+    imagenes: bool,
+    calidad: int,          // 0 alta · 1 equilibrada · 2 ligera · 3 original
+    portada: bool,
+    quitar_cabeceras: bool,
+    notas_emergentes: bool,
+    estilo: int,           // 0 clásico · 1 moderno
+    si_existe: int,        // 0 dejarlo · 1 sustituirlo · 2 crear otro
+    subcarpetas: bool,
+    menu_contextual: bool,
+    segundo_plano: bool,
+    abrir_carpeta: bool,
+    idioma_app: int,       // 0 sistema · 1 español · 2 català · 3 English
+    tema: int,             // 0 sistema · 1 claro · 2 oscuro
+    actualizaciones: bool,
+}
+
+/// Colores de estado propios («custom colors» de Material 3), armonizados con la semilla #0F6E74.
+/// Generados con herramientas/paleta.mjs.
+export global Estados {
+    property <bool> oscuro: MaterialPalette.oscuro;
+    // Éxito (#2E7D32)
+    out property <color> exito: oscuro ? #76daa1 : #006d43;
+    out property <color> en_exito: oscuro ? #003920 : #ffffff;
+    out property <color> exito_contenedor: oscuro ? #005231 : #92f7bc;
+    out property <color> en_exito_contenedor: oscuro ? #92f7bc : #002111;
+    // Aviso (#B26A00)
+    out property <color> aviso: oscuro ? #f7bd51 : #7d5700;
+    out property <color> en_aviso: oscuro ? #422c00 : #ffffff;
+    out property <color> aviso_contenedor: oscuro ? #5f4100 : #ffdeaa;
+    out property <color> en_aviso_contenedor: oscuro ? #ffdeaa : #271900;
+
+    public pure function color(e: EstadoArchivo) -> color {
+        if (e == EstadoArchivo.convertido || e == EstadoArchivo.ya_existia) { return root.exito; }
+        if (e == EstadoArchivo.revisar_ocr || e == EstadoArchivo.como_imagenes) { return root.aviso; }
+        if (e == EstadoArchivo.protegido || e == EstadoArchivo.error) { return MaterialPalette.error; }
+        if (e == EstadoArchivo.convirtiendo) { return MaterialPalette.primary; }
+        return MaterialPalette.on_surface_variant;
+    }
+
+    public pure function contenedor(e: EstadoArchivo) -> color {
+        if (e == EstadoArchivo.convertido || e == EstadoArchivo.ya_existia) { return root.exito_contenedor; }
+        if (e == EstadoArchivo.revisar_ocr || e == EstadoArchivo.como_imagenes) { return root.aviso_contenedor; }
+        if (e == EstadoArchivo.protegido || e == EstadoArchivo.error) { return MaterialPalette.error_container; }
+        if (e == EstadoArchivo.convirtiendo) { return MaterialPalette.primary_container; }
+        return MaterialPalette.surface_container_high;
+    }
+
+    public pure function en_contenedor(e: EstadoArchivo) -> color {
+        if (e == EstadoArchivo.convertido || e == EstadoArchivo.ya_existia) { return root.en_exito_contenedor; }
+        if (e == EstadoArchivo.revisar_ocr || e == EstadoArchivo.como_imagenes) { return root.en_aviso_contenedor; }
+        if (e == EstadoArchivo.protegido || e == EstadoArchivo.error) { return MaterialPalette.on_error_container; }
+        if (e == EstadoArchivo.convirtiendo) { return MaterialPalette.on_primary_container; }
+        return MaterialPalette.on_surface_variant;
+    }
+
+    public pure function nombre(e: EstadoArchivo) -> string {
+        if (e == EstadoArchivo.en_espera) { return @tr("En espera"); }
+        if (e == EstadoArchivo.convirtiendo) { return @tr("Convirtiendo"); }
+        if (e == EstadoArchivo.convertido) { return @tr("Convertido"); }
+        if (e == EstadoArchivo.ya_existia) { return @tr("Ya existía"); }
+        if (e == EstadoArchivo.revisar_ocr) { return @tr("Con OCR, revisar"); }
+        if (e == EstadoArchivo.como_imagenes) { return @tr("Como imágenes"); }
+        if (e == EstadoArchivo.protegido) { return @tr("Protegido"); }
+        return @tr("Error");
+    }
+
+    /// Nombre para las tarjetas del resumen, en singular o plural según la cantidad.
+    public pure function nombre_plural(e: EstadoArchivo, n: int) -> string {
+        if (e == EstadoArchivo.convertido) { return @tr("Convertido" | "Convertidos" % n); }
+        if (e == EstadoArchivo.ya_existia) { return @tr("Ya existía" | "Ya existían" % n); }
+        if (e == EstadoArchivo.protegido) { return @tr("Protegido" | "Protegidos" % n); }
+        if (e == EstadoArchivo.error) { return @tr("Error" | "Errores" % n); }
+        return root.nombre(e);
+    }
+
+    public pure function icono(e: EstadoArchivo) -> image {
+        if (e == EstadoArchivo.en_espera) { return Iconos.en_espera; }
+        if (e == EstadoArchivo.convirtiendo) { return Iconos.convirtiendo; }
+        if (e == EstadoArchivo.convertido || e == EstadoArchivo.ya_existia) { return Iconos.correcto; }
+        if (e == EstadoArchivo.revisar_ocr) { return Iconos.ocr; }
+        if (e == EstadoArchivo.como_imagenes) { return Iconos.imagen; }
+        if (e == EstadoArchivo.protegido) { return Iconos.candado; }
+        return Iconos.error;
+    }
+
+    public pure function motivo(m: Motivo, detalle: string) -> string {
+        if (m == Motivo.no_es_pdf) { return @tr("No es un PDF"); }
+        if (m == Motivo.danado) { return @tr("El PDF está dañado y no se puede abrir"); }
+        if (m == Motivo.sin_permiso) { return @tr("No se puede escribir en la carpeta"); }
+        if (m == Motivo.sin_espacio) { return @tr("No queda espacio en el disco"); }
+        return detalle;
+    }
+}
+
+/// Iconos de Material Symbols (redondeados), de google/material-design-icons.
+export global Iconos {
+    out property <image> configuracion: @image-url("iconos/settings.svg");
+    out property <image> pdf: @image-url("iconos/picture_as_pdf.svg");
+    out property <image> carpeta_abierta: @image-url("iconos/folder_open.svg");
+    out property <image> carpeta: @image-url("iconos/folder.svg");
+    out property <image> cerrar: @image-url("iconos/close.svg");
+    out property <image> cancelar: @image-url("iconos/cancel.svg");
+    out property <image> correcto: @image-url("iconos/check_circle.svg");
+    out property <image> aviso: @image-url("iconos/warning.svg");
+    out property <image> error: @image-url("iconos/error.svg");
+    out property <image> candado: @image-url("iconos/lock.svg");
+    out property <image> imagen: @image-url("iconos/image.svg");
+    out property <image> ocr: @image-url("iconos/document_scanner.svg");
+    out property <image> atras: @image-url("iconos/arrow_back.svg");
+    out property <image> info: @image-url("iconos/info.svg");
+    out property <image> copiar: @image-url("iconos/content_copy.svg");
+    out property <image> inicio: @image-url("iconos/home.svg");
+    out property <image> libro: @image-url("iconos/book_2.svg");
+    out property <image> en_espera: @image-url("iconos/hourglass_empty.svg");
+    out property <image> soltar: @image-url("iconos/upload.svg");
+    out property <image> convirtiendo: @image-url("iconos/sync.svg");
+    out property <image> abrir: @image-url("iconos/open_in_new.svg");
+    out property <image> actualizar: @image-url("iconos/drive_folder_upload.svg");
+    out property <image> biblioteca: @image-url("iconos/library_books.svg");
+}

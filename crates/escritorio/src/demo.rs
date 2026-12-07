@@ -1,0 +1,243 @@
+//! Datos de ejemplo para la maqueta y capturas de cada pantalla.
+
+use crate::*;
+use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
+use std::path::PathBuf;
+use std::rc::Rc;
+
+pub fn ajustes_por_defecto() -> Ajustes {
+    Ajustes {
+        modo: 0,
+        ocr: 0,
+        idioma_libros: 0,
+        imagenes: true,
+        calidad: 1,
+        portada: true,
+        quitar_cabeceras: true,
+        notas_emergentes: true,
+        estilo: 0,
+        si_existe: 0,
+        subcarpetas: true,
+        menu_contextual: true,
+        segundo_plano: false,
+        abrir_carpeta: false,
+        idioma_app: 0,
+        tema: 0,
+        actualizaciones: true,
+    }
+}
+
+fn archivo(nombre: &str, estado: EstadoArchivo) -> Archivo {
+    Archivo {
+        nombre: nombre.into(),
+        carpeta: "/home/dani/Libros".into(),
+        estado,
+        fase: Fase::Leyendo,
+        pagina: 0,
+        paginas: 0,
+        imagenes: 0,
+        paginas_ocr: 0,
+        peso: SharedString::new(),
+        tiempo: SharedString::new(),
+        motivo: Motivo::Ninguno,
+        detalle_error: SharedString::new(),
+    }
+}
+
+fn hecho(nombre: &str, estado: EstadoArchivo, paginas: i32, imagenes: i32, ocr: i32, peso: &str, tiempo: &str) -> Archivo {
+    Archivo { paginas, imagenes, paginas_ocr: ocr, peso: peso.into(), tiempo: tiempo.into(), ..archivo(nombre, estado) }
+}
+
+fn modelo(v: Vec<Archivo>) -> ModelRc<Archivo> {
+    ModelRc::from(Rc::new(VecModel::from(v)))
+}
+
+fn cola() -> Vec<Archivo> {
+    vec![
+        hecho("Soy leyenda.pdf", EstadoArchivo::Convertido, 160, 2, 0, "", ""),
+        hecho("Cosmos - Carl Sagan.pdf", EstadoArchivo::Convertido, 366, 118, 0, "", ""),
+        Archivo { fase: Fase::Ocr, pagina: 23, paginas: 40, ..archivo("L'origen de tot plegat (escanejat).pdf", EstadoArchivo::Convirtiendo) },
+        archivo("El extranjero - Albert Camus.pdf", EstadoArchivo::EnEspera),
+        archivo("Tirant lo Blanc.pdf", EstadoArchivo::EnEspera),
+        archivo("Attention Is All You Need.pdf", EstadoArchivo::EnEspera),
+        archivo("Constitución española.pdf", EstadoArchivo::EnEspera),
+    ]
+}
+
+fn resultado() -> Vec<Archivo> {
+    vec![
+        hecho("Soy leyenda.pdf", EstadoArchivo::Convertido, 160, 2, 0, "412 KB", "0,9 s"),
+        hecho("Cosmos - Carl Sagan.pdf", EstadoArchivo::Convertido, 366, 118, 0, "14,2 MB", "4,8 s"),
+        hecho("L'origen de tot plegat (escanejat).pdf", EstadoArchivo::RevisarOcr, 40, 3, 40, "380 KB", "11,2 s"),
+        hecho("El extranjero - Albert Camus.pdf", EstadoArchivo::Convertido, 63, 0, 0, "198 KB", "0,4 s"),
+        hecho("Tirant lo Blanc.pdf", EstadoArchivo::YaExistia, 1169, 0, 0, "3,1 MB", "—"),
+        hecho("Mortadelo y Filemón - El sulfato atómico.pdf", EstadoArchivo::ComoImagenes, 44, 44, 0, "22,7 MB", "3,3 s"),
+        Archivo { ..archivo("Contrato de alquiler.pdf", EstadoArchivo::Protegido) },
+        Archivo { motivo: Motivo::Danado, ..archivo("Apuntes (descarga incompleta).pdf", EstadoArchivo::Error) },
+    ]
+}
+
+fn recuento(v: &[Archivo]) -> Recuento {
+    let n = |e: EstadoArchivo| v.iter().filter(|a| a.estado == e).count() as i32;
+    Recuento {
+        convertidos: n(EstadoArchivo::Convertido),
+        ya_existian: n(EstadoArchivo::YaExistia),
+        revisar_ocr: n(EstadoArchivo::RevisarOcr),
+        como_imagenes: n(EstadoArchivo::ComoImagenes),
+        protegidos: n(EstadoArchivo::Protegido),
+        errores: n(EstadoArchivo::Error),
+    }
+}
+
+/// Deja la ventana en la pantalla pedida, con datos de ejemplo.
+pub fn preparar(v: &Ventana, escena: &str) {
+    v.set_version_nueva("".into());
+    v.set_demo_arrastrando(false);
+    v.set_filtrando(false);
+    match escena {
+        "inicio" => v.set_pantalla(Pantalla::Inicio),
+        "inicio-actualizacion" => {
+            v.set_version_nueva("1.1.0".into());
+            v.set_pantalla(Pantalla::Inicio);
+        }
+        "inicio-arrastrando" => {
+            v.set_demo_arrastrando(true);
+            v.set_pantalla(Pantalla::Inicio);
+        }
+        "convirtiendo" => {
+            v.set_cola(modelo(cola()));
+            v.set_hechos(2);
+            v.set_total(7);
+            v.set_progreso(0.37);
+            v.set_pantalla(Pantalla::Convirtiendo);
+        }
+        "resumen" | "resumen-filtro" => {
+            let r = resultado();
+            v.set_recuento(recuento(&r));
+            v.set_total(r.len() as i32);
+            v.set_duracion("24 s".into());
+            if escena == "resumen-filtro" {
+                v.set_filtro(EstadoArchivo::Convertido);
+                v.set_filtrando(true);
+                v.set_resultado(modelo(r.into_iter().filter(|a| a.estado == EstadoArchivo::Convertido).collect()));
+            } else {
+                v.set_resultado(modelo(r));
+            }
+            v.set_pantalla(Pantalla::Resumen);
+        }
+        "configuracion" => v.set_pantalla(Pantalla::Configuracion),
+        "configuracion-completa" => {
+            v.window().set_size(slint::LogicalSize::new(760.0, 1540.0));
+            v.set_pantalla(Pantalla::Configuracion);
+        }
+        "acerca" => v.set_pantalla(Pantalla::Acerca),
+        otra => eprintln!("pantalla desconocida: {otra}"),
+    }
+
+    // En la maqueta, pulsar una tarjeta del resumen filtra de verdad
+    let debil = v.as_weak();
+    v.on_filtrar(move |e| {
+        let v = debil.unwrap();
+        let r = resultado();
+        if v.get_filtrando() && v.get_filtro() == e {
+            v.set_filtrando(false);
+            v.set_resultado(modelo(r));
+        } else {
+            v.set_filtro(e);
+            v.set_filtrando(true);
+            v.set_resultado(modelo(r.into_iter().filter(|a| a.estado == e).collect()));
+        }
+    });
+}
+
+const ESCENAS: &[&str] = &[
+    "inicio",
+    "inicio-arrastrando",
+    "inicio-actualizacion",
+    "convirtiendo",
+    "resumen",
+    "resumen-filtro",
+    "configuracion",
+    "acerca",
+    "configuracion-completa",
+];
+
+/// Recorre todas las pantallas en claro y en oscuro y guarda una captura de cada una.
+pub fn capturas(v: &Ventana, carpeta: PathBuf) {
+    let mut pasos: Vec<(&str, i32)> = Vec::new();
+    for tema in [1, 2] {
+        for e in ESCENAS {
+            pasos.push((e, tema));
+        }
+    }
+    let debil = v.as_weak();
+    let paso = Rc::new(std::cell::Cell::new(0usize));
+    let temporizador = Rc::new(slint::Timer::default());
+    let t2 = temporizador.clone();
+    // Primero se prepara la pantalla; en el siguiente tic, ya dibujada, se captura.
+    let preparada = Rc::new(std::cell::Cell::new(false));
+    // Todas las capturas en una sola hoja: claro a la izquierda y oscuro a la derecha
+    let hechas: Rc<std::cell::RefCell<Vec<(String, i32, image::RgbaImage)>>> = Default::default();
+    temporizador.start(slint::TimerMode::Repeated, std::time::Duration::from_millis(400), move || {
+        let v = debil.unwrap();
+        let i = paso.get();
+        if i >= pasos.len() {
+            t2.stop();
+            hoja(&hechas.borrow(), &carpeta.join("maqueta.png"));
+            let _ = slint::quit_event_loop();
+            return;
+        }
+        let (escena, tema) = pasos[i];
+        if !preparada.get() {
+            if escena != "configuracion-completa" {
+                v.window().set_size(slint::LogicalSize::new(760.0, 600.0));
+            }
+            let mut a = v.get_ajustes();
+            a.tema = tema;
+            v.set_ajustes(a);
+            preparar(&v, escena);
+            v.window().request_redraw();
+            preparada.set(true);
+            return;
+        }
+        match v.window().take_snapshot() {
+            Ok(img) => {
+                let nombre = format!("{}-{}.png", escena, if tema == 2 { "oscuro" } else { "claro" });
+                let ruta = carpeta.join(&nombre);
+                let png = image::RgbaImage::from_raw(img.width(), img.height(), img.as_bytes().to_vec());
+                match png {
+                    Some(p) if p.save(&ruta).is_ok() => {
+                        println!("{}", ruta.display());
+                        hechas.borrow_mut().push((escena.to_string(), tema, p));
+                    }
+                    _ => eprintln!("no se ha podido guardar {}", ruta.display()),
+                }
+            }
+            Err(e) => eprintln!("no se ha podido capturar {escena}: {e}"),
+        }
+        preparada.set(false);
+        paso.set(i + 1);
+    });
+    std::mem::forget(temporizador);
+}
+
+/// Junta las capturas de tamaño normal en una hoja: una fila por pantalla, claro y oscuro lado a lado.
+fn hoja(capturas: &[(String, i32, image::RgbaImage)], ruta: &std::path::Path) {
+    let normales: Vec<_> = capturas.iter().filter(|(e, _, _)| e != "configuracion-completa").collect();
+    let Some((_, _, primera)) = normales.first() else { return };
+    let (an, al, margen) = (primera.width(), primera.height(), 16u32);
+    let filas = normales.len().div_ceil(2) as u32;
+    let mut lienzo = image::RgbaImage::from_pixel(an * 2 + margen * 3, (al + margen) * filas + margen,
+        image::Rgba([200, 200, 200, 255]));
+    let mut fila = std::collections::HashMap::new();
+    for (escena, tema, img) in &normales {
+        let n = fila.len() as u32;
+        let f = *fila.entry(escena.clone()).or_insert(n);
+        let x = margen + if *tema == 2 { an + margen } else { 0 };
+        image::imageops::overlay(&mut lienzo, img, x as i64, (margen + f * (al + margen)) as i64);
+    }
+    match lienzo.save(ruta) {
+        Ok(()) => println!("{}", ruta.display()),
+        Err(e) => eprintln!("no se ha podido guardar la hoja: {e}"),
+    }
+}
