@@ -174,19 +174,55 @@ pub fn escribir(libro: &Libro, destino: &std::path::Path, estilo: Estilo) -> Res
     let imagenes: HashMap<usize, &crate::libro::Imagen> =
         libro.imagenes.iter().map(|i| (i.id, i)).collect();
 
-    // 4. Capítulos
-    let mut paginas: Vec<(usize, usize)> = Vec::new(); // (página, capítulo)
-    // Dónde acaba cada ancla: (capítulo, posición en el libro), para enlazar bien y en orden
+    // 4. Capítulos. Uno grande se parte en varios archivos (unos 100 KB cada uno): los lectores modestos
+    //    van lentos con archivos enormes. `k` es el archivo actual; cada capítulo recuerda su primer archivo.
+    const TAM_ARCHIVO: usize = 100_000;
+    let mut paginas: Vec<(usize, usize)> = Vec::new(); // (página, archivo)
+    // Dónde acaba cada ancla: (archivo, posición en el libro), para enlazar bien y en orden
     let mut anclas: HashMap<String, (usize, usize)> = HashMap::new();
     let mut inicio_capitulo: Vec<usize> = Vec::new();
+    let mut primer_archivo: Vec<usize> = Vec::new();
     let mut posicion = 0usize;
-    for (i, cap) in libro.capitulos.iter().enumerate() {
+    let mut k = 0usize;
+    // Cierra el archivo: notas al pie al final (los lectores las muestran emergentes desde la llamada)
+    let cerrar = |z: &mut ZipWriter<_>,
+                  s: &mut String,
+                  llamadas: &[usize],
+                  k: usize,
+                  manifiesto: &mut String,
+                  lomo: &mut String|
+     -> Result<(), Error> {
+        for id in llamadas {
+            let nota = &libro.notas[*id];
+            s.push_str(&format!(
+                "<aside epub:type=\"footnote\" role=\"doc-footnote\" class=\"nota\" id=\"n{id}\"><p><a href=\"#r{id}\">{}</a> ",
+                xml(&nota.marca)
+            ));
+            en_linea(&nota.contenido, &libro.notas, &mut Vec::new(), s);
+            s.push_str("</p></aside>\n");
+        }
+        s.push_str("</section>\n</body>\n</html>\n");
+        let nombre = nombre_capitulo(k);
+        poner(z, &format!("OEBPS/{nombre}"), s.as_bytes(), comprimido)?;
+        manifiesto.push_str(&format!("<item id=\"c{}\" href=\"{nombre}\" media-type=\"application/xhtml+xml\"/>\n", k + 1));
+        lomo.push_str(&format!("<itemref idref=\"c{}\"/>\n", k + 1));
+        Ok(())
+    };
+    for cap in &libro.capitulos {
         inicio_capitulo.push(posicion);
+        primer_archivo.push(k);
         let titulo = cap.titulo.clone().unwrap_or_else(|| libro.titulo.clone());
-        let mut s = cabecera_xhtml(lang, &titulo, None);
-        s.push_str(&format!("<section epub:type=\"{}\">\n", if cap.titulo.is_some() { "chapter" } else { "frontmatter" }));
+        let seccion = if cap.titulo.is_some() { "chapter" } else { "frontmatter" };
+        let abrir = || format!("{}<section epub:type=\"{seccion}\">\n", cabecera_xhtml(lang, &titulo, None));
+        let mut s = abrir();
         let mut llamadas: Vec<usize> = Vec::new();
-        for b in &cap.bloques {
+        for (ib, b) in cap.bloques.iter().enumerate() {
+            if s.len() > TAM_ARCHIVO && ib + 1 < cap.bloques.len() && !matches!(b, Bloque::MarcaPagina(_)) {
+                cerrar(&mut z, &mut s, &llamadas, k, &mut manifiesto, &mut lomo)?;
+                k += 1;
+                s = abrir();
+                llamadas.clear();
+            }
             match b {
                 Bloque::Parrafo { contenido, centrado } => {
                     s.push_str(if *centrado { "<p class=\"centrado\">" } else { "<p>" });
@@ -194,16 +230,16 @@ pub fn escribir(libro: &Libro, destino: &std::path::Path, estilo: Estilo) -> Res
                     s.push_str("</p>\n");
                     for e in contenido {
                         if let EnLinea::Pagina(n) = e {
-                            paginas.push((*n, i));
+                            paginas.push((*n, k));
                             posicion += 1;
-                            anclas.entry(format!("pag{n}")).or_insert((i, posicion));
+                            anclas.entry(format!("pag{n}")).or_insert((k, posicion));
                         }
                     }
                 }
                 Bloque::Titulo { nivel, texto, ancla } => {
                     let n = (*nivel).clamp(1, 3);
                     posicion += 1;
-                    anclas.entry(ancla.clone()).or_insert((i, posicion));
+                    anclas.entry(ancla.clone()).or_insert((k, posicion));
                     s.push_str(&format!("<h{n} id=\"{ancla}\">{}</h{n}>\n", xml(texto)));
                 }
                 Bloque::Imagen { id } => {
@@ -220,27 +256,14 @@ pub fn escribir(libro: &Libro, destino: &std::path::Path, estilo: Estilo) -> Res
                 Bloque::MarcaPagina(n) => {
                     marca(*n, &mut s);
                     s.push('\n');
-                    paginas.push((*n, i));
+                    paginas.push((*n, k));
                     posicion += 1;
-                    anclas.entry(format!("pag{n}")).or_insert((i, posicion));
+                    anclas.entry(format!("pag{n}")).or_insert((k, posicion));
                 }
             }
         }
-        // Notas al pie del capítulo, al final: los lectores las muestran emergentes desde la llamada
-        for id in &llamadas {
-            let nota = &libro.notas[*id];
-            s.push_str(&format!(
-                "<aside epub:type=\"footnote\" role=\"doc-footnote\" class=\"nota\" id=\"n{id}\"><p><a href=\"#r{id}\">{}</a> ",
-                xml(&nota.marca)
-            ));
-            en_linea(&nota.contenido, &libro.notas, &mut Vec::new(), &mut s);
-            s.push_str("</p></aside>\n");
-        }
-        s.push_str("</section>\n</body>\n</html>\n");
-        let nombre = nombre_capitulo(i);
-        poner(&mut z, &format!("OEBPS/{nombre}"), s.as_bytes(), comprimido)?;
-        manifiesto.push_str(&format!("<item id=\"c{}\" href=\"{nombre}\" media-type=\"application/xhtml+xml\"/>\n", i + 1));
-        lomo.push_str(&format!("<itemref idref=\"c{}\"/>\n", i + 1));
+        cerrar(&mut z, &mut s, &llamadas, k, &mut manifiesto, &mut lomo)?;
+        k += 1;
     }
     paginas.sort_unstable();
     paginas.dedup_by_key(|p| p.0);
@@ -252,7 +275,7 @@ pub fn escribir(libro: &Libro, destino: &std::path::Path, estilo: Estilo) -> Res
             Some((a, (c, pos))) => (format!("{}#{a}", nombre_capitulo(*c)), *pos),
             None => {
                 let c = cap.min(libro.capitulos.len().saturating_sub(1));
-                (nombre_capitulo(c), inicio_capitulo.get(c).copied().unwrap_or(0))
+                (nombre_capitulo(primer_archivo.get(c).copied().unwrap_or(0)), inicio_capitulo.get(c).copied().unwrap_or(0))
             }
         }
     };
@@ -269,7 +292,7 @@ pub fn escribir(libro: &Libro, destino: &std::path::Path, estilo: Estilo) -> Res
                 .capitulos
                 .iter()
                 .enumerate()
-                .filter_map(|(i, c)| c.titulo.clone().map(|t| (t, 1, nombre_capitulo(i))))
+                .filter_map(|(i, c)| c.titulo.clone().map(|t| (t, 1, nombre_capitulo(primer_archivo[i]))))
                 .collect()
         } else {
             let mut ultima = 0usize;
@@ -348,7 +371,7 @@ pub fn escribir(libro: &Libro, destino: &std::path::Path, estilo: Estilo) -> Res
     let primer_capitulo = libro.capitulos.iter().position(|c| c.titulo.is_some()).unwrap_or(0);
     nav.push_str(&format!(
         "<li><a epub:type=\"bodymatter\" href=\"{}\">{}</a></li>\n</ol>\n</nav>\n",
-        nombre_capitulo(primer_capitulo),
+        nombre_capitulo(primer_archivo.get(primer_capitulo).copied().unwrap_or(0)),
         xml(tx.texto_principal)
     ));
     // Páginas del original

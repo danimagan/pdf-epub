@@ -177,6 +177,24 @@ fn es_numero_suelto(t: &str) -> bool {
         && (t.chars().all(|c| c.is_ascii_digit()) || t.chars().all(|c| "IVXLCDM".contains(c)))
 }
 
+/// Título de parte: «Parte primera», «Llibre II», «Book One» o con numeración romana («I - Enero de 1976»).
+fn es_parte(t: &str) -> bool {
+    let l = t.trim().to_lowercase();
+    ["parte", "part", "libro", "llibre", "book"]
+        .iter()
+        .any(|p| l.starts_with(p) && l[p.len()..].chars().next().is_none_or(|c| !c.is_alphabetic()))
+        || (es_encabezado_numerado(t) && t.trim().starts_with(['I', 'V', 'X', 'L', 'C']))
+}
+
+/// Título de capítulo: número suelto o «Capítulo…», «Capítol…», «Chapter…».
+fn es_capitulo(t: &str) -> bool {
+    let l = t.trim().to_lowercase();
+    es_numero_suelto(t)
+        || ["capítulo", "capitulo", "capítol", "capitol", "chapter"]
+            .iter()
+            .any(|p| l.starts_with(p) && l[p.len()..].chars().next().is_none_or(|c| !c.is_alphabetic()))
+}
+
 /// Encabezado con número delante: «I - Enero de 1976», «3. El viaje», «XII: La vuelta».
 fn es_encabezado_numerado(t: &str) -> bool {
     let t = t.trim();
@@ -239,6 +257,22 @@ impl Constructor<'_> {
 
     fn titulo(&mut self, pagina: usize, nivel: u8, texto: String, unir: bool) {
         self.cerrar_parrafo();
+        let mut nivel = nivel;
+        // Parte seguida de capítulo («I - Enero de 1976» + «1»): dos títulos, la parte un nivel por encima
+        if unir
+            && let Some((_, Bloque::Titulo { texto: t, nivel: n, .. })) = self.bloques.last_mut()
+            && es_parte(t)
+            && es_capitulo(&texto)
+        {
+            if *n > 1 {
+                *n -= 1;
+            }
+            nivel = *n + 1;
+            self.anclas += 1;
+            let ancla = format!("t{}", self.anclas);
+            self.bloques.push((pagina, Bloque::Titulo { nivel, texto, ancla }));
+            return;
+        }
         if unir
             && let Some((_, Bloque::Titulo { texto: t, nivel: n, .. })) = self.bloques.last_mut()
             && *n == nivel
@@ -776,6 +810,17 @@ mod tests {
         assert!(!es_encabezado_numerado("1. Una toalla."));
         assert!(!es_encabezado_numerado("1976 fue un año"));
         assert!(!es_encabezado_numerado("Iba por la calle - dijo"));
+    }
+
+    #[test]
+    fn partes_y_capitulos() {
+        assert!(es_parte("I - Enero de 1976"));
+        assert!(es_parte("PARTE SEGUNDA"));
+        assert!(es_parte("Llibre II"));
+        assert!(!es_parte("Partidos"));
+        assert!(es_capitulo("1"));
+        assert!(es_capitulo("Capítol 3"));
+        assert!(!es_capitulo("Capitalismo"));
     }
 
     #[test]
