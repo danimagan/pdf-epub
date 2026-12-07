@@ -1,0 +1,20 @@
+# Notas privadas: nunca se suben a ningún repositorio
+privado/
+
+# Compilación
+/target/
+*.part
+
+# Claves y secretos: nunca en el repositorio
+*.keystore
+*.jks
+*.key
+minisign.key
+local.properties
+.env
+
+# Restos de Windows al copiar archivos a WSL
+*:Zone.Identifier
+
+# PDF y EPUB de prueba generados o privados (el corpus público va en tests/corpus/)
+/salida/
