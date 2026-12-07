@@ -1,0 +1,11 @@
+[package]
+name = "prototipo-pdfium"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# Prototipo de la fase 0: fuera del workspace principal.
+[workspace]
+
+[dependencies]
+pdfium-render = "0.9.7"
