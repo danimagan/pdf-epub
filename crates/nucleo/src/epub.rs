@@ -373,7 +373,7 @@ pub fn escribir(libro: &Libro, destino: &std::path::Path, estilo: Estilo, notas_
             }
         }
         let total: usize = desfases.values().sum();
-        let desfase = desfases.iter().max_by_key(|(d, n)| (**n, std::cmp::Reverse(d.abs()))).filter(|(_, n)| **n >= 3 && **n * 2 >= total).map(|(d, _)| *d);
+        let desfase = desfases.iter().max_by_key(|(d, n)| (**n, std::cmp::Reverse(d.abs()), std::cmp::Reverse(**d))).filter(|(_, n)| **n >= 3 && **n * 2 >= total).map(|(d, _)| *d);
 
         let mut s = cabecera_xhtml(lang, titulo.as_deref().unwrap_or(tx.indice), None);
         s.push_str("<section class=\"indice-impreso\">\n");

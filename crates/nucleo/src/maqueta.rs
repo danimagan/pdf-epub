@@ -38,6 +38,8 @@ struct Medidas {
 struct Margenes {
     izq: f32,
     der: f32,
+    /// Donde empiezan las primeras líneas sangradas de los párrafos, si se repite en la página
+    sangria: Option<f32>,
 }
 
 fn redondear(t: f32) -> i32 {
@@ -53,7 +55,13 @@ fn medidas(doc: &Documento) -> Medidas {
             }
         }
     }
-    let cuerpo = por_tam.iter().max_by_key(|(_, n)| **n).map(|(t, _)| *t as f32 / 2.0).unwrap_or(11.0).max(4.0);
+    // Si dos tamaños empatan, el menor: el desempate fijo hace que el resultado no dependa del orden del HashMap
+    let cuerpo = por_tam
+        .iter()
+        .max_by_key(|(t, n)| (**n, std::cmp::Reverse(**t)))
+        .map(|(t, _)| *t as f32 / 2.0)
+        .unwrap_or(11.0)
+        .max(4.0);
 
     let mut saltos: Vec<f32> = Vec::new();
     for p in &doc.paginas {
@@ -85,20 +93,47 @@ fn medidas(doc: &Documento) -> Medidas {
     Medidas { cuerpo, interlineado, titulos }
 }
 
+/// Márgenes de una página. A la derecha, donde acaba el 90 % de las líneas de texto normal. A la izquierda, donde
+/// empiezan las líneas de continuación: las que siguen a una línea llena (que llega al margen derecho) nunca abren
+/// párrafo, así que empiezan en el margen de verdad. Contar todas las líneas no basta: en una página de diálogos
+/// hay tantas líneas sangradas como en el margen, y en una lista o bibliografía con sangría francesa, el margen
+/// que conviene es el de las líneas sangradas.
 fn margenes_pagina(lineas: &[Linea], cuerpo: f32, ancho: f32) -> Option<Margenes> {
-    let normales: Vec<&Linea> = lineas.iter().filter(|l| (l.tam - cuerpo).abs() < 0.6).collect();
+    let normal = |l: &Linea| (l.tam - cuerpo).abs() < 0.6;
+    let normales: Vec<&Linea> = lineas.iter().filter(|l| normal(l)).collect();
     if normales.len() < 3 {
         return None;
     }
-    let mut izq: HashMap<i32, usize> = HashMap::new();
-    for l in &normales {
-        *izq.entry(l.x0.round() as i32).or_default() += 1;
-    }
-    let izq = *izq.iter().max_by_key(|(_, n)| **n)?.0 as f32;
     let mut der: Vec<f32> = normales.iter().map(|l| l.x1).collect();
     der.sort_by(f32::total_cmp);
     let der = der[(der.len() * 9 / 10).min(der.len() - 1)].min(ancho);
-    Some(Margenes { izq, der })
+
+    // La posición más repetida; si dos empatan, la de más a la derecha (equivocarse hacia la izquierda es peor:
+    // cada línea de continuación parecería sangrada y sería un párrafo suelto). El desempate fijo hace que el
+    // resultado no dependa del orden del HashMap.
+    let mas_repetida = |xs: &mut dyn Iterator<Item = f32>| -> Option<(f32, usize)> {
+        let mut cuenta: HashMap<i32, usize> = HashMap::new();
+        for x in xs {
+            *cuenta.entry(x.round() as i32).or_default() += 1;
+        }
+        cuenta.into_iter().max_by_key(|(x, n)| (*n, *x)).map(|(x, n)| (x as f32, n))
+    };
+    let continuaciones = lineas
+        .windows(2)
+        .filter(|par| normal(&par[0]) && normal(&par[1]) && par[0].x1 >= der - cuerpo * 1.5 && par[1].y > par[0].y)
+        .map(|par| par[1].x0);
+    let izq = match mas_repetida(&mut continuaciones.into_iter()) {
+        Some((x, n)) if n >= 2 => x,
+        _ => mas_repetida(&mut normales.iter().map(|l| l.x0))?.0,
+    };
+    // Sangría de primera línea: la posición más repetida entre las líneas que empiezan algo a la derecha del margen
+    // y siguen hasta el margen derecho (la primera línea de un párrafo de prosa llega al final; un verso centrado
+    // o un título, no)
+    let sangrada = |l: &Linea| l.x0 > izq + cuerpo * 0.8 && l.x0 < izq + (der - izq) * 0.3 && l.x1 >= der - cuerpo * 1.5;
+    let sangria = mas_repetida(&mut normales.iter().filter(|l| sangrada(l)).map(|l| l.x0))
+        .filter(|(_, n)| *n >= 2)
+        .map(|(x, _)| x);
+    Some(Margenes { izq, der, sangria })
 }
 
 /// Texto normalizado para comparar cabeceras y pies: sin números, en minúsculas.
@@ -670,7 +705,17 @@ pub fn maquetar(doc: &Documento, idioma: Idioma, op: OpcionesMaqueta) -> Resulta
     };
     let mut imagenes = Vec::new();
     let mut muestra = String::new();
-    let mut margenes_previos = Margenes { izq: 0.0, der: 0.0 };
+    // Sangría de primera línea más habitual en el libro (respecto al margen), para las páginas con pocas líneas
+    let sangria_libro = {
+        let mut cuenta: HashMap<i32, usize> = HashMap::new();
+        for p in &doc.paginas {
+            if let Some(Margenes { izq, sangria: Some(s), .. }) = margenes_pagina(&p.lineas, m.cuerpo, p.ancho) {
+                *cuenta.entry((s - izq).round() as i32).or_default() += 1;
+            }
+        }
+        cuenta.into_iter().max_by_key(|(x, n)| (*n, *x)).filter(|(_, n)| *n >= 3).map(|(x, _)| x as f32)
+    };
+    let mut margenes_previos = Margenes { izq: 0.0, der: 0.0, sangria: None };
     let mut prev: Option<(usize, f32, f32, String, bool)> = None; // (página, y, x1, texto, era_título)
     let mut tam_prev = m.cuerpo;
     let mut ultima_nota: Option<(usize, usize)> = None; // (página, id)
@@ -685,7 +730,7 @@ pub fn maquetar(doc: &Documento, idioma: Idioma, op: OpcionesMaqueta) -> Resulta
         let mg = margenes_pagina(&p.lineas, m.cuerpo, p.ancho).unwrap_or(if margenes_previos.der > 0.0 {
             margenes_previos
         } else {
-            Margenes { izq: p.ancho * 0.1, der: p.ancho * 0.9 }
+            Margenes { izq: p.ancho * 0.1, der: p.ancho * 0.9, sangria: None }
         });
         margenes_previos = mg;
 
@@ -829,7 +874,24 @@ pub fn maquetar(doc: &Documento, idioma: Idioma, op: OpcionesMaqueta) -> Resulta
             let hueco_despues = siguiente.map(|s| s.y - l.y).unwrap_or(f32::INFINITY);
             let ancho_texto = (mg.der - mg.izq).max(1.0);
             let sangria = l.x0 - mg.izq;
-            let centrado = sangria > m.cuerpo * 2.5 && (sangria - (mg.der - l.x1)).abs() < m.cuerpo * 2.0;
+            // Centrada: separada de los dos márgenes casi lo mismo. No lo está, aunque lo parezca:
+            // - una réplica corta que empieza en la sangría de los párrafos (pasa con sangrías grandes);
+            // - una línea que empieza en la misma columna que la anterior o la siguiente, pero acaba en otra: es un
+            //   bloque alineado a la izquierda (una cita o una lista sangrada). Dos versos centrados que empiezan a
+            //   la vez miden lo mismo y acaban también a la vez.
+            let en_la_sangria = mg.sangria.is_some_and(|s| (l.x0 - s).abs() < m.cuerpo * 0.5)
+                || sangria_libro.is_some_and(|s| (sangria - s).abs() < m.cuerpo * 0.5);
+            let anterior = il.checked_sub(1).and_then(|i| lineas.get(i));
+            let alineada = [anterior, siguiente].into_iter().flatten().any(|v| {
+                (v.tam - l.tam).abs() < 0.6
+                    && (v.y - l.y).abs() < m.interlineado * 1.6
+                    && (v.x0 - l.x0).abs() < m.cuerpo * 0.3
+                    && (v.x1 - l.x1).abs() > m.cuerpo
+            });
+            let centrado = sangria > m.cuerpo * 2.5
+                && (sangria - (mg.der - l.x1)).abs() < m.cuerpo * 2.0
+                && !en_la_sangria
+                && !alineada;
 
             // Letra capitular: una o dos letras enormes al principio de un párrafo
             if largo <= 2 && l.tam > m.cuerpo * 1.8 && texto.chars().all(char::is_alphabetic) && siguiente.is_some() {
@@ -1330,6 +1392,50 @@ fn parecidos(a: &str, b: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn linea(x0: f32, x1: f32, y: f32) -> Linea {
+        let tramo = crate::pdf::Tramo { texto: "texto".into(), tam: 10.0, negrita: false, cursiva: false };
+        Linea { tramos: vec![tramo], x0, x1, y, tam: 10.0, hueco_max: 0.0 }
+    }
+
+    #[test]
+    fn margen_de_una_pagina_de_dialogos() {
+        // Réplicas de una línea, sangradas (x0 = 80), y párrafos largos cuyas continuaciones empiezan en 60: tantas
+        // líneas en 80 como en 60. El margen es 60 (donde empiezan las líneas que siguen a una llena) y la sangría,
+        // 80. Antes salía 60 u 80 según el orden del HashMap.
+        let lineas = vec![
+            linea(80.0, 300.0, 100.0),
+            linea(80.0, 250.0, 112.0),
+            linea(80.0, 500.0, 124.0),
+            linea(60.0, 500.0, 136.0),
+            linea(60.0, 320.0, 148.0),
+            linea(80.0, 500.0, 160.0),
+            linea(60.0, 500.0, 172.0),
+            linea(60.0, 200.0, 184.0),
+        ];
+        for _ in 0..20 {
+            let m = margenes_pagina(&lineas, 10.0, 600.0).unwrap();
+            assert_eq!(m.izq, 60.0);
+            assert_eq!(m.der, 500.0);
+            assert_eq!(m.sangria, Some(80.0));
+        }
+    }
+
+    #[test]
+    fn margen_de_una_bibliografia_con_sangria_francesa() {
+        // Cada entrada empieza en 60 y sigue en 80: el margen que conviene es 80, para que las continuaciones no
+        // parezcan párrafos nuevos
+        let lineas = vec![
+            linea(60.0, 500.0, 100.0),
+            linea(80.0, 300.0, 112.0),
+            linea(60.0, 500.0, 124.0),
+            linea(80.0, 500.0, 136.0),
+            linea(80.0, 250.0, 148.0),
+            linea(60.0, 500.0, 160.0),
+            linea(80.0, 310.0, 172.0),
+        ];
+        assert_eq!(margenes_pagina(&lineas, 10.0, 600.0).unwrap().izq, 80.0);
+    }
 
     #[test]
     fn arreglos_de_ocr() {

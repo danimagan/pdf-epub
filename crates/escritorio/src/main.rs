@@ -8,6 +8,9 @@
 //! Material en Android); para ver en el escritorio cómo queda en Android:
 //! `PDF_EPUB_ESTILO=material cargo run -p pdf-epub-escritorio -- --capturas <carpeta>`.
 
+// En Windows, sin ventana de consola detrás de la app (en la compilación de depuración se deja, para ver los avisos)
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 slint::include_modules!();
 
 mod ajustes;

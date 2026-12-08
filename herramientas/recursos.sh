@@ -21,6 +21,7 @@ MODELOS="https://huggingface.co/PaddlePaddle"  # PP-OCRv6 tiny oficiales (Apache
 
 declare -A SUMA=(
   [pdfium-linux-x64.tgz]=36c4e0662cd8189e43a67632dc39ed895ff80d68d51213058f17cc2d186845d3
+  [pdfium-win-x64.tgz]=7af887b8d1644395b5b2f536c67e58c8901e6cd5d3ae78b6d1aa94e6cb92017f
   [onnxruntime-$ORT_VERSION.nupkg]=a9150bc2992cbbb6722070da9910e1ffa989a8bfc67bdd5bb8e745ca755641db
   [det.onnx]=193bab7a04fca699a6c82e6abb5b81bdb28177f0abd4062552b04908dafb19f8
   [rec.onnx]=9ef676d6ed3c88256a2d92c640c44f25b0c40947e111b14b8be8f594091563e6
@@ -48,6 +49,14 @@ case "$PLATAFORMA" in
     tar xzf "$CACHE/pdfium-linux-x64.tgz" -C "$CACHE" lib/libpdfium.so
     cp "$CACHE/lib/libpdfium.so" "$DESTINO/"
     ORT_LIB=libonnxruntime.so
+    PDFIUM_LIB=libpdfium.so
+    ;;
+  win-x64)
+    bajar pdfium-win-x64.tgz "https://github.com/bblanchon/pdfium-binaries/releases/download/$PDFIUM_VERSION/pdfium-win-x64.tgz"
+    tar xzf "$CACHE/pdfium-win-x64.tgz" -C "$CACHE" bin/pdfium.dll
+    cp "$CACHE/bin/pdfium.dll" "$DESTINO/"
+    ORT_LIB=onnxruntime.dll   # solo el motor de CPU; onnxruntime_providers_shared.dll es para GPU
+    PDFIUM_LIB=pdfium.dll
     ;;
   *)
     echo "Plataforma aún no preparada: $PLATAFORMA (se añadirá en su fase)" >&2; exit 2 ;;
@@ -61,8 +70,12 @@ bajar rec.onnx "$MODELOS/PP-OCRv6_tiny_rec_onnx/resolve/main/inference.onnx"
 cp "$CACHE/det.onnx" "$CACHE/rec.onnx" "$RAIZ/recursos/ocr/dict.txt" "$DESTINO/ocr/"
 
 if [ "${PDF_EPUB_COPIAR:-0}" = 1 ]; then
-  for d in "$RAIZ/target/release" "$RAIZ/target/release/examples"; do
-    mkdir -p "$d"; cp "$DESTINO/libpdfium.so" "$d/"; mkdir -p "$d/ocr"; cp "$DESTINO"/ocr/* "$d/ocr/"
+  case "$PLATAFORMA" in
+    win-x64) DIRS=("$RAIZ/target/x86_64-pc-windows-msvc/release") ;;
+    *)       DIRS=("$RAIZ/target/release" "$RAIZ/target/release/examples") ;;
+  esac
+  for d in "${DIRS[@]}"; do
+    mkdir -p "$d"; cp "$DESTINO/$PDFIUM_LIB" "$d/"; mkdir -p "$d/ocr"; cp "$DESTINO"/ocr/* "$d/ocr/"
   done
 fi
 echo "✅ Recursos de $PLATAFORMA en $DESTINO"
