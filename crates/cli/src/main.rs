@@ -27,6 +27,8 @@ Opciones:
   --estilo <clasico|moderno>
   --idioma <es|ca|en>  idioma de los libros (por defecto se detecta)
   --sin-ocr            no pasa por el OCR las páginas escaneadas (van como imagen)
+  --ocr-todas          pasa por el OCR todas las páginas, aunque tengan texto
+  --notas-al-final     notas al pie como enlaces normales, sin ventanita emergente
   --ocr <carpeta>      carpeta del OCR (por defecto: ocr/ junto al ejecutable)
   --simulacion         dice qué haría, sin escribir nada
   --pdfium <carpeta>   carpeta donde está la biblioteca PDFium
@@ -65,6 +67,8 @@ fn main() -> ExitCode {
             "--con-cabeceras" => op.quitar_cabeceras = false,
             "--simulacion" => op.simulacion = true,
             "--sin-ocr" => op.ocr = false,
+            "--ocr-todas" => op.ocr_todas = true,
+            "--notas-al-final" => op.notas_emergentes = false,
             "--ocr" => match valor(&s) {
                 Some(v) => op.carpeta_ocr = Some(PathBuf::from(v)),
                 None => return ExitCode::from(2),
@@ -118,7 +122,7 @@ fn main() -> ExitCode {
         Evento::Empieza { archivo, indice, total } => {
             eprint!("[{indice}/{total}] {} ", archivo.display());
         }
-        Evento::Pagina { pagina, de } => {
+        Evento::Pagina { pagina, de } | Evento::Ocr { pagina, de } => {
             if pagina == de || pagina % 50 == 0 {
                 eprint!(".");
                 let _ = std::io::stderr().flush();
@@ -158,6 +162,7 @@ fn main() -> ExitCode {
                 Estado::Fallo(e) => println!("  ❌ {e}"),
             }
         }
+        Evento::Escribiendo => {}
     };
     let resultados = nucleo::convertir_lote(&pdfium, &rutas, &op, &mut progreso, &cancelado);
     let fallos = resultados.iter().filter(|(_, e)| matches!(e, Estado::Fallo(_))).count();

@@ -1,0 +1,7 @@
+# Castellano: es el idioma original de los textos, así que no hay nada que traducir. Este archivo existe para que
+# Slint sepa que la interfaz está en castellano (y use la coma decimal: «14,2 MB»).
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: es\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"

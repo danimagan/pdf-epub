@@ -19,9 +19,15 @@ fn main() {
     let ui = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../ui");
     let mut bibliotecas = HashMap::new();
     bibliotecas.insert("estilo".to_string(), ui.join("estilos").join(&estilo));
+    // Traducciones al catalán y al inglés, dentro del ejecutable (ui/traducciones/<idioma>/LC_MESSAGES/*.po). Sin
+    // contexto por componente: el mismo texto se traduce una sola vez (herramientas/traducciones.py los mantiene).
+    let traducciones = ui.join("traducciones");
+    println!("cargo:rerun-if-changed={}", traducciones.display());
     let config = slint_build::CompilerConfiguration::new()
         .with_style(estilo.clone())
-        .with_library_paths(bibliotecas);
+        .with_library_paths(bibliotecas)
+        .with_bundled_translations(traducciones)
+        .with_default_translation_context(slint_build::DefaultTranslationContext::None);
     slint_build::compile_with_config(ui.join("app.slint"), config).expect("no se puede compilar la interfaz");
     println!("cargo:rustc-env=PDF_EPUB_ESTILO={estilo}");
 }

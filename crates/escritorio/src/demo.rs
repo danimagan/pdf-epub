@@ -17,28 +17,6 @@ fn tamano_completo() -> slint::LogicalSize {
     if ESTILO == "material" { slint::LogicalSize::new(400.0, 2300.0) } else { slint::LogicalSize::new(760.0, 1750.0) }
 }
 
-pub fn ajustes_por_defecto() -> Ajustes {
-    Ajustes {
-        modo: 0,
-        ocr: 0,
-        idioma_libros: 0,
-        imagenes: true,
-        calidad: 1,
-        portada: true,
-        quitar_cabeceras: true,
-        notas_emergentes: true,
-        estilo: 0,
-        si_existe: 0,
-        subcarpetas: true,
-        menu_contextual: true,
-        segundo_plano: false,
-        abrir_carpeta: false,
-        idioma_app: 0,
-        tema: 0,
-        actualizaciones: true,
-    }
-}
-
 fn archivo(nombre: &str, estado: EstadoArchivo) -> Archivo {
     Archivo {
         nombre: nombre.into(),
@@ -49,15 +27,15 @@ fn archivo(nombre: &str, estado: EstadoArchivo) -> Archivo {
         paginas: 0,
         imagenes: 0,
         paginas_ocr: 0,
-        peso: SharedString::new(),
-        tiempo: SharedString::new(),
+        bytes: 0.0,
+        segundos: 0.0,
         motivo: Motivo::Ninguno,
         detalle_error: SharedString::new(),
     }
 }
 
-fn hecho(nombre: &str, estado: EstadoArchivo, paginas: i32, imagenes: i32, ocr: i32, peso: &str, tiempo: &str) -> Archivo {
-    Archivo { paginas, imagenes, paginas_ocr: ocr, peso: peso.into(), tiempo: tiempo.into(), ..archivo(nombre, estado) }
+fn hecho(nombre: &str, estado: EstadoArchivo, paginas: i32, imagenes: i32, ocr: i32, kb: f32, segundos: f32) -> Archivo {
+    Archivo { paginas, imagenes, paginas_ocr: ocr, bytes: kb * 1024.0, segundos, ..archivo(nombre, estado) }
 }
 
 fn modelo(v: Vec<Archivo>) -> ModelRc<Archivo> {
@@ -66,8 +44,8 @@ fn modelo(v: Vec<Archivo>) -> ModelRc<Archivo> {
 
 fn cola() -> Vec<Archivo> {
     vec![
-        hecho("Soy leyenda.pdf", EstadoArchivo::Convertido, 160, 2, 0, "", ""),
-        hecho("Cosmos - Carl Sagan.pdf", EstadoArchivo::Convertido, 366, 118, 0, "", ""),
+        hecho("Soy leyenda.pdf", EstadoArchivo::Convertido, 160, 2, 0, 0.0, 0.0),
+        hecho("Cosmos - Carl Sagan.pdf", EstadoArchivo::Convertido, 366, 118, 0, 0.0, 0.0),
         Archivo { fase: Fase::Ocr, pagina: 23, paginas: 40, ..archivo("L'origen de tot plegat (escanejat).pdf", EstadoArchivo::Convirtiendo) },
         archivo("El extranjero - Albert Camus.pdf", EstadoArchivo::EnEspera),
         archivo("Tirant lo Blanc.pdf", EstadoArchivo::EnEspera),
@@ -78,12 +56,12 @@ fn cola() -> Vec<Archivo> {
 
 fn resultado() -> Vec<Archivo> {
     vec![
-        hecho("Soy leyenda.pdf", EstadoArchivo::Convertido, 160, 2, 0, "412 KB", "0,9 s"),
-        hecho("Cosmos - Carl Sagan.pdf", EstadoArchivo::Convertido, 366, 118, 0, "14,2 MB", "4,8 s"),
-        hecho("L'origen de tot plegat (escanejat).pdf", EstadoArchivo::RevisarOcr, 40, 3, 40, "380 KB", "11,2 s"),
-        hecho("El extranjero - Albert Camus.pdf", EstadoArchivo::Convertido, 63, 0, 0, "198 KB", "0,4 s"),
-        hecho("Tirant lo Blanc.pdf", EstadoArchivo::YaExistia, 1169, 0, 0, "3,1 MB", "—"),
-        hecho("Mortadelo y Filemón - El sulfato atómico.pdf", EstadoArchivo::ComoImagenes, 44, 44, 0, "22,7 MB", "3,3 s"),
+        hecho("Soy leyenda.pdf", EstadoArchivo::Convertido, 160, 2, 0, 412.0, 0.9),
+        hecho("Cosmos - Carl Sagan.pdf", EstadoArchivo::Convertido, 366, 118, 0, 14540.8, 4.8),
+        hecho("L'origen de tot plegat (escanejat).pdf", EstadoArchivo::RevisarOcr, 40, 3, 40, 380.0, 11.2),
+        hecho("El extranjero - Albert Camus.pdf", EstadoArchivo::Convertido, 63, 0, 0, 198.0, 0.4),
+        hecho("Tirant lo Blanc.pdf", EstadoArchivo::YaExistia, 1169, 0, 0, 3174.4, 0.0),
+        hecho("Mortadelo y Filemón - El sulfato atómico.pdf", EstadoArchivo::ComoImagenes, 44, 44, 0, 23244.8, 3.3),
         Archivo { ..archivo("Contrato de alquiler.pdf", EstadoArchivo::Protegido) },
         Archivo { motivo: Motivo::Danado, ..archivo("Apuntes (descarga incompleta).pdf", EstadoArchivo::Error) },
     ]
@@ -127,7 +105,7 @@ pub fn preparar(v: &Ventana, escena: &str) {
             let r = resultado();
             v.set_recuento(recuento(&r));
             v.set_total(r.len() as i32);
-            v.set_duracion("24 s".into());
+            v.set_duracion(24.0);
             if escena == "resumen-filtro" {
                 v.set_filtro(EstadoArchivo::Convertido);
                 v.set_filtrando(true);

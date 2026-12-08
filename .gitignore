@@ -26,3 +26,4 @@ local.properties
 !/recursos/ocr/
 /recursos/ocr/*
 !/recursos/ocr/dict.txt
+__pycache__/

@@ -35,8 +35,8 @@ export struct Archivo {
     // En el resumen
     imagenes: int,
     paginas_ocr: int,
-    peso: string,      // «1,2 MB», ya formateado
-    tiempo: string,    // «2,1 s», ya formateado
+    bytes: float,      // tamaño del EPUB
+    segundos: float,   // lo que ha tardado
     motivo: Motivo,
     detalle_error: string,
 }
@@ -114,10 +114,10 @@ export global Estados {
 
     /// Nombre para las tarjetas del resumen, en singular o plural según la cantidad.
     public pure function nombre_plural(e: EstadoArchivo, n: int) -> string {
-        if (e == EstadoArchivo.convertido) { return @tr("Convertido" | "Convertidos" % n); }
-        if (e == EstadoArchivo.ya_existia) { return @tr("Ya existía" | "Ya existían" % n); }
-        if (e == EstadoArchivo.protegido) { return @tr("Protegido" | "Protegidos" % n); }
-        if (e == EstadoArchivo.error) { return @tr("Error" | "Errores" % n); }
+        if (e == EstadoArchivo.convertido) { return @tr("tarjeta" => "Convertido" | "Convertidos" % n); }
+        if (e == EstadoArchivo.ya_existia) { return @tr("tarjeta" => "Ya existía" | "Ya existían" % n); }
+        if (e == EstadoArchivo.protegido) { return @tr("tarjeta" => "Protegido" | "Protegidos" % n); }
+        if (e == EstadoArchivo.error) { return @tr("tarjeta" => "Error" | "Errores" % n); }
         return root.nombre(e);
     }
 
@@ -137,5 +137,62 @@ export global Estados {
         if (m == Motivo.sin_permiso) { return @tr("No se puede escribir en la carpeta"); }
         if (m == Motivo.sin_espacio) { return @tr("No queda espacio en el disco"); }
         return detalle;
+    }
+}
+
+/// Textos que se forman con datos (y los que necesita Rust: el resumen para copiar y los títulos de los diálogos),
+/// en el idioma de la interfaz. Rust llama a estas funciones con `ventana.global::<Textos>()`.
+export global Textos {
+    out property <string> elegir_pdf: @tr("Elegir PDF");
+    out property <string> elegir_carpeta: @tr("Elegir carpeta");
+    out property <string> archivos_pdf: @tr("Archivos PDF");
+    out property <string> ningun_pdf: @tr("No se ha encontrado ningún PDF en lo que has elegido.");
+
+    /// «412 KB», «14,2 MB»
+    public pure function peso(bytes: float) -> string {
+        if (bytes >= 1048576) { return (bytes / 1048576).to-fixed(1) + " MB"; }
+        return Math.max(1, Math.round(bytes / 1024)) + " KB";
+    }
+
+    /// «0,9 s», «12 s», «1 min 4 s»
+    public pure function tiempo(s: float) -> string {
+        if (s < 10) { return s.to-fixed(1) + " s"; }
+        if (s < 60) { return Math.round(s) + " s"; }
+        return @tr("{0} min {1} s", Math.floor(s / 60), Math.mod(Math.round(s), 60));
+    }
+
+    /// Segunda línea de un archivo en la cola o en el resumen.
+    public pure function detalle(a: Archivo, en_resumen: bool) -> string {
+        if (a.estado == EstadoArchivo.convirtiendo) {
+            if (a.paginas <= 0) { return @tr("Abriendo…"); }
+            if (a.fase == Fase.ocr) { return @tr("OCR · página {0} de {1}", a.pagina, a.paginas); }
+            if (a.fase == Fase.escribiendo) { return @tr("Escribiendo el EPUB…"); }
+            return @tr("Página {0} de {1}", a.pagina, a.paginas);
+        }
+        if (a.estado == EstadoArchivo.en_espera) { return @tr("En espera"); }
+        if (a.estado == EstadoArchivo.error) { return Estados.motivo(a.motivo, a.detalle_error); }
+        if (a.estado == EstadoArchivo.protegido) { return @tr("Pide contraseña para abrirse: no se ha convertido"); }
+        if (a.estado == EstadoArchivo.ya_existia) { return @tr("Ya había un EPUB con este nombre y no se ha tocado"); }
+        if (!en_resumen) { return Estados.nombre(a.estado); }
+        // Detalles del resumen: páginas, imágenes, OCR, peso y tiempo
+        let paginas = @tr("{n} página" | "{n} páginas" % a.paginas);
+        let imagenes = a.imagenes > 0 ? " · " + @tr("{n} imagen" | "{n} imágenes" % a.imagenes) : "";
+        let ocr = a.paginas_ocr > 0 ? " · " + @tr("{0} con OCR", a.paginas_ocr) : "";
+        return paginas + imagenes + ocr + " · " + root.peso(a.bytes) + " · " + root.tiempo(a.segundos);
+    }
+
+    /// Una línea del resumen que se copia: «✅ Convertido · /ruta/Soy leyenda.pdf · 160 páginas · …».
+    public pure function linea_copiada(a: Archivo, ruta: string) -> string {
+        let marca = (a.estado == EstadoArchivo.convertido || a.estado == EstadoArchivo.ya_existia) ? "✅"
+            : (a.estado == EstadoArchivo.revisar_ocr || a.estado == EstadoArchivo.como_imagenes) ? "🟠" : "❌";
+        return marca + " " + Estados.nombre(a.estado) + " · " + ruta + " · " + root.detalle(a, true);
+    }
+
+    /// Frase de arriba del resumen: «6 de 8 PDF convertidos · 24 s».
+    public pure function cabecera_resumen(r: Recuento, total: int, segundos: float) -> string {
+        let correctos = r.convertidos + r.ya_existian + r.revisar_ocr + r.como_imagenes;
+        let fallidos = r.protegidos + r.errores;
+        return (fallidos == 0 ? @tr("{n} PDF convertido" | "{n} PDF convertidos" % correctos)
+            : @tr("{0} de {1} PDF convertidos", correctos, total)) + " · " + root.tiempo(segundos);
     }
 }

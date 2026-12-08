@@ -36,6 +36,7 @@ export component PantallaConfiguracion {
                         descripcion: @tr("Automático decide en cada libro y en cada página");
                         apilar: true;
                         ComboBox {
+                            accessible_label: @tr("Modo de conversión");
                             model: [@tr("Automático"), @tr("Texto fluido (libro)"), @tr("Páginas como imagen")];
                             current_index: root.ajustes.modo;
                             selected => { root.ajustes.modo = self.current_index; root.cambiados(); }
@@ -47,6 +48,7 @@ export component PantallaConfiguracion {
                         descripcion: @tr("Para las páginas escaneadas, que son solo una foto");
                         apilar: true;
                         ComboBox {
+                            accessible_label: @tr("OCR (reconocer texto)");
                             model: [@tr("Solo en páginas sin texto"), @tr("Nunca"), @tr("Siempre")];
                             current_index: root.ajustes.ocr;
                             selected => { root.ajustes.ocr = self.current_index; root.cambiados(); }
@@ -58,6 +60,7 @@ export component PantallaConfiguracion {
                         descripcion: @tr("Para el OCR, los guiones y los textos que se añaden al EPUB");
                         apilar: true;
                         ComboBox {
+                            accessible_label: @tr("Idioma de los libros");
                             model: [@tr("Automático"), "Castellano", "Català", "English"];
                             current_index: root.ajustes.idioma_libros;
                             selected => { root.ajustes.idioma_libros = self.current_index; root.cambiados(); }
@@ -68,6 +71,7 @@ export component PantallaConfiguracion {
                         titulo: @tr("Incluir las imágenes");
                         descripcion: @tr("Sin imágenes, el EPUB es solo texto y pesa mucho menos");
                         Switch {
+                            accessible_label: @tr("Incluir las imágenes");
                             checked: root.ajustes.imagenes;
                             toggled => { root.ajustes.imagenes = self.checked; root.cambiados(); }
                         }
@@ -77,6 +81,7 @@ export component PantallaConfiguracion {
                         titulo: @tr("Calidad de las imágenes");
                         apilar: true;
                         ComboBox {
+                            accessible_label: @tr("Calidad de las imágenes");
                             enabled: root.ajustes.imagenes;
                             model: [@tr("Alta (1600 px)"), @tr("Equilibrada (1200 px)"), @tr("Ligera (800 px)"),
                                 @tr("Original")];
@@ -89,6 +94,7 @@ export component PantallaConfiguracion {
                         titulo: @tr("Portada");
                         descripcion: @tr("La primera página del PDF");
                         Switch {
+                            accessible_label: @tr("Portada");
                             checked: root.ajustes.portada;
                             toggled => { root.ajustes.portada = self.checked; root.cambiados(); }
                         }
@@ -97,6 +103,7 @@ export component PantallaConfiguracion {
                         icono: Iconos.cabeceras;
                         titulo: @tr("Quitar cabeceras, pies y números de página");
                         Switch {
+                            accessible_label: @tr("Quitar cabeceras, pies y números de página");
                             checked: root.ajustes.quitar_cabeceras;
                             toggled => { root.ajustes.quitar_cabeceras = self.checked; root.cambiados(); }
                         }
@@ -106,6 +113,7 @@ export component PantallaConfiguracion {
                         titulo: @tr("Notas al pie emergentes");
                         descripcion: @tr("Se abren en una ventanita al tocar la llamada");
                         Switch {
+                            accessible_label: @tr("Notas al pie emergentes");
                             checked: root.ajustes.notas_emergentes;
                             toggled => { root.ajustes.notas_emergentes = self.checked; root.cambiados(); }
                         }
@@ -115,6 +123,7 @@ export component PantallaConfiguracion {
                         titulo: @tr("Estilo del texto");
                         apilar: true;
                         ComboBox {
+                            accessible_label: @tr("Estilo del texto");
                             model: [@tr("Clásico (justificado)"), @tr("Moderno (sin sangría)")];
                             current_index: root.ajustes.estilo;
                             selected => { root.ajustes.estilo = self.current_index; root.cambiados(); }
@@ -130,6 +139,7 @@ export component PantallaConfiguracion {
                         titulo: @tr("Si el EPUB ya existe");
                         apilar: true;
                         ComboBox {
+                            accessible_label: @tr("Si el EPUB ya existe");
                             model: [@tr("Dejarlo como está"), @tr("Sustituirlo"), @tr("Crear «Libro (2).epub»")];
                             current_index: root.ajustes.si_existe;
                             selected => { root.ajustes.si_existe = self.current_index; root.cambiados(); }
@@ -140,6 +150,7 @@ export component PantallaConfiguracion {
                         titulo: @tr("Incluir subcarpetas");
                         descripcion: @tr("Al soltar o elegir una carpeta");
                         Switch {
+                            accessible_label: @tr("Incluir subcarpetas");
                             checked: root.ajustes.subcarpetas;
                             toggled => { root.ajustes.subcarpetas = self.checked; root.cambiados(); }
                         }
@@ -148,6 +159,7 @@ export component PantallaConfiguracion {
                         icono: Iconos.carpeta_abierta;
                         titulo: @tr("Al terminar, abrir la carpeta");
                         Switch {
+                            accessible_label: @tr("Al terminar, abrir la carpeta");
                             checked: root.ajustes.abrir_carpeta;
                             toggled => { root.ajustes.abrir_carpeta = self.checked; root.cambiados(); }
                         }
@@ -162,6 +174,7 @@ export component PantallaConfiguracion {
                         titulo: @tr("«pdf->epub» en el menú contextual");
                         descripcion: @tr("Al pulsar con el botón derecho en un PDF o una carpeta");
                         Switch {
+                            accessible_label: @tr("«pdf->epub» en el menú contextual");
                             checked: root.ajustes.menu_contextual;
                             toggled => { root.ajustes.menu_contextual = self.checked; root.cambiados(); }
                         }
@@ -173,6 +186,7 @@ export component PantallaConfiguracion {
                             : @tr("Con el menú contextual o «Abrir con»");
                         apilar: true;
                         ComboBox {
+                            accessible_label: @tr("Al usar «pdf->epub» desde fuera de la app");
                             model: [@tr("Mostrar la ventana"), @tr("En segundo plano")];
                             current_index: root.ajustes.segundo_plano ? 1 : 0;
                             selected => { root.ajustes.segundo_plano = self.current_index == 1; root.cambiados(); }
@@ -188,6 +202,7 @@ export component PantallaConfiguracion {
                         titulo: @tr("Idioma");
                         apilar: true;
                         ComboBox {
+                            accessible_label: @tr("Idioma");
                             model: [@tr("El del sistema"), "Español", "Català", "English"];
                             current_index: root.ajustes.idioma_app;
                             selected => { root.ajustes.idioma_app = self.current_index; root.cambiados(); }
@@ -198,6 +213,7 @@ export component PantallaConfiguracion {
                         titulo: @tr("Tema");
                         apilar: true;
                         ComboBox {
+                            accessible_label: @tr("Tema");
                             model: [@tr("El del sistema"), @tr("Claro"), @tr("Oscuro")];
                             current_index: root.ajustes.tema;
                             selected => { root.ajustes.tema = self.current_index; root.cambiados(); }
@@ -208,6 +224,7 @@ export component PantallaConfiguracion {
                         titulo: @tr("Buscar actualizaciones al abrir");
                         descripcion: @tr("Una vez al día como mucho. Solo se instalan si la firma es correcta");
                         Switch {
+                            accessible_label: @tr("Buscar actualizaciones al abrir");
                             checked: root.ajustes.actualizaciones;
                             toggled => { root.ajustes.actualizaciones = self.checked; root.cambiados(); }
                         }
@@ -217,6 +234,7 @@ export component PantallaConfiguracion {
                         titulo: @tr("Versión {0}", root.version);
                         descripcion: root.estado_actualizacion;
                         Button {
+                            accessible_label: @tr("Versión {0}", root.version);
                             text: @tr("Buscar ahora");
                             clicked => { root.buscar_actualizaciones(); }
                         }
@@ -226,6 +244,7 @@ export component PantallaConfiguracion {
                         titulo: @tr("Acerca de");
                         descripcion: @tr("Licencia, bibliotecas y créditos");
                         Button {
+                            accessible_label: @tr("Acerca de");
                             text: @tr("Ver");
                             clicked => { root.acerca_de(); }
                         }

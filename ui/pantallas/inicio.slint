@@ -97,6 +97,7 @@ export component PantallaInicio {
     in property <string> version_nueva;   // «» si no hay actualización
     in property <bool> arrastrando;       // hay archivos encima de la ventana
     in property <bool> en_android;
+    in property <string> mensaje;         // aviso en la línea de abajo (p. ej., «ningún PDF»)
     callback elegir_pdf();
     callback elegir_carpeta();
     callback configuracion();
@@ -235,9 +236,9 @@ export component PantallaInicio {
             Text {
                 horizontal_stretch: 1;
                 vertical_alignment: center;
-                text: root.resumen_ajustes;
+                text: root.mensaje != "" ? root.mensaje : root.resumen_ajustes;
                 font_size: Estilo.letra_secundaria;
-                color: Estilo.texto_secundario;
+                color: root.mensaje != "" ? Estilo.error : Estilo.texto_secundario;
                 wrap: word_wrap;
             }
             Button {

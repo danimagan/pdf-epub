@@ -1,7 +1,7 @@
 // Piezas que se repiten en varias pantallas. Toman colores, letra y medidas del estilo del sistema (Estilo).
 
 import { ProgressIndicator } from "std-widgets.slint";
-import { Archivo, EstadoArchivo, Fase, Estados, Estilo, Iconos } from "tema.slint";
+import { Archivo, EstadoArchivo, Estados, Estilo, Iconos, Textos } from "tema.slint";
 import { BotonIcono, Separador } from "@estilo/estilo.slint";
 
 /// Icono de un estado: en Fluent, el icono con su color; en Material, dentro de un círculo de color.
@@ -27,32 +27,7 @@ export component FilaArchivo {
     in property <bool> ultima;
     callback abrir();
 
-    property <string> linea2: {
-        if (root.archivo.estado == EstadoArchivo.convirtiendo) {
-            if (root.archivo.paginas <= 0) { return @tr("Abriendo…"); }
-            if (root.archivo.fase == Fase.ocr) {
-                return @tr("OCR · página {0} de {1}", root.archivo.pagina, root.archivo.paginas);
-            }
-            if (root.archivo.fase == Fase.escribiendo) { return @tr("Escribiendo el EPUB…"); }
-            return @tr("Página {0} de {1}", root.archivo.pagina, root.archivo.paginas);
-        }
-        if (root.archivo.estado == EstadoArchivo.en_espera) { return @tr("En espera"); }
-        if (root.archivo.estado == EstadoArchivo.error) {
-            return Estados.motivo(root.archivo.motivo, root.archivo.detalle_error);
-        }
-        if (root.archivo.estado == EstadoArchivo.protegido) {
-            return @tr("Pide contraseña para abrirse: no se ha convertido");
-        }
-        if (root.archivo.estado == EstadoArchivo.ya_existia) {
-            return @tr("Ya había un EPUB con este nombre y no se ha tocado");
-        }
-        if (!root.en_resumen) { return Estados.nombre(root.archivo.estado); }
-        // Detalles del resumen: páginas, imágenes, OCR, peso y tiempo
-        let paginas = @tr("{n} página" | "{n} páginas" % root.archivo.paginas);
-        let imagenes = root.archivo.imagenes > 0 ? " · " + @tr("{n} imagen" | "{n} imágenes" % root.archivo.imagenes) : "";
-        let ocr = root.archivo.paginas_ocr > 0 ? " · " + @tr("{0} con OCR", root.archivo.paginas_ocr) : "";
-        return paginas + imagenes + ocr + " · " + root.archivo.peso + " · " + root.archivo.tiempo;
-    }
+    property <string> linea2: Textos.detalle(root.archivo, root.en_resumen);
     property <bool> se_puede_abrir: root.en_resumen && (root.archivo.estado == EstadoArchivo.convertido
         || root.archivo.estado == EstadoArchivo.ya_existia || root.archivo.estado == EstadoArchivo.revisar_ocr
         || root.archivo.estado == EstadoArchivo.como_imagenes);

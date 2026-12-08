@@ -58,8 +58,9 @@ fn css(estilo: Estilo) -> String {
          nav ol{{list-style:none;padding-left:1em;}}\n\
          a[epub|type~=\"noteref\"]{{text-decoration:none;}}\n\
          sup{{font-size:.7em;line-height:0;vertical-align:super;}}\n\
-         aside.nota{{font-size:.9em;margin:.6em 0;}}\n\
-         aside.nota p{{text-indent:0;text-align:left;}}\n\
+         a.llamada{{text-decoration:none;}}\n\
+         .nota{{font-size:.9em;margin:.6em 0;}}\n\
+         .nota p{{text-indent:0;text-align:left;}}\n\
          section.indice-impreso p{{text-indent:0;text-align:left;margin:.35em 0;hyphens:none;-webkit-hyphens:none;}}\n\
          section.indice-impreso p.n1{{margin-top:.7em;}}\n\
          section.indice-impreso p.n2{{margin-left:1.5em;}}\n\
@@ -134,7 +135,9 @@ fn nombre_capitulo(i: usize) -> String {
 }
 
 /// Escribe el libro en `destino` (normalmente `<nombre>.epub.part`).
-pub fn escribir(libro: &Libro, destino: &std::path::Path, estilo: Estilo) -> Result<(), Error> {
+/// Con `notas_emergentes`, las notas al pie se marcan como tales (`epub:type="noteref"` y `footnote`) y los lectores
+/// las abren en una ventanita; si no, son enlaces normales a las notas del final de cada archivo.
+pub fn escribir(libro: &Libro, destino: &std::path::Path, estilo: Estilo, notas_emergentes: bool) -> Result<(), Error> {
     let archivo = std::fs::File::create(destino).map_err(|e| Error::Escritura(e.to_string()))?;
     let mut z = ZipWriter::new(std::io::BufWriter::new(archivo));
     let guardado = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
@@ -229,6 +232,13 @@ pub fn escribir(libro: &Libro, destino: &std::path::Path, estilo: Estilo) -> Res
             s.push_str("</p></aside>\n");
         }
         s.push_str("</section>\n</body>\n</html>\n");
+        if !notas_emergentes {
+            // Enlaces normales: sin epub:type, los lectores no abren la nota en una ventanita
+            *s = s
+                .replace("<a epub:type=\"noteref\" role=\"doc-noteref\"", "<a class=\"llamada\"")
+                .replace("<aside epub:type=\"footnote\" role=\"doc-footnote\" class=\"nota\"", "<div class=\"nota\"")
+                .replace("</p></aside>\n", "</p></div>\n");
+        }
         let nombre = nombre_capitulo(k);
         poner(z, &format!("OEBPS/{nombre}"), s.as_bytes(), comprimido)?;
         manifiesto.push_str(&format!("<item id=\"c{}\" href=\"{nombre}\" media-type=\"application/xhtml+xml\"/>\n", k + 1));

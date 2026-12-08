@@ -1,7 +1,7 @@
 // Pantalla «Resumen»: tarjetas por estado, lista de archivos y acciones finales.
 
 import { Button, ListView } from "std-widgets.slint";
-import { Archivo, EstadoArchivo, Recuento, Estilo, Iconos } from "../tema.slint";
+import { Archivo, EstadoArchivo, Recuento, Estilo, Iconos, Textos } from "../tema.slint";
 import { FilaArchivo, TarjetaEstado } from "../componentes.slint";
 import { BarraSuperior, BotonIcono, Capa } from "@estilo/estilo.slint";
 
@@ -9,7 +9,7 @@ export component PantallaResumen {
     in property <[Archivo]> archivos;    // ya filtrados por la tarjeta elegida
     in property <Recuento> recuento;
     in property <int> total;
-    in property <string> duracion;       // «1 min 4 s», ya formateado
+    in property <float> duracion;        // segundos de toda la tanda
     in property <bool> cancelado;
     in property <EstadoArchivo> filtro;
     in property <bool> filtrando;
@@ -22,7 +22,6 @@ export component PantallaResumen {
 
     property <int> correctos: root.recuento.convertidos + root.recuento.ya_existian
         + root.recuento.revisar_ocr + root.recuento.como_imagenes;
-    property <int> fallidos: root.recuento.protegidos + root.recuento.errores;
     in property <bool> en_android;
     property <bool> estrecha: root.en_android;   // en el móvil, los botones de abajo más compactos
 
@@ -38,9 +37,7 @@ export component PantallaResumen {
             padding_left: Estilo.margen;
             padding_right: Estilo.margen;
             Text {
-                text: (root.fallidos == 0 ? @tr("{n} PDF convertido" | "{n} PDF convertidos" % root.correctos)
-                    : @tr("{0} de {1} PDF convertidos", root.correctos, root.total))
-                    + " · " + root.duracion;
+                text: Textos.cabecera_resumen(root.recuento, root.total, root.duracion);
                 font_size: Estilo.letra_cuerpo;
                 color: Estilo.texto_secundario;
                 wrap: word_wrap;

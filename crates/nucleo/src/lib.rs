@@ -113,6 +113,10 @@ pub struct Opciones {
     pub simulacion: bool,
     /// Pasar por el OCR las páginas escaneadas (si la carpeta `ocr/` está disponible).
     pub ocr: bool,
+    /// Pasar por el OCR todas las páginas, aunque tengan texto (para PDF con el texto estropeado).
+    pub ocr_todas: bool,
+    /// Notas al pie emergentes (`epub:type="noteref"`); si no, enlaces normales a las notas del final.
+    pub notas_emergentes: bool,
     /// Carpeta del OCR (`None`: la variable `PDF_EPUB_OCR` o `ocr/` junto al ejecutable).
     pub carpeta_ocr: Option<PathBuf>,
 }
@@ -132,6 +136,8 @@ impl Default for Opciones {
             subcarpetas: true,
             simulacion: false,
             ocr: true,
+            ocr_todas: false,
+            notas_emergentes: true,
             carpeta_ocr: None,
         }
     }
@@ -226,7 +232,12 @@ const LETRAS_LIBRO_ESCANEADO: f32 = 600.0;
 #[derive(Debug, Clone)]
 pub enum Evento<'a> {
     Empieza { archivo: &'a Path, indice: usize, total: usize },
+    /// Leyendo la página `pagina` de `de`.
     Pagina { pagina: usize, de: usize },
+    /// Pasando por el OCR la página `pagina` de `de`.
+    Ocr { pagina: usize, de: usize },
+    /// Escribiendo el EPUB.
+    Escribiendo,
     Termina { archivo: &'a Path, estado: &'a Estado },
 }
 
@@ -353,7 +364,7 @@ pub fn convertir(
 
     let carpeta_ocr = op.carpeta_ocr.clone();
     let leer_ocr = |img: &image::RgbImage| leer_con_ocr(carpeta_ocr.as_deref(), img);
-    let lector_ocr = pdf::LectorOcr { leer: &leer_ocr, hilos: hilos_ocr() };
+    let lector_ocr = pdf::LectorOcr { leer: &leer_ocr, hilos: hilos_ocr(), todas: op.ocr_todas };
     let depurar = std::env::var_os("PDF_EPUB_DEPURAR").is_some();
     let fijo = match op.modo {
         Modo::Texto => false,
@@ -387,7 +398,10 @@ pub fn convertir(
     };
     let esta_cancelado = || cancelado.load(Ordering::Relaxed);
     let lector = op.ocr.then_some(lector_ocr);
-    let doc = match pdf::leer(pdfium, ruta, img, |p, de| progreso(Evento::Pagina { pagina: p, de }), &esta_cancelado, lector) {
+    let paso = |p, de, ocr: bool| {
+        progreso(if ocr { Evento::Ocr { pagina: p, de } } else { Evento::Pagina { pagina: p, de } })
+    };
+    let doc = match pdf::leer(pdfium, ruta, img, paso, &esta_cancelado, lector) {
         Ok(d) => d,
         Err(e) => return Estado::Fallo(e),
     };
@@ -429,7 +443,8 @@ pub fn convertir(
         return Estado::Fallo(Error::Cancelado);
     }
 
-    let bytes = match escribir_seguro(&destino, cancelado, |p| epub::escribir(&libro, p, op.estilo)) {
+    progreso(Evento::Escribiendo);
+    let bytes = match escribir_seguro(&destino, cancelado, |p| epub::escribir(&libro, p, op.estilo, op.notas_emergentes)) {
         Ok(b) => b,
         Err(e) => return Estado::Fallo(e),
     };
@@ -478,7 +493,7 @@ fn convertir_fijo(
     let esta_cancelado = || cancelado.load(Ordering::Relaxed);
     // Metadatos, marcadores y el poco texto que haya (para el idioma), sin imágenes
     let sin_imagenes = pdf::OpcionesImagen { incluir: false, lado_max: 0, calidad_jpeg: op.calidad_jpeg, portada: false };
-    let doc = match pdf::leer(pdfium, ruta, sin_imagenes, |_, _| {}, &esta_cancelado, None) {
+    let doc = match pdf::leer(pdfium, ruta, sin_imagenes, |_, _, _| {}, &esta_cancelado, None) {
         Ok(d) => d,
         Err(e) => return Estado::Fallo(e),
     };

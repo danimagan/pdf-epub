@@ -52,6 +52,8 @@ pub struct LectorOcr<'a> {
     pub leer: &'a (dyn Fn(&image::RgbImage) -> Result<Vec<LineaOcr>, Error> + Sync),
     /// Páginas que se leen a la vez.
     pub hilos: usize,
+    /// Leer todas las páginas, aunque tengan texto (si no, solo las escaneadas).
+    pub todas: bool,
 }
 
 /// Lo que sale del OCR de una página: sus líneas, la confianza y la zona de la ilustración (si hay).
@@ -346,7 +348,7 @@ pub fn leer(
     pdfium: &Pdfium,
     ruta: &Path,
     img: OpcionesImagen,
-    mut progreso: impl FnMut(usize, usize),
+    mut progreso: impl FnMut(usize, usize, bool),
     cancelado: &(dyn Fn() -> bool + Sync),
     ocr: Option<LectorOcr>,
 ) -> Result<Documento, Error> {
@@ -378,7 +380,7 @@ pub fn leer(
             return Err(Error::Cancelado);
         }
         if !hubo_ocr {
-            progreso(i + 1, total);
+            progreso(i + 1, total, false);
         }
         let ancho = pagina.width().value;
         let alto = pagina.height().value;
@@ -766,7 +768,7 @@ fn sin_margen_blanco(img: image::RgbaImage) -> image::RgbaImage {
 fn ocr_en_paralelo(
     doc: &PdfDocument,
     lector: LectorOcr,
-    progreso: &mut impl FnMut(usize, usize),
+    progreso: &mut impl FnMut(usize, usize, bool),
     cancelado: &(dyn Fn() -> bool + Sync),
 ) -> Result<Vec<Option<Result<PaginaOcr, Error>>>, Error> {
     use std::sync::{Mutex, mpsc};
@@ -796,9 +798,9 @@ fn ocr_en_paralelo(
             if cancelado() {
                 return Err(Error::Cancelado);
             }
-            progreso(i + 1, total);
+            progreso(i + 1, total, true);
             let (ancho, alto) = (pagina.width().value, pagina.height().value);
-            if !es_escaneada(&pagina, ancho, alto) {
+            if !lector.todas && !es_escaneada(&pagina, ancho, alto) {
                 continue;
             }
             let img = imagen_para_ocr(&pagina)?;

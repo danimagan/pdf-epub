@@ -4,7 +4,7 @@
 // el estilo de los controles de Slint y la carpeta de "@estilo" (colores, letra, iconos y piezas propias).
 
 import { Palette } from "std-widgets.slint";
-import { Pantalla, Archivo, EstadoArchivo, Recuento, Ajustes, Estilo, Iconos } from "tema.slint";
+import { Pantalla, Archivo, EstadoArchivo, Recuento, Ajustes, Estilo, Iconos, Textos } from "tema.slint";
 import { PantallaInicio } from "pantallas/inicio.slint";
 import { PantallaConvirtiendo } from "pantallas/convirtiendo.slint";
 import { PantallaResumen } from "pantallas/resumen.slint";
@@ -12,7 +12,7 @@ import { PantallaConfiguracion } from "pantallas/configuracion.slint";
 import { PantallaAcerca } from "pantallas/acerca.slint";
 
 export { Pantalla, Archivo, EstadoArchivo, Recuento, Ajustes }
-export { Fase, Motivo } from "tema.slint";
+export { Fase, Motivo, Textos } from "tema.slint";
 
 export component Ventana inherits Window {
     title: @tr("Conversor PDF a EPUB");
@@ -34,6 +34,7 @@ export component Ventana inherits Window {
     in property <string> estado_actualizacion;
     in property <bool> en_android;
     in property <bool> demo_arrastrando;   // solo para las capturas de la maqueta
+    in property <string> mensaje_inicio;   // p. ej., «No se ha encontrado ningún PDF…»
 
     // Convirtiendo
     in property <[Archivo]> cola;
@@ -46,14 +47,16 @@ export component Ventana inherits Window {
     // Resumen
     in property <[Archivo]> resultado;
     in property <Recuento> recuento;
-    in property <string> duracion;
+    in property <float> duracion;
     in property <bool> cancelado;
     in property <EstadoArchivo> filtro;
     in property <bool> filtrando;
+    out property <string> titulo_resumen: root.cancelado ? @tr("Cancelado") : @tr("Terminado");
 
     callback elegir_pdf();
     callback elegir_carpeta();
     callback soltados(data-transfer);
+    callback soltar_rutas([string]);      // rutas que pasa otra ventana de la app
     callback cancelar();
     callback ajustes_cambiados();
     callback actualizar();
@@ -70,7 +73,10 @@ export component Ventana inherits Window {
         Palette.color_scheme = root.ajustes.tema == 1 ? ColorScheme.light
             : root.ajustes.tema == 2 ? ColorScheme.dark : ColorScheme.unknown;
     }
-    init => { root.aplicar_tema(); }
+    init => {
+        root.aplicar_tema();
+        atajos.focus();   // para que los atajos funcionen desde el principio
+    }
     changed ajustes => { root.aplicar_tema(); }
 
     function ir_a_configuracion() {
@@ -88,6 +94,29 @@ export component Ventana inherits Window {
             return evento.proposed_action;
         }
 
+        // Atajos de teclado (llegan aquí las teclas que no usa el control que tiene el foco):
+        // Ctrl+O, Elegir PDF; Ctrl+Mayús+O, Elegir carpeta; Ctrl+«,», Configuración; Esc, volver.
+        atajos := FocusScope {
+        key_pressed(e) => {
+            if (e.modifiers.control && (e.text == "o" || e.text == "O")) {
+                if (root.pantalla == Pantalla.inicio || root.pantalla == Pantalla.resumen) {
+                    if (e.modifiers.shift) { root.elegir_carpeta(); } else { root.elegir_pdf(); }
+                }
+                return accept;
+            }
+            if (e.modifiers.control && e.text == ",") {
+                if (root.pantalla != Pantalla.convirtiendo && root.pantalla != Pantalla.configuracion) {
+                    root.ir_a_configuracion();
+                }
+                return accept;
+            }
+            if (e.text == Key.Escape) {
+                if (root.pantalla == Pantalla.configuracion) { root.pantalla = root.anterior; return accept; }
+                if (root.pantalla == Pantalla.acerca) { root.pantalla = Pantalla.configuracion; return accept; }
+            }
+            return reject;
+        }
+
         VerticalLayout {
 
         if root.pantalla == Pantalla.inicio : PantallaInicio {
@@ -95,6 +124,7 @@ export component Ventana inherits Window {
             version_nueva: root.version_nueva;
             arrastrando: zona.has_drag || root.demo_arrastrando;
             en_android: root.en_android;
+            mensaje: root.mensaje_inicio;
             elegir_pdf => { root.elegir_pdf(); }
             elegir_carpeta => { root.elegir_carpeta(); }
             configuracion => { root.ir_a_configuracion(); }
@@ -141,6 +171,7 @@ export component Ventana inherits Window {
             version: root.version;
             atras => { root.pantalla = Pantalla.configuracion; }
             abrir_enlace(e) => { root.abrir_enlace(e); }
+        }
         }
         }
     }

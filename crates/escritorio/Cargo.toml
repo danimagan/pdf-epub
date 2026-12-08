@@ -12,7 +12,12 @@ path = "src/main.rs"
 
 [dependencies]
 nucleo = { path = "../nucleo" }
-slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-femtovg", "renderer-software", "accessibility"] }
+slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-femtovg", "renderer-software", "accessibility", "raw-window-handle-06", "unstable-winit-030"] }
+# Diálogos de abrir archivos y carpetas del sistema (revisado el 08/12/2026: ver el plan)
+rfd = "0.18"
+# Portapapeles y locale del sistema: ya los usa Slint por dentro (1Password)
+arboard = { version = "3", default-features = false }
+sys-locale = "0.3"
 image = { version = "0.25", default-features = false, features = ["png"] }
 
 [build-dependencies]

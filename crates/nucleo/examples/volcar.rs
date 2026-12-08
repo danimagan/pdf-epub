@@ -15,8 +15,8 @@ fn main() {
         std::sync::Mutex::new(nucleo::ocr::Ocr::cargar(&nucleo::ocr::carpeta(None).expect("carpeta ocr/"), 8).expect("OCR"))
     });
     let leer_ocr = |img: &image::RgbImage| ocr.as_ref().expect("OCR").lock().unwrap().leer(img);
-    let lector = ocr.is_some().then_some(pdf::LectorOcr { leer: &leer_ocr, hilos: 1 });
-    let doc = pdf::leer(&pdfium, Path::new(&a[1]), op, |_, _| {}, &|| false, lector).expect("leer");
+    let lector = ocr.is_some().then_some(pdf::LectorOcr { leer: &leer_ocr, hilos: 1, todas: false });
+    let doc = pdf::leer(&pdfium, Path::new(&a[1]), op, |_, _, _| {}, &|| false, lector).expect("leer");
     println!("título {:?} · autor {:?} · {} marcadores", doc.titulo, doc.autor, doc.marcadores.len());
     if std::env::var_os("MARCADORES").is_some() {
         for m in &doc.marcadores {
