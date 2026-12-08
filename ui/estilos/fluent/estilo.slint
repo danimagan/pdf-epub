@@ -140,6 +140,8 @@ export component BotonIcono {
         clicked => { root.clicked(); }
     }
     foco := FocusScope {
+        // Sin esto, la primera pulsación del ratón solo daba el foco y no llegaba al TouchArea (hacía falta doble clic)
+        focus_on_click: false;
         enabled: root.enabled;
         key_pressed(e) => {
             if (e.text == " " || e.text == "\n") { root.clicked(); return accept; }

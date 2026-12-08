@@ -96,6 +96,44 @@ fn poner_delante(v: &Ventana) {
     });
 }
 
+/// Archivos y carpetas que se arrastran desde el explorador. La DropArea de Slint 1.19 no los recibe con winit, así
+/// que se escuchan los eventos de winit: `HoveredFile` mientras pasan por encima (la zona de Inicio se resalta) y un
+/// `DroppedFile` por cada archivo soltado. Los que llegan seguidos se juntan en una sola conversión.
+fn arrastrar_y_soltar(v: &Ventana, trabajo: &Rc<trabajo::Trabajo>) {
+    use slint::winit_030::winit::event::WindowEvent;
+    use slint::winit_030::{EventResult, WinitWindowAccessor};
+    use std::cell::RefCell;
+
+    let soltados: Rc<RefCell<Vec<PathBuf>>> = Rc::default();
+    let (t, d) = (trabajo.clone(), v.as_weak());
+    v.window().on_winit_window_event(move |_, evento| {
+        let Some(v) = d.upgrade() else { return EventResult::Propagate };
+        match evento {
+            WindowEvent::HoveredFile(_) => v.set_arrastrando_archivos(v.get_admite_soltar()),
+            WindowEvent::HoveredFileCancelled => v.set_arrastrando_archivos(false),
+            WindowEvent::DroppedFile(ruta) => {
+                v.set_arrastrando_archivos(false);
+                let primero = soltados.borrow().is_empty();
+                soltados.borrow_mut().push(ruta.clone());
+                if primero {
+                    // Los demás archivos del mismo arrastre llegan justo detrás: se espera un momento y van todos juntos
+                    let (t, d, soltados) = (t.clone(), d.clone(), soltados.clone());
+                    slint::Timer::single_shot(std::time::Duration::from_millis(100), move || {
+                        let rutas = std::mem::take(&mut *soltados.borrow_mut());
+                        if let Some(v) = d.upgrade()
+                            && v.get_admite_soltar()
+                        {
+                            t.convertir(rutas, &v.get_ajustes());
+                        }
+                    });
+                }
+            }
+            _ => {}
+        }
+        EventResult::Propagate
+    });
+}
+
 /// Conecta los botones y avisos de la ventana con el trabajo de verdad.
 fn conectar(v: &Ventana, trabajo: &Rc<trabajo::Trabajo>) {
     // Rutas que llegan por otra ventana (como texto, para pasar por Slint)
@@ -107,14 +145,7 @@ fn conectar(v: &Ventana, trabajo: &Rc<trabajo::Trabajo>) {
         t.convertir(rutas, &v.get_ajustes());
     });
 
-    // Arrastrar y soltar
-    let (t, d) = (trabajo.clone(), v.as_weak());
-    v.on_soltados(move |datos| {
-        let v = d.unwrap();
-        if let Ok(rutas) = datos.file_paths() {
-            t.convertir(rutas.map(PathBuf::from).collect(), &v.get_ajustes());
-        }
-    });
+    arrastrar_y_soltar(v, trabajo);
 
     // Elegir PDF… y Elegir carpeta… (diálogos del sistema, sin bloquear la ventana)
     let (t, d) = (trabajo.clone(), v.as_weak());
@@ -248,4 +279,54 @@ fn maqueta(args: &[std::ffi::OsString]) -> Result<(), Box<dyn std::error::Error>
     }
     ventana.run()?;
     Ok(())
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+    use i_slint_backend_testing::ElementHandle;
+    use slint::platform::{PointerEventButton, WindowEvent};
+    use std::cell::Cell;
+
+    /// Un solo clic de ratón (pulsar y soltar) en el centro del control con esa etiqueta.
+    fn clic(v: &Ventana, etiqueta: &str) {
+        let e = ElementHandle::find_by_accessible_label(v, etiqueta).next().unwrap_or_else(|| panic!("no está: {etiqueta}"));
+        let (p, t) = (e.absolute_position(), e.size());
+        let position = slint::LogicalPosition::new(p.x + t.width / 2.0, p.y + t.height / 2.0);
+        let w = v.window();
+        w.dispatch_event(WindowEvent::PointerMoved { position });
+        w.dispatch_event(WindowEvent::PointerPressed { position, button: PointerEventButton::Left });
+        w.dispatch_event(WindowEvent::PointerReleased { position, button: PointerEventButton::Left });
+    }
+
+    /// Los botones de icono responden a un solo clic (antes, el primero solo les daba el foco).
+    ///
+    /// Buscar controles por su etiqueta necesita la interfaz compilada con información de depuración:
+    /// `SLINT_EMIT_DEBUG_INFO=1 cargo test -p pdf-epub-escritorio -- --include-ignored`
+    #[test]
+    #[ignore = "necesita SLINT_EMIT_DEBUG_INFO=1 al compilar"]
+    fn un_clic_basta() {
+        i_slint_backend_testing::init_no_event_loop();
+        let v = Ventana::new().unwrap();
+        sistema::aplicar_idioma(1); // en castellano, sea cual sea el idioma del sistema
+        v.show().unwrap();
+
+        assert_eq!(v.get_pantalla(), Pantalla::Inicio);
+        clic(&v, "Configuración");
+        assert_eq!(v.get_pantalla(), Pantalla::Configuracion);
+        // «Acerca de» es un Button normal (no tenía el fallo): se va directamente, para probar su flecha de volver
+        v.set_pantalla(Pantalla::Acerca);
+        clic(&v, "Volver");
+        assert_eq!(v.get_pantalla(), Pantalla::Configuracion);
+        clic(&v, "Volver");
+        assert_eq!(v.get_pantalla(), Pantalla::Inicio);
+
+        // Resumen: el botón de abrir el EPUB de una fila
+        demo::preparar(&v, "resumen");
+        let abierto = Rc::new(Cell::new(-1));
+        let a = abierto.clone();
+        v.on_abrir_epub(move |i| a.set(i));
+        clic(&v, "Abrir el EPUB");
+        assert_eq!(abierto.get(), 0);
+    }
 }

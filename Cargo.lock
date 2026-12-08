@@ -3341,6 +3341,7 @@ name = "pdf-epub-escritorio"
 version = "0.1.0"
 dependencies = [
  "arboard",
+ "i-slint-backend-testing",
  "image",
  "nucleo",
  "rfd",

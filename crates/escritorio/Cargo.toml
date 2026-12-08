@@ -20,5 +20,9 @@ arboard = { version = "3", default-features = false }
 sys-locale = "0.3"
 image = { version = "0.25", default-features = false, features = ["png"] }
 
+[dev-dependencies]
+# Backend de pruebas oficial de Slint (misma versión que Slint): simula clics en las pruebas
+i-slint-backend-testing = "=1.19.1"
+
 [build-dependencies]
 slint-build = "1.19"

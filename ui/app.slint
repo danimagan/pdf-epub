@@ -55,7 +55,6 @@ export component Ventana inherits Window {
 
     callback elegir_pdf();
     callback elegir_carpeta();
-    callback soltados(data-transfer);
     callback soltar_rutas([string]);      // rutas que pasa otra ventana de la app
     callback cancelar();
     callback ajustes_cambiados();
@@ -84,15 +83,14 @@ export component Ventana inherits Window {
         root.pantalla = Pantalla.configuracion;
     }
 
-    // Se pueden soltar archivos en cualquier pantalla menos en Configuración: en Convirtiendo, van a la cola.
-    zona := DropArea {
-        enabled: root.pantalla == Pantalla.inicio || root.pantalla == Pantalla.convirtiendo
-            || root.pantalla == Pantalla.resumen;
-        can_drop(evento) => { return evento.proposed_action; }
-        dropped(evento) => {
-            root.soltados(evento.data);
-            return evento.proposed_action;
-        }
+    // Arrastrar y soltar archivos del sistema: lo trata Rust con los eventos de winit (la DropArea de Slint 1.19 no
+    // recibe archivos del explorador). Se puede soltar en cualquier pantalla menos en Configuración y Acerca de:
+    // en Convirtiendo, van a la cola.
+    out property <bool> admite_soltar: root.pantalla == Pantalla.inicio || root.pantalla == Pantalla.convirtiendo
+        || root.pantalla == Pantalla.resumen;
+    in property <bool> arrastrando_archivos;   // hay archivos del sistema encima de la ventana (lo pone Rust)
+
+    Rectangle {
 
         // Atajos de teclado (llegan aquí las teclas que no usa el control que tiene el foco):
         // Ctrl+O, Elegir PDF; Ctrl+Mayús+O, Elegir carpeta; Ctrl+«,», Configuración; Esc, volver.
@@ -122,7 +120,7 @@ export component Ventana inherits Window {
         if root.pantalla == Pantalla.inicio : PantallaInicio {
             ajustes: root.ajustes;
             version_nueva: root.version_nueva;
-            arrastrando: zona.has_drag || root.demo_arrastrando;
+            arrastrando: root.arrastrando_archivos || root.demo_arrastrando;
             en_android: root.en_android;
             mensaje: root.mensaje_inicio;
             elegir_pdf => { root.elegir_pdf(); }

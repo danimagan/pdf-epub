@@ -121,6 +121,8 @@ export component TarjetaEstado {
     }
     toque := TouchArea { clicked => { root.pulsada(); } }
     foco := FocusScope {
+        // Sin esto, la primera pulsación del ratón solo daba el foco y no llegaba al TouchArea (hacía falta doble clic)
+        focus_on_click: false;
         key_pressed(e) => {
             if (e.text == " " || e.text == "\n") { root.pulsada(); return accept; }
             return reject;
