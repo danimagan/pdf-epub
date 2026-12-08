@@ -1,0 +1,297 @@
+// Estilo Fluent (Windows 11): se usa en Windows y en Linux.
+//
+// Las pantallas importan este archivo como "@estilo/estilo.slint"; build.rs elige la carpeta según el sistema
+// (fluent o material). Los dos archivos exportan los mismos nombres. Los controles (botones, interruptores,
+// listas desplegables…) son los de Slint con su estilo «fluent», que toma el color de acento del sistema.
+// Los colores y medidas de aquí siguen la guía de Windows 11 (WinUI 3): capas, tarjetas de Configuración e InfoBar.
+
+import { Palette } from "std-widgets.slint";
+
+export global Estilo {
+    // Con «El del sistema», Palette.color-scheme queda en «unknown» y los controles siguen al sistema: entonces se
+    // mira el fondo que ha puesto Slint para saber si es oscuro.
+    out property <bool> oscuro: Palette.color-scheme == ColorScheme.dark
+        || (Palette.color-scheme == ColorScheme.unknown && Palette.background == #1C1C1C);
+
+    // --- Colores (WinUI 3) ---
+    out property <brush> fondo: oscuro ? #202020 : #F3F3F3;              // Mica
+    out property <brush> capa: oscuro ? #2B2B2B : #FBFBFB;                // CardBackgroundFillColorDefault
+    out property <brush> capa_hover: oscuro ? #323232 : #F6F6F6;
+    out property <brush> borde_capa: oscuro ? #1C1C1C : #E5E5E5;          // CardStrokeColorDefault
+    out property <brush> separador: oscuro ? #FFFFFF15 : #0000000F;
+    out property <brush> texto: oscuro ? #FFFFFF : #1A1A1A;
+    out property <brush> texto_secundario: oscuro ? #CFCFCF : #5D5D5D;
+    out property <brush> acento: Palette.accent-background;
+    out property <brush> en_acento: Palette.accent-foreground;
+    out property <brush> acento_suave: oscuro ? #FFFFFF0F : #0000000A;   // SubtleFillColorSecondary
+    out property <brush> boton_sutil_hover: oscuro ? #FFFFFF0F : #0000000A;
+    out property <brush> boton_sutil_pulsado: oscuro ? #FFFFFF0B : #00000006;
+
+    // Estados (InfoBar de WinUI: SystemFillColorSuccess/Caution/Critical y sus fondos)
+    out property <color> exito: oscuro ? #6CCB5F : #0F7B0F;
+    out property <color> exito_fondo: oscuro ? #393D1B : #DFF6DD;
+    out property <color> aviso: oscuro ? #FCE100 : #9D5D00;
+    out property <color> aviso_fondo: oscuro ? #433519 : #FFF4CE;
+    out property <color> error: oscuro ? #FF99A4 : #C42B1C;
+    out property <color> error_fondo: oscuro ? #442726 : #FDE7E9;
+    out property <color> neutro: oscuro ? #CFCFCF : #5D5D5D;
+    out property <color> neutro_fondo: oscuro ? #FFFFFF0F : #0000000A;
+    // Texto sobre esos fondos: en Fluent, el normal (el color va en el icono)
+    out property <color> en_exito_fondo: oscuro ? #FFFFFF : #1A1A1A;
+    out property <color> en_aviso_fondo: oscuro ? #FFFFFF : #1A1A1A;
+    out property <color> en_error_fondo: oscuro ? #FFFFFF : #1A1A1A;
+    out property <color> en_neutro_fondo: oscuro ? #FFFFFF : #1A1A1A;
+    out property <color> en_acento_suave: oscuro ? #FFFFFF : #1A1A1A;
+
+    // --- Letra (rampa tipográfica de Windows 11; Segoe UI Variable en Windows) ---
+    out property <length> letra_titulo: 28px;         // Title
+    out property <int> peso_titulo: 600;
+    out property <length> letra_subtitulo: 20px;      // Subtitle
+    out property <length> letra_grande: 20px;
+    out property <length> letra_cuerpo: 14px;         // Body
+    out property <length> letra_secundaria: 12px;     // Caption
+    out property <int> peso_fuerte: 600;              // Body Strong
+    out property <length> letra_cifra: 28px;
+
+    // --- Medidas ---
+    out property <length> margen: 32px;               // margen lateral de cada página
+    out property <length> radio_capa: 8px;            // OverlayCornerRadius
+    out property <length> radio_control: 4px;         // ControlCornerRadius
+    out property <length> separacion_tarjetas: 4px;   // entre tarjetas de Configuración
+    out property <bool> estado_en_circulo: false;     // Fluent: el icono de estado va solo, con su color
+    out property <bool> compacto: false;               // ventana de escritorio: los botones van en fila
+    out property <length> icono: 20px;
+}
+
+/// Iconos de Fluent System Icons (microsoft/fluentui-system-icons, MIT), descargados con herramientas/iconos.sh.
+export global Iconos {
+    // Para «Acerca de»
+    out property <string> origen: "Fluent System Icons";
+    out property <string> origen_descripcion: @tr("Iconos (Microsoft, licencia MIT)");
+    out property <string> origen_enlace: "https://github.com/microsoft/fluentui-system-icons";
+
+    out property <image> configuracion: @image-url("iconos/configuracion.svg");
+    out property <image> pdf: @image-url("iconos/pdf.svg");
+    out property <image> carpeta_abierta: @image-url("iconos/carpeta_abierta.svg");
+    out property <image> carpeta: @image-url("iconos/carpeta.svg");
+    out property <image> cerrar: @image-url("iconos/cerrar.svg");
+    out property <image> cancelar: @image-url("iconos/cancelar.svg");
+    out property <image> correcto: @image-url("iconos/correcto.svg");
+    out property <image> aviso: @image-url("iconos/aviso.svg");
+    out property <image> error: @image-url("iconos/error.svg");
+    out property <image> candado: @image-url("iconos/candado.svg");
+    out property <image> imagen: @image-url("iconos/imagen.svg");
+    out property <image> ocr: @image-url("iconos/ocr.svg");
+    out property <image> atras: @image-url("iconos/atras.svg");
+    out property <image> info: @image-url("iconos/info.svg");
+    out property <image> copiar: @image-url("iconos/copiar.svg");
+    out property <image> inicio: @image-url("iconos/inicio.svg");
+    out property <image> libro: @image-url("iconos/libro.svg");
+    out property <image> en_espera: @image-url("iconos/en_espera.svg");
+    out property <image> soltar: @image-url("iconos/soltar.svg");
+    out property <image> convirtiendo: @image-url("iconos/convirtiendo.svg");
+    out property <image> abrir: @image-url("iconos/abrir.svg");
+    out property <image> actualizar: @image-url("iconos/actualizar.svg");
+    out property <image> modo: @image-url("iconos/modo.svg");
+    out property <image> idioma_libros: @image-url("iconos/idioma_libros.svg");
+    out property <image> calidad: @image-url("iconos/calidad.svg");
+    out property <image> portada: @image-url("iconos/portada.svg");
+    out property <image> cabeceras: @image-url("iconos/cabeceras.svg");
+    out property <image> notas: @image-url("iconos/notas.svg");
+    out property <image> estilo_texto: @image-url("iconos/estilo_texto.svg");
+    out property <image> si_existe: @image-url("iconos/si_existe.svg");
+    out property <image> subcarpetas: @image-url("iconos/subcarpetas.svg");
+    out property <image> menu_contextual: @image-url("iconos/menu_contextual.svg");
+    out property <image> segundo_plano: @image-url("iconos/segundo_plano.svg");
+    out property <image> idioma_app: @image-url("iconos/idioma_app.svg");
+    out property <image> tema: @image-url("iconos/tema.svg");
+    out property <image> actualizaciones: @image-url("iconos/actualizaciones.svg");
+}
+
+/// Botón sutil con solo un icono (SubtleButton de WinUI): fondo transparente que se marca al pasar el ratón.
+export component BotonIcono {
+    in property <image> icono;
+    in property <string> etiqueta;
+    in property <bool> enabled: true;
+    callback clicked();
+
+    width: 36px;
+    height: 36px;
+    accessible_role: button;
+    accessible_label: root.etiqueta;
+    accessible_enabled: root.enabled;
+    accessible_action_default => { if (root.enabled) { root.clicked(); } }
+    forward_focus: foco;
+
+    Rectangle {
+        border_radius: Estilo.radio_control;
+        background: toque.pressed ? Estilo.boton_sutil_pulsado : toque.has_hover ? Estilo.boton_sutil_hover : transparent;
+        border_width: foco.has_focus ? 2px : 0px;
+        border_color: Estilo.texto;
+    }
+    Image {
+        width: 18px;
+        source: root.icono;
+        colorize: root.enabled ? Estilo.texto : Estilo.texto_secundario;
+        opacity: root.enabled ? 1 : 0.4;
+    }
+    toque := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+    foco := FocusScope {
+        enabled: root.enabled;
+        key_pressed(e) => {
+            if (e.text == " " || e.text == "\n") { root.clicked(); return accept; }
+            return reject;
+        }
+    }
+}
+
+/// Cabecera de página al estilo de Windows 11: sin barra, con el título grande (Title) y, si hace falta, la flecha
+/// de volver a la izquierda y Configuración a la derecha.
+export component BarraSuperior {
+    in property <string> titulo;
+    in property <bool> con_atras;
+    in property <bool> con_configuracion;
+    in property <bool> configuracion_activa: true;
+    callback atras();
+    callback configuracion();
+
+    HorizontalLayout {
+        padding_left: root.con_atras ? Estilo.margen - 12px : Estilo.margen;
+        padding_right: Estilo.margen - 8px;
+        padding_top: 20px;
+        padding_bottom: 16px;
+        spacing: 8px;
+
+        if root.con_atras : BotonIcono {
+            cross_axis_self_alignment: center;
+            icono: Iconos.atras;
+            etiqueta: @tr("Volver");
+            clicked => { root.atras(); }
+        }
+        Text {
+            vertical_alignment: center;
+            horizontal_stretch: 1;
+            text: root.titulo;
+            font_size: Estilo.letra_titulo;
+            font_weight: Estilo.peso_titulo;
+            color: Estilo.texto;
+            overflow: elide;
+            accessible_role: AccessibleRole.text;
+        }
+        if root.con_configuracion : BotonIcono {
+            cross_axis_self_alignment: center;
+            icono: Iconos.configuracion;
+            etiqueta: @tr("Configuración");
+            enabled: root.configuracion_activa;
+            clicked => { root.configuracion(); }
+        }
+    }
+}
+
+/// Título de un grupo de opciones (Body Strong, como en Configuración de Windows 11).
+export component TituloSeccion {
+    in property <string> text;
+    accessible_role: AccessibleRole.text;
+    accessible_label: root.text;
+    HorizontalLayout {
+        padding_left: Estilo.margen;
+        padding_right: Estilo.margen;
+        padding_top: 24px;
+        padding_bottom: 8px;
+        Text {
+            text: root.text;
+            font_size: Estilo.letra_cuerpo;
+            font_weight: Estilo.peso_fuerte;
+            color: Estilo.texto;
+        }
+    }
+}
+
+/// Grupo de opciones: en Fluent no hace falta nada alrededor, cada opción ya es una tarjeta.
+export component GrupoAjustes {
+    VerticalLayout {
+        padding_left: Estilo.margen;
+        padding_right: Estilo.margen;
+        spacing: Estilo.separacion_tarjetas;
+        @children
+    }
+}
+
+/// Una opción de Configuración como SettingsCard de WinUI: icono, título y explicación, y el control a la derecha.
+/// Con `apilar` (listas desplegables), si la ventana es estrecha el control baja debajo del texto, como hace
+/// SettingsCard en Windows 11.
+export component FilaAjuste {
+    in property <image> icono;
+    in property <string> titulo;
+    in property <string> descripcion;
+    in property <bool> apilar;
+    property <bool> abajo: root.apilar && root.width < 560px;
+    property <length> izquierda: 16px + Estilo.icono + 16px;
+    property <length> ancho_texto: root.width - root.izquierda - 16px
+        - (root.abajo ? 0px : control.preferred_width + 16px);
+
+    min_height: max(68px, 12px + textos.preferred_height + (root.abajo ? 8px + control.preferred_height : 0px) + 12px);
+    preferred_height: self.min_height;
+    accessible_role: groupbox;
+    accessible_label: root.titulo;
+
+    Rectangle {
+        border_radius: Estilo.radio_control;
+        background: Estilo.capa;
+        border_width: 1px;
+        border_color: Estilo.borde_capa;
+    }
+    Image {
+        x: 16px;
+        y: root.abajo ? 12px + (textos.height - self.height) / 2 : (root.height - self.height) / 2;
+        width: Estilo.icono;
+        height: Estilo.icono;
+        source: root.icono;
+        colorize: Estilo.texto;
+    }
+    textos := VerticalLayout {
+        x: root.izquierda;
+        y: root.abajo ? 12px : (root.height - self.height) / 2;
+        width: root.ancho_texto;
+        height: self.preferred_height;
+        Text {
+            text: root.titulo;
+            font_size: Estilo.letra_cuerpo;
+            color: Estilo.texto;
+            wrap: word_wrap;
+        }
+        if root.descripcion != "" : Text {
+            text: root.descripcion;
+            font_size: Estilo.letra_secundaria;
+            color: Estilo.texto_secundario;
+            wrap: word_wrap;
+        }
+    }
+    control := VerticalLayout {
+        x: root.abajo ? root.izquierda : root.width - 16px - self.width;
+        y: root.abajo ? textos.y + textos.height + 8px : (root.height - self.height) / 2;
+        width: root.abajo ? root.width - root.izquierda - 16px : max(self.preferred_width, root.apilar ? 220px : 0px);
+        height: self.preferred_height;
+        @children
+    }
+}
+
+/// Capa con borde y esquinas redondeadas donde van las listas de archivos.
+export component Capa {
+    Rectangle {
+        border_radius: Estilo.radio_capa;
+        background: Estilo.capa;
+        border_width: 1px;
+        border_color: Estilo.borde_capa;
+        clip: true;
+        @children
+    }
+}
+
+export component Separador {
+    height: 1px;
+    Rectangle { background: Estilo.separador; }
+}

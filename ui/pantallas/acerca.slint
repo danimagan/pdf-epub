@@ -1,46 +1,47 @@
 // «Acerca de»: versión, licencia y las bibliotecas que usa la app (con AboutSlint, que exige la licencia de Slint).
 
-import { AboutSlint } from "std-widgets.slint";
-import {
-    MaterialPalette, MaterialTypography, MaterialText, ScrollView, Icon, TextButton,
-} from "../material/material.slint";
-import { Iconos } from "../tema.slint";
-import { BarraSuperior } from "../componentes.slint";
+import { AboutSlint, Button, ScrollView } from "std-widgets.slint";
+import { Estilo, Iconos } from "../tema.slint";
+import { BarraSuperior, Capa, Separador } from "@estilo/estilo.slint";
 
 component Credito {
     in property <string> nombre;
     in property <string> descripcion;
     in property <string> enlace;
+    in property <bool> ultimo;
     callback abrir(string);
 
-    HorizontalLayout {
-        padding_left: 24px;
-        padding_right: 16px;
-        spacing: 8px;
-        VerticalLayout {
-            alignment: center;
-            horizontal_stretch: 1;
-            padding_top: 6px;
-            padding_bottom: 6px;
-            MaterialText {
-                text: root.nombre;
-                style: MaterialTypography.body_large;
-                color: MaterialPalette.on_surface;
+    VerticalLayout {
+        HorizontalLayout {
+            padding_left: 16px;
+            padding_right: 12px;
+            padding_top: 10px;
+            padding_bottom: 10px;
+            spacing: 8px;
+            VerticalLayout {
+                alignment: center;
+                horizontal_stretch: 1;
+                Text {
+                    text: root.nombre;
+                    font_size: Estilo.letra_cuerpo;
+                    color: Estilo.texto;
+                }
+                Text {
+                    text: root.descripcion;
+                    font_size: Estilo.letra_secundaria;
+                    color: Estilo.texto_secundario;
+                    wrap: word_wrap;
+                }
             }
-            MaterialText {
-                text: root.descripcion;
-                style: MaterialTypography.body_medium;
-                color: MaterialPalette.on_surface_variant;
-                wrap: word_wrap;
-                overflow: clip;
+            Button {
+                cross_axis_self_alignment: center;
+                text: @tr("Web");
+                icon: Iconos.abrir;
+                colorize_icon: true;
+                clicked => { root.abrir(root.enlace); }
             }
         }
-        TextButton {
-            cross_axis_self_alignment: center;
-            text: @tr("Web");
-            icon: Iconos.abrir;
-            clicked => { root.abrir(root.enlace); }
-        }
+        if !root.ultimo : Separador { }
     }
 }
 
@@ -58,91 +59,90 @@ export component PantallaAcerca {
         ScrollView {
             vertical_stretch: 1;
             VerticalLayout {
+                padding_left: Estilo.margen;
+                padding_right: Estilo.margen;
                 padding_bottom: 24px;
-                spacing: 4px;
+                spacing: 16px;
 
                 HorizontalLayout {
-                    padding: 24px;
                     spacing: 16px;
                     Rectangle {
                         width: 64px;
                         height: 64px;
-                        border_radius: 18px;
-                        background: MaterialPalette.primary_container;
-                        Icon {
+                        border_radius: Estilo.estado_en_circulo ? 18px : Estilo.radio_capa;
+                        background: Estilo.acento;
+                        Image {
                             width: 36px;
                             source: Iconos.libro;
-                            colorize: MaterialPalette.on_primary_container;
+                            colorize: Estilo.en_acento;
                         }
                     }
                     VerticalLayout {
                         alignment: center;
                         spacing: 2px;
-                        MaterialText {
+                        Text {
                             text: @tr("Conversor PDF a EPUB");
-                            style: MaterialTypography.headline_small;
-                            color: MaterialPalette.on_surface;
+                            font_size: Estilo.letra_subtitulo + 4px;
+                            font_weight: 600;
+                            color: Estilo.texto;
                         }
-                        MaterialText {
+                        Text {
                             text: @tr("Versión {0} · Licencia MIT", root.version);
-                            style: MaterialTypography.body_medium;
-                            color: MaterialPalette.on_surface_variant;
+                            font_size: Estilo.letra_secundaria;
+                            color: Estilo.texto_secundario;
                         }
                     }
                 }
-                HorizontalLayout { padding_left: 24px; padding_right: 24px; MaterialText {
+                Text {
                     text: @tr("Convierte PDF a EPUB en tu equipo, sin conexión: los libros no salen nunca de él. Solo se usa internet para buscar actualizaciones.");
-                    style: MaterialTypography.body_large;
-                    color: MaterialPalette.on_surface;
+                    font_size: Estilo.letra_cuerpo;
+                    color: Estilo.texto;
                     wrap: word_wrap;
-                    overflow: clip;
-                } }
-                HorizontalLayout { padding_left: 24px; MaterialText {
-                    height: 48px;
-                    vertical_alignment: bottom;
+                }
+                Text {
                     text: @tr("Hecho con");
-                    style: MaterialTypography.title_small;
-                    color: MaterialPalette.primary;
-                } }
-                Credito {
-                    nombre: "PDFium";
-                    descripcion: @tr("Lectura de los PDF (Google, licencia BSD)");
-                    enlace: "https://pdfium.googlesource.com/pdfium/";
-                    abrir(e) => { root.abrir_enlace(e); }
+                    font_size: Estilo.letra_cuerpo;
+                    font_weight: Estilo.peso_fuerte;
+                    color: Estilo.estado_en_circulo ? Estilo.acento : Estilo.texto;
                 }
-                Credito {
-                    nombre: "PaddleOCR (PP-OCRv6)";
-                    descripcion: @tr("Modelos de reconocimiento de texto (Apache 2.0)");
-                    enlace: "https://github.com/PaddlePaddle/PaddleOCR";
-                    abrir(e) => { root.abrir_enlace(e); }
-                }
-                Credito {
-                    nombre: "ONNX Runtime";
-                    descripcion: @tr("Motor que ejecuta el OCR (Microsoft, licencia MIT)");
-                    enlace: "https://github.com/microsoft/onnxruntime";
-                    abrir(e) => { root.abrir_enlace(e); }
-                }
-                Credito {
-                    nombre: "Material Symbols";
-                    descripcion: @tr("Iconos (Google, Apache 2.0)");
-                    enlace: "https://github.com/google/material-design-icons";
-                    abrir(e) => { root.abrir_enlace(e); }
-                }
-                Credito {
-                    nombre: "Slint";
-                    descripcion: @tr("Interfaz gráfica (licencia Royalty-free)");
-                    enlace: "https://github.com/slint-ui/slint";
-                    abrir(e) => { root.abrir_enlace(e); }
+                Capa {
+                    VerticalLayout {
+                        Credito {
+                            nombre: "PDFium";
+                            descripcion: @tr("Lectura de los PDF (Google, licencia BSD)");
+                            enlace: "https://pdfium.googlesource.com/pdfium/";
+                            abrir(e) => { root.abrir_enlace(e); }
+                        }
+                        Credito {
+                            nombre: "PaddleOCR (PP-OCRv6)";
+                            descripcion: @tr("Modelos de reconocimiento de texto (Apache 2.0)");
+                            enlace: "https://github.com/PaddlePaddle/PaddleOCR";
+                            abrir(e) => { root.abrir_enlace(e); }
+                        }
+                        Credito {
+                            nombre: "ONNX Runtime";
+                            descripcion: @tr("Motor que ejecuta el OCR (Microsoft, licencia MIT)");
+                            enlace: "https://github.com/microsoft/onnxruntime";
+                            abrir(e) => { root.abrir_enlace(e); }
+                        }
+                        Credito {
+                            nombre: Iconos.origen;
+                            descripcion: Iconos.origen_descripcion;
+                            enlace: Iconos.origen_enlace;
+                            abrir(e) => { root.abrir_enlace(e); }
+                        }
+                        Credito {
+                            nombre: "Slint";
+                            descripcion: @tr("Interfaz gráfica (licencia Royalty-free)");
+                            enlace: "https://github.com/slint-ui/slint";
+                            ultimo: true;
+                            abrir(e) => { root.abrir_enlace(e); }
+                        }
+                    }
                 }
                 HorizontalLayout {
                     alignment: start;
-                    padding_left: 24px;
-                    padding_top: 8px;
-                    Rectangle {
-                        background: MaterialPalette.surface_container_high;
-                        border_radius: 16px;
-                        AboutSlint { }
-                    }
+                    Capa { AboutSlint { } }
                 }
             }
         }

@@ -1,10 +1,9 @@
 // Pantalla «Resumen»: tarjetas por estado, lista de archivos y acciones finales.
 
-import {
-    MaterialPalette, MaterialTypography, MaterialText, FilledButton, OutlineButton, TextButton, ListView, Icon,
-} from "../material/material.slint";
-import { Archivo, EstadoArchivo, Recuento, Estados, Iconos } from "../tema.slint";
-import { BarraSuperior, FilaArchivo, TarjetaEstado } from "../componentes.slint";
+import { Button, ListView } from "std-widgets.slint";
+import { Archivo, EstadoArchivo, Recuento, Estilo, Iconos } from "../tema.slint";
+import { FilaArchivo, TarjetaEstado } from "../componentes.slint";
+import { BarraSuperior, BotonIcono, Capa } from "@estilo/estilo.slint";
 
 export component PantallaResumen {
     in property <[Archivo]> archivos;    // ya filtrados por la tarjeta elegida
@@ -24,6 +23,8 @@ export component PantallaResumen {
     property <int> correctos: root.recuento.convertidos + root.recuento.ya_existian
         + root.recuento.revisar_ocr + root.recuento.como_imagenes;
     property <int> fallidos: root.recuento.protegidos + root.recuento.errores;
+    in property <bool> en_android;
+    property <bool> estrecha: root.en_android;   // en el móvil, los botones de abajo más compactos
 
     VerticalLayout {
         BarraSuperior {
@@ -33,98 +34,125 @@ export component PantallaResumen {
         }
 
         HorizontalLayout {
-            vertical_stretch: 0; padding_left: 24px; padding_right: 24px; MaterialText {
-            text: (root.fallidos == 0 ? @tr("{n} PDF convertido" | "{n} PDF convertidos" % root.correctos)
-                : @tr("{0} de {1} PDF convertidos", root.correctos, root.total))
-                + " · " + root.duracion;
-            style: MaterialTypography.body_large;
-            color: MaterialPalette.on_surface_variant;
-        } }
-
-        // Tarjetas: solo las de los estados que tienen algún archivo
-        HorizontalLayout {
             vertical_stretch: 0;
-            padding: 16px;
-            spacing: 12px;
-            alignment: start;
-            if root.recuento.convertidos > 0 : TarjetaEstado {
-                estado: EstadoArchivo.convertido;
-                cantidad: root.recuento.convertidos;
-                seleccionada: root.filtrando && root.filtro == self.estado;
-                pulsada => { root.filtrar(self.estado); }
-            }
-            if root.recuento.ya_existian > 0 : TarjetaEstado {
-                estado: EstadoArchivo.ya_existia;
-                cantidad: root.recuento.ya_existian;
-                seleccionada: root.filtrando && root.filtro == self.estado;
-                pulsada => { root.filtrar(self.estado); }
-            }
-            if root.recuento.revisar_ocr > 0 : TarjetaEstado {
-                estado: EstadoArchivo.revisar_ocr;
-                cantidad: root.recuento.revisar_ocr;
-                seleccionada: root.filtrando && root.filtro == self.estado;
-                pulsada => { root.filtrar(self.estado); }
-            }
-            if root.recuento.como_imagenes > 0 : TarjetaEstado {
-                estado: EstadoArchivo.como_imagenes;
-                cantidad: root.recuento.como_imagenes;
-                seleccionada: root.filtrando && root.filtro == self.estado;
-                pulsada => { root.filtrar(self.estado); }
-            }
-            if root.recuento.protegidos > 0 : TarjetaEstado {
-                estado: EstadoArchivo.protegido;
-                cantidad: root.recuento.protegidos;
-                seleccionada: root.filtrando && root.filtro == self.estado;
-                pulsada => { root.filtrar(self.estado); }
-            }
-            if root.recuento.errores > 0 : TarjetaEstado {
-                estado: EstadoArchivo.error;
-                cantidad: root.recuento.errores;
-                seleccionada: root.filtrando && root.filtro == self.estado;
-                pulsada => { root.filtrar(self.estado); }
+            padding_left: Estilo.margen;
+            padding_right: Estilo.margen;
+            Text {
+                text: (root.fallidos == 0 ? @tr("{n} PDF convertido" | "{n} PDF convertidos" % root.correctos)
+                    : @tr("{0} de {1} PDF convertidos", root.correctos, root.total))
+                    + " · " + root.duracion;
+                font_size: Estilo.letra_cuerpo;
+                color: Estilo.texto_secundario;
+                wrap: word_wrap;
             }
         }
 
-        HorizontalLayout {
-            padding_left: 16px;
-            padding_right: 16px;
-            vertical_stretch: 1;
-            Rectangle {
-            background: MaterialPalette.surface_container_low;
-            border_radius: 16px;
-            clip: true;
-            ListView {
-                for archivo[i] in root.archivos : FilaArchivo {
-                    archivo: archivo;
-                    en_resumen: true;
-                    abrir => { root.abrir_epub(i); }
+        // Tarjetas: solo las de los estados que tienen algún archivo. Si no caben, se desplazan de lado.
+        desliza := Flickable {
+            vertical_stretch: 0;
+            height: tarjetas.preferred_height;
+            content_width: max(self.width, tarjetas.min_width);
+            content_height: self.height;
+            tarjetas := HorizontalLayout {
+                width: desliza.content_width;
+                padding_left: Estilo.margen;
+                padding_right: Estilo.margen;
+                padding_top: 16px;
+                padding_bottom: 16px;
+                spacing: 8px;
+                alignment: start;
+                if root.recuento.convertidos > 0 : TarjetaEstado {
+                    estado: EstadoArchivo.convertido;
+                    cantidad: root.recuento.convertidos;
+                    seleccionada: root.filtrando && root.filtro == self.estado;
+                    pulsada => { root.filtrar(self.estado); }
+                }
+                if root.recuento.ya_existian > 0 : TarjetaEstado {
+                    estado: EstadoArchivo.ya_existia;
+                    cantidad: root.recuento.ya_existian;
+                    seleccionada: root.filtrando && root.filtro == self.estado;
+                    pulsada => { root.filtrar(self.estado); }
+                }
+                if root.recuento.revisar_ocr > 0 : TarjetaEstado {
+                    estado: EstadoArchivo.revisar_ocr;
+                    cantidad: root.recuento.revisar_ocr;
+                    seleccionada: root.filtrando && root.filtro == self.estado;
+                    pulsada => { root.filtrar(self.estado); }
+                }
+                if root.recuento.como_imagenes > 0 : TarjetaEstado {
+                    estado: EstadoArchivo.como_imagenes;
+                    cantidad: root.recuento.como_imagenes;
+                    seleccionada: root.filtrando && root.filtro == self.estado;
+                    pulsada => { root.filtrar(self.estado); }
+                }
+                if root.recuento.protegidos > 0 : TarjetaEstado {
+                    estado: EstadoArchivo.protegido;
+                    cantidad: root.recuento.protegidos;
+                    seleccionada: root.filtrando && root.filtro == self.estado;
+                    pulsada => { root.filtrar(self.estado); }
+                }
+                if root.recuento.errores > 0 : TarjetaEstado {
+                    estado: EstadoArchivo.error;
+                    cantidad: root.recuento.errores;
+                    seleccionada: root.filtrando && root.filtro == self.estado;
+                    pulsada => { root.filtrar(self.estado); }
                 }
             }
+        }
+
+        HorizontalLayout {
+            padding_left: Estilo.margen;
+            padding_right: Estilo.margen;
+            vertical_stretch: 1;
+            Capa {
+                ListView {
+                    for archivo[i] in root.archivos : FilaArchivo {
+                        archivo: archivo;
+                        en_resumen: true;
+                        ultima: i == root.archivos.length - 1;
+                        abrir => { root.abrir_epub(i); }
+                    }
+                }
             }
         }
 
         HorizontalLayout {
-            padding: 16px;
+            padding_left: Estilo.margen;
+            padding_right: Estilo.margen;
+            padding_top: 12px;
+            padding_bottom: 16px;
             spacing: 8px;
-            TextButton {
+            // En el móvil, «Copiar resumen» se queda en icono para que quepa todo
+            if root.estrecha : BotonIcono {
+                cross_axis_self_alignment: center;
+                icono: Iconos.copiar;
+                etiqueta: @tr("Copiar resumen");
+                clicked => { root.copiar_resumen(); }
+            }
+            if !root.estrecha : Button {
                 icon: Iconos.copiar;
+                colorize_icon: true;
                 text: @tr("Copiar resumen");
                 clicked => { root.copiar_resumen(); }
             }
             Rectangle { horizontal_stretch: 1; }
-            OutlineButton {
+            Button {
                 icon: Iconos.carpeta_abierta;
+                colorize_icon: true;
                 text: @tr("Abrir carpeta");
                 clicked => { root.abrir_carpeta(); }
             }
-            if root.total == 1 && root.correctos == 1 : OutlineButton {
+            if root.total == 1 && root.correctos == 1 : Button {
                 icon: Iconos.abrir;
+                colorize_icon: true;
                 text: @tr("Abrir EPUB");
                 clicked => { root.abrir_epub(0); }
             }
-            FilledButton {
+            Button {
                 icon: Iconos.inicio;
+                colorize_icon: true;
                 text: @tr("Inicio");
+                primary: true;
                 clicked => { root.inicio(); }
             }
         }

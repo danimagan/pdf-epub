@@ -5,6 +5,18 @@ use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::path::PathBuf;
 use std::rc::Rc;
 
+/// Estilo con el que se ha compilado la interfaz («fluent» o «material»), lo pone build.rs.
+pub const ESTILO: &str = env!("PDF_EPUB_ESTILO");
+
+/// Tamaño de las capturas: ventana de escritorio en Fluent y pantalla de móvil en Material (Android).
+fn tamano() -> slint::LogicalSize {
+    if ESTILO == "material" { slint::LogicalSize::new(400.0, 820.0) } else { slint::LogicalSize::new(760.0, 600.0) }
+}
+
+fn tamano_completo() -> slint::LogicalSize {
+    if ESTILO == "material" { slint::LogicalSize::new(400.0, 2300.0) } else { slint::LogicalSize::new(760.0, 1750.0) }
+}
+
 pub fn ajustes_por_defecto() -> Ajustes {
     Ajustes {
         modo: 0,
@@ -127,7 +139,7 @@ pub fn preparar(v: &Ventana, escena: &str) {
         }
         "configuracion" => v.set_pantalla(Pantalla::Configuracion),
         "configuracion-completa" => {
-            v.window().set_size(slint::LogicalSize::new(760.0, 1540.0));
+            v.window().set_size(tamano_completo());
             v.set_pantalla(Pantalla::Configuracion);
         }
         "acerca" => v.set_pantalla(Pantalla::Acerca),
@@ -162,8 +174,12 @@ const ESCENAS: &[&str] = &[
     "configuracion-completa",
 ];
 
-/// Recorre todas las pantallas en claro y en oscuro y guarda una captura de cada una.
+/// Recorre todas las pantallas en claro y en oscuro y guarda una captura de cada una en `<carpeta>/<estilo>/`, y
+/// todas juntas en `<carpeta>/maqueta-<estilo>.png`.
 pub fn capturas(v: &Ventana, carpeta: PathBuf) {
+    let hoja_final = carpeta.join(format!("maqueta-{ESTILO}.png"));
+    let carpeta = carpeta.join(ESTILO);
+    let _ = std::fs::create_dir_all(&carpeta);
     let mut pasos: Vec<(&str, i32)> = Vec::new();
     for tema in [1, 2] {
         for e in ESCENAS {
@@ -183,14 +199,14 @@ pub fn capturas(v: &Ventana, carpeta: PathBuf) {
         let i = paso.get();
         if i >= pasos.len() {
             t2.stop();
-            hoja(&hechas.borrow(), &carpeta.join("maqueta.png"));
+            hoja(&hechas.borrow(), &hoja_final);
             let _ = slint::quit_event_loop();
             return;
         }
         let (escena, tema) = pasos[i];
         if !preparada.get() {
             if escena != "configuracion-completa" {
-                v.window().set_size(slint::LogicalSize::new(760.0, 600.0));
+                v.window().set_size(tamano());
             }
             let mut a = v.get_ajustes();
             a.tema = tema;

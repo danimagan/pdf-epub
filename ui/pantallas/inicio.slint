@@ -1,15 +1,102 @@
 // Pantalla de inicio: zona para soltar PDF o carpetas y los dos botones para elegirlos.
 
-import {
-    MaterialPalette, MaterialTypography, MaterialText, FilledButton, TonalButton, TextButton, IconButton, Icon,
-} from "../material/material.slint";
-import { Ajustes, Iconos } from "../tema.slint";
-import { BarraSuperior } from "../componentes.slint";
+import { Button } from "std-widgets.slint";
+import { Ajustes, Estilo, Iconos } from "../tema.slint";
+import { BarraSuperior, BotonIcono } from "@estilo/estilo.slint";
+
+/// Aviso de versión nueva (InfoBar en Fluent, banner en Material).
+component AvisoActualizacion {
+    in property <string> version;
+    callback actualizar();
+    callback descartar();
+
+    accessible_role: groupbox;
+    accessible_label: @tr("Hay una versión nueva: {0}", root.version);
+
+    Rectangle {
+        border_radius: Estilo.radio_capa;
+        background: Estilo.acento_suave;
+        border_width: Estilo.estado_en_circulo ? 0px : 1px;
+        border_color: Estilo.borde_capa;
+    }
+    // Escritorio (InfoBar): todo en una fila
+    if !Estilo.compacto : HorizontalLayout {
+        padding_left: 16px;
+        padding_right: 8px;
+        padding_top: 8px;
+        padding_bottom: 8px;
+        spacing: 12px;
+        Image {
+            cross_axis_self_alignment: center;
+            width: 20px;
+            source: Iconos.actualizar;
+            colorize: Estilo.acento;
+        }
+        Text {
+            horizontal_stretch: 1;
+            vertical_alignment: center;
+            text: @tr("Hay una versión nueva: {0}", root.version);
+            font_size: Estilo.letra_cuerpo;
+            font_weight: Estilo.peso_fuerte;
+            color: Estilo.en_acento_suave;
+            wrap: word_wrap;
+        }
+        Button {
+            cross_axis_self_alignment: center;
+            text: @tr("Actualizar");
+            primary: true;
+            clicked => { root.actualizar(); }
+        }
+        BotonIcono {
+            cross_axis_self_alignment: center;
+            icono: Iconos.cerrar;
+            etiqueta: @tr("Ahora no");
+            clicked => { root.descartar(); }
+        }
+    }
+    // Móvil (banner de Material 3): el texto arriba y las acciones debajo, a la derecha
+    if Estilo.compacto : VerticalLayout {
+        padding: 16px;
+        padding_bottom: 8px;
+        spacing: 8px;
+        HorizontalLayout {
+            spacing: 16px;
+            Image {
+                cross_axis_self_alignment: center;
+                width: 24px;
+                source: Iconos.actualizar;
+                colorize: Estilo.acento;
+            }
+            Text {
+                horizontal_stretch: 1;
+                vertical_alignment: center;
+                text: @tr("Hay una versión nueva: {0}", root.version);
+                font_size: Estilo.letra_cuerpo;
+                color: Estilo.en_acento_suave;
+                wrap: word_wrap;
+            }
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            Button {
+                text: @tr("Ahora no");
+                clicked => { root.descartar(); }
+            }
+            Button {
+                text: @tr("Actualizar");
+                primary: true;
+                clicked => { root.actualizar(); }
+            }
+        }
+    }
+}
 
 export component PantallaInicio {
     in property <Ajustes> ajustes;
     in property <string> version_nueva;   // «» si no hay actualización
     in property <bool> arrastrando;       // hay archivos encima de la ventana
+    in property <bool> en_android;
     callback elegir_pdf();
     callback elegir_carpeta();
     callback configuracion();
@@ -35,111 +122,101 @@ export component PantallaInicio {
             configuracion => { root.configuracion(); }
         }
 
-        // Aviso de versión nueva
         if root.version_nueva != "" : HorizontalLayout {
-            padding_left: 16px;
-            padding_right: 16px;
-            padding_bottom: 8px;
-            Rectangle {
-                border_radius: 16px;
-                background: MaterialPalette.secondary_container;
-                min_height: aviso.min_height;
-                aviso := HorizontalLayout {
-                    padding_left: 16px;
-                    padding_right: 8px;
-                    padding_top: 6px;
-                    padding_bottom: 6px;
-                    spacing: 12px;
-                    Icon {
-                        cross_axis_self_alignment: center;
-                        width: 22px;
-                        source: Iconos.actualizar;
-                        colorize: MaterialPalette.on_secondary_container;
-                    }
-                    MaterialText {
-                        horizontal_stretch: 1;
-                        vertical_alignment: center;
-                        text: @tr("Hay una versión nueva: {0}", root.version_nueva);
-                        style: MaterialTypography.body_large;
-                        color: MaterialPalette.on_secondary_container;
-                    }
-                    TextButton {
-                        cross_axis_self_alignment: center;
-                        text: @tr("Actualizar");
-                        clicked => { root.actualizar(); }
-                    }
-                    IconButton {
-                        cross_axis_self_alignment: center;
-                        icon: Iconos.cerrar;
-                        tooltip: @tr("Ahora no");
-                        clicked => { root.descartar_actualizacion(); }
-                    }
-                }
+            padding_left: Estilo.margen;
+            padding_right: Estilo.margen;
+            padding_bottom: 12px;
+            AvisoActualizacion {
+                version: root.version_nueva;
+                actualizar => { root.actualizar(); }
+                descartar => { root.descartar_actualizacion(); }
             }
         }
 
-        // Zona para soltar
+        // Zona para soltar (en Android no se arrastra: la zona invita a elegir o a usar «Abrir con»)
         HorizontalLayout {
-            padding_left: 16px;
-            padding_right: 16px;
-            padding_bottom: 8px;
+            padding_left: Estilo.margen;
+            padding_right: Estilo.margen;
             vertical_stretch: 1;
 
             Rectangle {
-                border_radius: 28px;
-                border_width: 2px;
-                border_color: root.arrastrando ? MaterialPalette.primary : MaterialPalette.outline_variant;
-                background: root.arrastrando ? MaterialPalette.primary_container : MaterialPalette.surface_container_low;
+                border_radius: Estilo.estado_en_circulo ? 28px : Estilo.radio_capa;
+                border_width: root.arrastrando ? 2px : 1px;
+                border_color: root.arrastrando ? Estilo.acento : Estilo.borde_capa;
+                background: root.arrastrando ? Estilo.acento_suave : Estilo.capa;
                 accessible_role: groupbox;
-                accessible_label: @tr("Zona para soltar PDF o carpetas");
+                accessible_label: root.en_android ? @tr("Elegir PDF") : @tr("Zona para soltar PDF o carpetas");
                 animate background, border_color { duration: 150ms; }
 
                 VerticalLayout {
                     alignment: center;
                     padding: 24px;
-                    spacing: 16px;
+                    spacing: 12px;
 
                     HorizontalLayout {
                         alignment: center;
                         Rectangle {
-                            width: 88px;
-                            height: 88px;
-                            border_radius: 44px;
-                            background: root.arrastrando ? MaterialPalette.primary : MaterialPalette.primary_container;
-                            Icon {
-                                width: 44px;
+                            width: Estilo.estado_en_circulo ? 88px : 64px;
+                            height: self.width;
+                            border_radius: Estilo.estado_en_circulo ? self.width / 2 : Estilo.radio_capa;
+                            background: root.arrastrando ? Estilo.acento : Estilo.acento_suave;
+                            Image {
+                                width: parent.width / 2;
                                 source: root.arrastrando ? Iconos.soltar : Iconos.libro;
-                                colorize: root.arrastrando ? MaterialPalette.on_primary : MaterialPalette.on_primary_container;
+                                colorize: root.arrastrando ? Estilo.en_acento : Estilo.acento;
                             }
                         }
                     }
-                    MaterialText {
+                    Text {
                         horizontal_alignment: center;
-                        text: root.arrastrando ? @tr("Suelta para convertir") : @tr("Suelta aquí PDF o carpetas");
-                        style: MaterialTypography.headline_small;
-                        color: root.arrastrando ? MaterialPalette.on_primary_container : MaterialPalette.on_surface;
+                        text: root.en_android ? @tr("Convierte tus PDF en EPUB")
+                            : root.arrastrando ? @tr("Suelta para convertir") : @tr("Suelta aquí PDF o carpetas");
+                        font_size: Estilo.letra_grande;
+                        font_weight: Estilo.peso_titulo == 400 ? 400 : 600;
+                        color: Estilo.texto;
                         wrap: word_wrap;
-                        overflow: clip;
                     }
-                    MaterialText {
+                    Text {
                         horizontal_alignment: center;
-                        text: @tr("Cada EPUB se guarda junto a su PDF, con el mismo nombre.");
-                        style: MaterialTypography.body_large;
-                        color: root.arrastrando ? MaterialPalette.on_primary_container : MaterialPalette.on_surface_variant;
+                        text: root.en_android
+                            ? @tr("Elige uno o ábrelo desde otra app con «Abrir con» o «Compartir». El EPUB se guarda junto al PDF.")
+                            : @tr("Cada EPUB se guarda junto a su PDF, con el mismo nombre.");
+                        font_size: Estilo.letra_cuerpo;
+                        color: Estilo.texto_secundario;
                         wrap: word_wrap;
-                        overflow: clip;
                     }
-                    HorizontalLayout {
+                    if !Estilo.compacto : HorizontalLayout {
                         alignment: center;
-                        spacing: 12px;
+                        spacing: 8px;
                         padding_top: 8px;
-                        FilledButton {
+                        Button {
                             icon: Iconos.pdf;
+                            colorize_icon: true;
                             text: @tr("Elegir PDF…");
+                            primary: true;
                             clicked => { root.elegir_pdf(); }
                         }
-                        TonalButton {
+                        Button {
                             icon: Iconos.carpeta_abierta;
+                            colorize_icon: true;
+                            text: @tr("Elegir carpeta…");
+                            clicked => { root.elegir_carpeta(); }
+                        }
+                    }
+                    // En el móvil, uno encima de otro y a todo lo ancho
+                    if Estilo.compacto : VerticalLayout {
+                        spacing: 8px;
+                        padding_top: 8px;
+                        Button {
+                            icon: Iconos.pdf;
+                            colorize_icon: true;
+                            text: @tr("Elegir PDF…");
+                            primary: true;
+                            clicked => { root.elegir_pdf(); }
+                        }
+                        Button {
+                            icon: Iconos.carpeta_abierta;
+                            colorize_icon: true;
                             text: @tr("Elegir carpeta…");
                             clicked => { root.elegir_carpeta(); }
                         }
@@ -150,18 +227,21 @@ export component PantallaInicio {
 
         // Configuración actual en una línea
         HorizontalLayout {
-            padding_left: 24px;
-            padding_right: 12px;
-            padding_bottom: 8px;
-            spacing: 8px;
-            MaterialText {
+            padding_left: Estilo.margen;
+            padding_right: Estilo.margen;
+            padding_top: 8px;
+            padding_bottom: 12px;
+            spacing: 12px;
+            Text {
                 horizontal_stretch: 1;
                 vertical_alignment: center;
                 text: root.resumen_ajustes;
-                style: MaterialTypography.body_medium;
-                color: MaterialPalette.on_surface_variant;
+                font_size: Estilo.letra_secundaria;
+                color: Estilo.texto_secundario;
+                wrap: word_wrap;
             }
-            TextButton {
+            Button {
+                cross_axis_self_alignment: center;
                 text: @tr("Cambiar");
                 clicked => { root.configuracion(); }
             }

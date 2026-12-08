@@ -1,130 +1,22 @@
-// Piezas que se repiten en varias pantallas.
+// Piezas que se repiten en varias pantallas. Toman colores, letra y medidas del estilo del sistema (Estilo).
 
-import {
-    MaterialPalette, MaterialTypography, MaterialStyleMetrics, MaterialText, IconButton, Icon,
-    LinearProgressIndicator, StateLayerArea, HorizontalDivider,
-} from "material/material.slint";
-import { Archivo, EstadoArchivo, Fase, Estados, Iconos } from "tema.slint";
+import { ProgressIndicator } from "std-widgets.slint";
+import { Archivo, EstadoArchivo, Fase, Estados, Estilo, Iconos } from "tema.slint";
+import { BotonIcono, Separador } from "@estilo/estilo.slint";
 
-/// Barra de arriba: botón de volver (opcional), título y botón de Configuración (opcional).
-export component BarraSuperior {
-    in property <string> titulo;
-    in property <bool> con_atras;
-    in property <bool> con_configuracion;
-    in property <bool> configuracion_activa: true;
-    callback atras();
-    callback configuracion();
-
-    min_height: 64px;
-    HorizontalLayout {
-        padding_left: root.con_atras ? 4px : 24px;
-        padding_right: 8px;
-        spacing: 4px;
-        alignment: stretch;
-
-        if root.con_atras : IconButton {
-            cross_axis_self_alignment: center;
-            icon: Iconos.atras;
-            tooltip: @tr("Volver");
-            clicked => { root.atras(); }
-        }
-        MaterialText {
-            vertical_alignment: center;
-            horizontal_stretch: 1;
-            text: root.titulo;
-            style: MaterialTypography.title_large;
-            color: MaterialPalette.on_surface;
-            accessible_role: AccessibleRole.text;
-        }
-        if root.con_configuracion : IconButton {
-            cross_axis_self_alignment: center;
-            icon: Iconos.configuracion;
-            tooltip: @tr("Configuración");
-            enabled: root.configuracion_activa;
-            clicked => { root.configuracion(); }
-        }
-    }
-}
-
-/// Título de un grupo de opciones en Configuración.
-export component TituloSeccion {
-    in property <string> text;
-    accessible_role: AccessibleRole.text;
-    accessible_label: root.text;
-    HorizontalLayout {
-        padding_left: 24px;
-        padding_right: 24px;
-        padding_top: 20px;
-        padding_bottom: 4px;
-        MaterialText {
-            text: root.text;
-            style: MaterialTypography.title_small;
-            color: MaterialPalette.primary;
-        }
-    }
-}
-
-/// Una opción de Configuración: título y explicación a la izquierda, el control a la derecha.
-export component FilaAjuste {
-    in property <string> titulo;
-    in property <string> descripcion;
-    in property <length> ancho_control: 260px;
-
-    min_height: 64px;
-    accessible_role: groupbox;
-    accessible_label: root.titulo;
-
-    HorizontalLayout {
-        padding_left: 24px;
-        padding_right: 24px;
-        padding_top: 8px;
-        padding_bottom: 8px;
-        spacing: 16px;
-
-        VerticalLayout {
-            alignment: center;
-            spacing: 2px;
-            horizontal_stretch: 1;
-            MaterialText {
-                text: root.titulo;
-                style: MaterialTypography.body_large;
-                color: MaterialPalette.on_surface;
-                wrap: word_wrap;
-                overflow: clip;
-            }
-            if root.descripcion != "" : MaterialText {
-                text: root.descripcion;
-                style: MaterialTypography.body_medium;
-                color: MaterialPalette.on_surface_variant;
-                wrap: word_wrap;
-                overflow: clip;
-            }
-        }
-        HorizontalLayout {
-            alignment: end;
-            width: root.ancho_control;
-            VerticalLayout {
-                alignment: center;
-                @children
-            }
-        }
-    }
-}
-
-/// Círculo de color con el icono de un estado.
+/// Icono de un estado: en Fluent, el icono con su color; en Material, dentro de un círculo de color.
 export component IconoEstado {
     in property <EstadoArchivo> estado;
-    in property <length> tamano: 40px;
-    width: root.tamano;
-    height: root.tamano;
-    Rectangle {
+    width: Estilo.estado_en_circulo ? 40px : 24px;
+    height: self.width;
+    if Estilo.estado_en_circulo : Rectangle {
         border_radius: self.height / 2;
-        background: Estados.contenedor(root.estado);
+        background: Estados.fondo(root.estado);
     }
-    Icon {
-        width: root.tamano * 0.55;
+    Image {
+        width: Estilo.estado_en_circulo ? 22px : 20px;
         source: Estados.icono(root.estado);
-        colorize: Estados.en_contenedor(root.estado);
+        colorize: Estilo.estado_en_circulo ? Estados.en_fondo(root.estado) : Estados.color(root.estado);
     }
 }
 
@@ -132,6 +24,7 @@ export component IconoEstado {
 export component FilaArchivo {
     in property <Archivo> archivo;
     in property <bool> en_resumen;
+    in property <bool> ultima;
     callback abrir();
 
     property <string> linea2: {
@@ -164,49 +57,53 @@ export component FilaArchivo {
         || root.archivo.estado == EstadoArchivo.ya_existia || root.archivo.estado == EstadoArchivo.revisar_ocr
         || root.archivo.estado == EstadoArchivo.como_imagenes);
 
-    min_height: 72px;
+    min_height: Estilo.estado_en_circulo ? 72px : 60px;
     accessible_role: list_item;
     accessible_label: root.archivo.nombre + ". " + Estados.nombre(root.archivo.estado) + ". " + root.linea2;
 
     VerticalLayout {
         HorizontalLayout {
             padding_left: 16px;
-            padding_right: 12px;
-            padding_top: 10px;
-            padding_bottom: 10px;
-            spacing: 16px;
+            padding_right: 8px;
+            padding_top: 8px;
+            padding_bottom: 8px;
+            spacing: Estilo.estado_en_circulo ? 16px : 14px;
 
-            VerticalLayout {
-                alignment: center;
-                IconoEstado { estado: root.archivo.estado; }
+            IconoEstado {
+                cross_axis_self_alignment: center;
+                estado: root.archivo.estado;
             }
             VerticalLayout {
                 alignment: center;
                 spacing: 2px;
                 horizontal_stretch: 1;
-                MaterialText {
+                Text {
                     text: root.archivo.nombre;
-                    style: MaterialTypography.body_large;
-                    color: MaterialPalette.on_surface;
+                    font_size: Estilo.letra_cuerpo;
+                    color: Estilo.texto;
+                    overflow: elide;
                 }
-                MaterialText {
+                Text {
                     text: root.linea2;
-                    style: MaterialTypography.body_medium;
+                    font_size: Estilo.letra_secundaria;
                     color: root.archivo.estado == EstadoArchivo.error || root.archivo.estado == EstadoArchivo.protegido
-                        ? MaterialPalette.error : MaterialPalette.on_surface_variant;
+                        ? Estilo.error : Estilo.texto_secundario;
+                    overflow: elide;
                 }
-                if root.archivo.estado == EstadoArchivo.convirtiendo && root.archivo.paginas > 0 : LinearProgressIndicator {
-                    progress: root.archivo.pagina / root.archivo.paginas;
+                if root.archivo.estado == EstadoArchivo.convirtiendo && root.archivo.paginas > 0 : HorizontalLayout {
+                    padding_top: 4px;
+                    padding_right: 8px;
+                    ProgressIndicator { progress: root.archivo.pagina / root.archivo.paginas; }
                 }
             }
-            if root.se_puede_abrir : IconButton {
+            if root.se_puede_abrir : BotonIcono {
                 cross_axis_self_alignment: center;
-                icon: Iconos.abrir;
-                tooltip: @tr("Abrir el EPUB");
+                icono: Iconos.abrir;
+                etiqueta: @tr("Abrir el EPUB");
                 clicked => { root.abrir(); }
             }
         }
-        HorizontalDivider { }
+        if !root.ultima : Separador { }
     }
 }
 
@@ -217,7 +114,7 @@ export component TarjetaEstado {
     in property <bool> seleccionada;
     callback pulsada();
 
-    min_width: 88px;
+    min_width: Estilo.compacto ? 116px : 96px;
     max_width: 180px;
     horizontal_stretch: 1;
     vertical_stretch: 0;
@@ -226,19 +123,33 @@ export component TarjetaEstado {
     accessible_checked: root.seleccionada;
     accessible_label: root.cantidad + " " + Estados.nombre_plural(root.estado, root.cantidad);
     accessible_action_default => { root.pulsada(); }
+    forward_focus: foco;
 
-    fondo := Rectangle {
-        border_radius: 16px;
-        background: Estados.contenedor(root.estado);
-        border_width: root.seleccionada ? 3px : 0px;
-        border_color: Estados.color(root.estado);
+    Rectangle {
+        border_radius: Estilo.radio_capa;
+        background: Estados.fondo(root.estado);
+        border_width: root.seleccionada ? 2px : (Estilo.estado_en_circulo ? 0px : 1px);
+        border_color: root.seleccionada ? Estados.color(root.estado) : Estilo.borde_capa;
+        Rectangle {
+            border_radius: parent.border_radius;
+            background: toque.pressed ? Estilo.boton_sutil_pulsado : toque.has_hover ? Estilo.boton_sutil_hover : transparent;
+        }
     }
-    capa := StateLayerArea {
-        width: 100%;
-        height: 100%;
-        border_radius: fondo.border_radius;
-        color: Estados.en_contenedor(root.estado);
-        clicked => { root.pulsada(); }
+    if foco.has_focus : Rectangle {
+        x: -3px;
+        y: -3px;
+        width: parent.width + 6px;
+        height: parent.height + 6px;
+        border_radius: Estilo.radio_capa + 3px;
+        border_width: 2px;
+        border_color: Estilo.texto;
+    }
+    toque := TouchArea { clicked => { root.pulsada(); } }
+    foco := FocusScope {
+        key_pressed(e) => {
+            if (e.text == " " || e.text == "\n") { root.pulsada(); return accept; }
+            return reject;
+        }
     }
     VerticalLayout {
         padding: 12px;
@@ -246,24 +157,25 @@ export component TarjetaEstado {
         HorizontalLayout {
             spacing: 8px;
             alignment: start;
-            Icon {
+            Image {
                 cross_axis_self_alignment: center;
                 width: 22px;
                 source: Estados.icono(root.estado);
-                colorize: Estados.en_contenedor(root.estado);
+                colorize: Estilo.estado_en_circulo ? Estados.en_fondo(root.estado) : Estados.color(root.estado);
             }
-            MaterialText {
+            Text {
                 text: root.cantidad;
-                style: MaterialTypography.headline_medium;
-                color: Estados.en_contenedor(root.estado);
+                font_size: Estilo.letra_cifra;
+                font_weight: 600;
+                color: Estados.en_fondo(root.estado);
             }
         }
-        MaterialText {
+        Text {
             text: Estados.nombre_plural(root.estado, root.cantidad);
-            style: MaterialTypography.label_large;
-            color: Estados.en_contenedor(root.estado);
+            font_size: Estilo.letra_secundaria;
+            font_weight: Estilo.peso_fuerte;
+            color: Estados.en_fondo(root.estado);
             wrap: word_wrap;
-            overflow: clip;
         }
     }
 }

@@ -1,0 +1,287 @@
+// Estilo Material (Android).
+//
+// Las pantallas importan este archivo como "@estilo/estilo.slint"; build.rs elige la carpeta según el sistema
+// (fluent o material). Los dos archivos exportan los mismos nombres. Los controles son los de Slint con su estilo
+// «material», que toma el color de acento del sistema. Las medidas siguen Material 3: barra superior de 64 px,
+// elementos de lista de 72 px con icono a la izquierda y títulos de sección en el color de acento.
+
+import { Palette } from "std-widgets.slint";
+
+export global Estilo {
+    // Con «El del sistema», Palette.color-scheme queda en «unknown» y los controles siguen al sistema: entonces se
+    // mira el fondo que ha puesto Slint para saber si es oscuro.
+    out property <bool> oscuro: Palette.color-scheme == ColorScheme.dark
+        || (Palette.color-scheme == ColorScheme.unknown && Palette.background == #2a282d);
+
+    // --- Colores (roles de Material 3, tomados de la paleta de Slint) ---
+    out property <brush> fondo: Palette.alternate-background;             // surface
+    out property <brush> capa: oscuro ? #211F26 : #F3EDF7;                // surface-container
+    out property <brush> capa_hover: oscuro ? #2B2930 : #ECE6F0;
+    out property <brush> borde_capa: transparent;
+    out property <brush> separador: oscuro ? #49454F : #CAC4D0;           // outline-variant
+    out property <brush> texto: Palette.foreground;                       // on-surface
+    out property <brush> texto_secundario: oscuro ? #CAC4D0 : #49454F;    // on-surface-variant
+    out property <brush> acento: Palette.accent-background;               // primary
+    out property <brush> en_acento: Palette.accent-foreground;
+    out property <brush> acento_suave: Palette.control-background;        // secondary-container
+    out property <brush> boton_sutil_hover: Palette.foreground.with_alpha(0.08);
+    out property <brush> boton_sutil_pulsado: Palette.foreground.with_alpha(0.12);
+
+    // Estados («custom colors» de Material 3: color, contenedor y texto sobre el contenedor)
+    out property <color> exito: oscuro ? #76daa1 : #006d43;
+    out property <color> exito_fondo: oscuro ? #005231 : #92f7bc;
+    out property <color> en_exito_fondo: oscuro ? #92f7bc : #002111;
+    out property <color> aviso: oscuro ? #f7bd51 : #7d5700;
+    out property <color> aviso_fondo: oscuro ? #5f4100 : #ffdeaa;
+    out property <color> en_aviso_fondo: oscuro ? #ffdeaa : #271900;
+    out property <color> error: oscuro ? #F2B8B5 : #B3261E;
+    out property <color> error_fondo: oscuro ? #8C1D18 : #F9DEDC;
+    out property <color> en_error_fondo: oscuro ? #F9DEDC : #410E0B;
+    out property <color> neutro: oscuro ? #CAC4D0 : #49454F;
+    out property <color> neutro_fondo: oscuro ? #36343B : #E6E0E9;
+    out property <color> en_neutro_fondo: oscuro ? #CAC4D0 : #49454F;
+    out property <brush> en_acento_suave: Palette.control-foreground;     // on-secondary-container
+
+    // --- Letra (escala tipográfica de Material 3; Roboto en Android) ---
+    out property <length> letra_titulo: 22px;         // title-large, en la barra superior
+    out property <int> peso_titulo: 400;
+    out property <length> letra_subtitulo: 16px;      // title-medium
+    out property <length> letra_grande: 24px;         // headline-small
+    out property <length> letra_cuerpo: 16px;         // body-large
+    out property <length> letra_secundaria: 14px;     // body-medium
+    out property <int> peso_fuerte: 500;
+    out property <length> letra_cifra: 28px;          // headline-medium
+
+    // --- Medidas ---
+    out property <length> margen: 16px;
+    out property <length> radio_capa: 16px;           // forma «large»
+    out property <length> radio_control: 20px;        // botones redondos
+    out property <length> separacion_tarjetas: 0px;
+    out property <bool> estado_en_circulo: true;      // Material: icono de estado dentro de un círculo de color
+    out property <bool> compacto: true;               // móvil: botones uno encima de otro y avisos con las acciones debajo
+    out property <length> icono: 24px;
+}
+
+/// Iconos de Material Symbols redondeados (google/material-design-icons, Apache 2.0), descargados con
+/// herramientas/iconos.sh.
+export global Iconos {
+    // Para «Acerca de»
+    out property <string> origen: "Material Symbols";
+    out property <string> origen_descripcion: @tr("Iconos (Google, Apache 2.0)");
+    out property <string> origen_enlace: "https://github.com/google/material-design-icons";
+
+    out property <image> configuracion: @image-url("iconos/configuracion.svg");
+    out property <image> pdf: @image-url("iconos/pdf.svg");
+    out property <image> carpeta_abierta: @image-url("iconos/carpeta_abierta.svg");
+    out property <image> carpeta: @image-url("iconos/carpeta.svg");
+    out property <image> cerrar: @image-url("iconos/cerrar.svg");
+    out property <image> cancelar: @image-url("iconos/cancelar.svg");
+    out property <image> correcto: @image-url("iconos/correcto.svg");
+    out property <image> aviso: @image-url("iconos/aviso.svg");
+    out property <image> error: @image-url("iconos/error.svg");
+    out property <image> candado: @image-url("iconos/candado.svg");
+    out property <image> imagen: @image-url("iconos/imagen.svg");
+    out property <image> ocr: @image-url("iconos/ocr.svg");
+    out property <image> atras: @image-url("iconos/atras.svg");
+    out property <image> info: @image-url("iconos/info.svg");
+    out property <image> copiar: @image-url("iconos/copiar.svg");
+    out property <image> inicio: @image-url("iconos/inicio.svg");
+    out property <image> libro: @image-url("iconos/libro.svg");
+    out property <image> en_espera: @image-url("iconos/en_espera.svg");
+    out property <image> soltar: @image-url("iconos/soltar.svg");
+    out property <image> convirtiendo: @image-url("iconos/convirtiendo.svg");
+    out property <image> abrir: @image-url("iconos/abrir.svg");
+    out property <image> actualizar: @image-url("iconos/actualizar.svg");
+    out property <image> modo: @image-url("iconos/modo.svg");
+    out property <image> idioma_libros: @image-url("iconos/idioma_libros.svg");
+    out property <image> calidad: @image-url("iconos/calidad.svg");
+    out property <image> portada: @image-url("iconos/portada.svg");
+    out property <image> cabeceras: @image-url("iconos/cabeceras.svg");
+    out property <image> notas: @image-url("iconos/notas.svg");
+    out property <image> estilo_texto: @image-url("iconos/estilo_texto.svg");
+    out property <image> si_existe: @image-url("iconos/si_existe.svg");
+    out property <image> subcarpetas: @image-url("iconos/subcarpetas.svg");
+    out property <image> menu_contextual: @image-url("iconos/menu_contextual.svg");
+    out property <image> segundo_plano: @image-url("iconos/segundo_plano.svg");
+    out property <image> idioma_app: @image-url("iconos/idioma_app.svg");
+    out property <image> tema: @image-url("iconos/tema.svg");
+    out property <image> actualizaciones: @image-url("iconos/actualizaciones.svg");
+}
+
+/// Botón de icono de Material 3: 48 px para el dedo, con la capa de estado redonda de 40 px.
+export component BotonIcono {
+    in property <image> icono;
+    in property <string> etiqueta;
+    in property <bool> enabled: true;
+    callback clicked();
+
+    width: 48px;
+    height: 48px;
+    accessible_role: button;
+    accessible_label: root.etiqueta;
+    accessible_enabled: root.enabled;
+    accessible_action_default => { if (root.enabled) { root.clicked(); } }
+    forward_focus: foco;
+
+    Rectangle {
+        width: 40px;
+        height: 40px;
+        border_radius: 20px;
+        background: toque.pressed ? Estilo.boton_sutil_pulsado : toque.has_hover ? Estilo.boton_sutil_hover : transparent;
+        border_width: foco.has_focus ? 2px : 0px;
+        border_color: Estilo.acento;
+    }
+    Image {
+        width: 24px;
+        source: root.icono;
+        colorize: Estilo.texto_secundario;
+        opacity: root.enabled ? 1 : 0.38;
+    }
+    toque := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+    foco := FocusScope {
+        enabled: root.enabled;
+        key_pressed(e) => {
+            if (e.text == " " || e.text == "\n") { root.clicked(); return accept; }
+            return reject;
+        }
+    }
+}
+
+/// Barra superior de Material 3 (small top app bar): volver, título y Configuración.
+export component BarraSuperior {
+    in property <string> titulo;
+    in property <bool> con_atras;
+    in property <bool> con_configuracion;
+    in property <bool> configuracion_activa: true;
+    callback atras();
+    callback configuracion();
+
+    min_height: 64px;
+    HorizontalLayout {
+        padding_left: root.con_atras ? 4px : 16px;
+        padding_right: 4px;
+        spacing: 4px;
+
+        if root.con_atras : BotonIcono {
+            cross_axis_self_alignment: center;
+            icono: Iconos.atras;
+            etiqueta: @tr("Volver");
+            clicked => { root.atras(); }
+        }
+        Text {
+            vertical_alignment: center;
+            horizontal_stretch: 1;
+            text: root.titulo;
+            font_size: Estilo.letra_titulo;
+            font_weight: Estilo.peso_titulo;
+            color: Estilo.texto;
+            overflow: elide;
+            accessible_role: AccessibleRole.text;
+        }
+        if root.con_configuracion : BotonIcono {
+            cross_axis_self_alignment: center;
+            icono: Iconos.configuracion;
+            etiqueta: @tr("Configuración");
+            enabled: root.configuracion_activa;
+            clicked => { root.configuracion(); }
+        }
+    }
+}
+
+/// Título de un grupo de opciones: en el color de acento, alineado con el texto de las filas.
+export component TituloSeccion {
+    in property <string> text;
+    accessible_role: AccessibleRole.text;
+    accessible_label: root.text;
+    HorizontalLayout {
+        padding_left: 16px + Estilo.icono + 16px;
+        padding_right: 16px;
+        padding_top: 20px;
+        padding_bottom: 4px;
+        Text {
+            text: root.text;
+            font_size: 14px;
+            font_weight: Estilo.peso_fuerte;
+            color: Estilo.acento;
+        }
+    }
+}
+
+/// Grupo de opciones: una lista seguida, sin tarjetas.
+export component GrupoAjustes {
+    VerticalLayout {
+        @children
+    }
+}
+
+/// Una opción de Configuración como elemento de lista de Material 3: icono, título y explicación. Los interruptores
+/// van a la derecha; con `apilar` (listas desplegables), el control va debajo del texto, a todo lo ancho, porque en
+/// el móvil no cabe al lado.
+export component FilaAjuste {
+    in property <image> icono;
+    in property <string> titulo;
+    in property <string> descripcion;
+    in property <bool> apilar;
+    property <bool> abajo: root.apilar;
+    property <length> izquierda: 16px + Estilo.icono + 16px;
+    property <length> ancho_texto: root.width - root.izquierda - 16px
+        - (root.abajo ? 0px : control.preferred_width + 16px);
+
+    min_height: max(72px, 12px + textos.preferred_height + (root.abajo ? 8px + control.preferred_height : 0px) + 12px);
+    preferred_height: self.min_height;
+    accessible_role: groupbox;
+    accessible_label: root.titulo;
+
+    Image {
+        x: 16px;
+        y: root.abajo ? 12px + (textos.height - self.height) / 2 : (root.height - self.height) / 2;
+        width: Estilo.icono;
+        height: Estilo.icono;
+        source: root.icono;
+        colorize: Estilo.texto_secundario;
+    }
+    textos := VerticalLayout {
+        x: root.izquierda;
+        y: root.abajo ? 12px : (root.height - self.height) / 2;
+        width: root.ancho_texto;
+        height: self.preferred_height;
+        spacing: 2px;
+        Text {
+            text: root.titulo;
+            font_size: Estilo.letra_cuerpo;
+            color: Estilo.texto;
+            wrap: word_wrap;
+        }
+        if root.descripcion != "" : Text {
+            text: root.descripcion;
+            font_size: Estilo.letra_secundaria;
+            color: Estilo.texto_secundario;
+            wrap: word_wrap;
+        }
+    }
+    control := VerticalLayout {
+        x: root.abajo ? root.izquierda : root.width - 16px - self.width;
+        y: root.abajo ? textos.y + textos.height + 8px : (root.height - self.height) / 2;
+        width: root.abajo ? root.width - root.izquierda - 16px : self.preferred_width;
+        height: self.preferred_height;
+        @children
+    }
+}
+
+/// Fondo de las listas de archivos (surface-container, esquinas «large»).
+export component Capa {
+    Rectangle {
+        border_radius: Estilo.radio_capa;
+        background: Estilo.capa;
+        clip: true;
+        @children
+    }
+}
+
+export component Separador {
+    height: 1px;
+    Rectangle { background: Estilo.separador; }
+}

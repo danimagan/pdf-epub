@@ -2,6 +2,9 @@
 //!
 //! Fase 4, primer paso: la maqueta. Con `--demo <pantalla>` muestra cada pantalla con datos de ejemplo, y con
 //! `--capturas <carpeta>` guarda una imagen PNG de cada pantalla en claro y en oscuro.
+//!
+//! El aspecto es el de cada sistema (Fluent en Windows y Linux, Material en Android). Para ver en el escritorio
+//! cómo queda en Android: `PDF_EPUB_ESTILO=material cargo run -p pdf-epub-escritorio -- --capturas <carpeta>`.
 
 slint::include_modules!();
 
@@ -14,6 +17,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let ventana = Ventana::new()?;
     ventana.set_version(nucleo::VERSION.into());
     ventana.set_ajustes(demo::ajustes_por_defecto());
+    // Con el estilo de Android, la maqueta muestra los textos de Android (sin arrastrar ni menú contextual)
+    ventana.set_en_android(cfg!(target_os = "android") || demo::ESTILO == "material");
 
     match args.first().map(String::as_str) {
         Some("--capturas") => {

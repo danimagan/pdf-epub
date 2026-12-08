@@ -1,7 +1,10 @@
 // Ventana principal de «Conversor PDF a EPUB» (escritorio y Android).
 
-import { MaterialWindow, MaterialPalette } from "material/material.slint";
-import { Pantalla, Archivo, EstadoArchivo, Recuento, Ajustes, Estados, Iconos } from "tema.slint";
+// El aspecto es el de cada sistema: Fluent (Windows 11) en Windows y Linux, y Material en Android. build.rs elige
+// el estilo de los controles de Slint y la carpeta de "@estilo" (colores, letra, iconos y piezas propias).
+
+import { Palette } from "std-widgets.slint";
+import { Pantalla, Archivo, EstadoArchivo, Recuento, Ajustes, Estilo, Iconos } from "tema.slint";
 import { PantallaInicio } from "pantallas/inicio.slint";
 import { PantallaConvirtiendo } from "pantallas/convirtiendo.slint";
 import { PantallaResumen } from "pantallas/resumen.slint";
@@ -11,9 +14,11 @@ import { PantallaAcerca } from "pantallas/acerca.slint";
 export { Pantalla, Archivo, EstadoArchivo, Recuento, Ajustes }
 export { Fase, Motivo } from "tema.slint";
 
-export component Ventana inherits MaterialWindow {
+export component Ventana inherits Window {
     title: @tr("Conversor PDF a EPUB");
     icon: Iconos.libro;
+    background: Estilo.fondo;
+    default_font_size: Estilo.letra_cuerpo;
     preferred_width: 760px;
     preferred_height: 600px;
     min_width: 420px;
@@ -60,8 +65,13 @@ export component Ventana inherits MaterialWindow {
     callback copiar_resumen();
     callback abrir_enlace(string);
 
-    init => { MaterialPalette.tema = root.ajustes.tema; }
-    changed ajustes => { MaterialPalette.tema = root.ajustes.tema; }
+    // Tema: «El del sistema» deja que Slint siga al sistema; Claro y Oscuro lo fuerzan.
+    function aplicar_tema() {
+        Palette.color_scheme = root.ajustes.tema == 1 ? ColorScheme.light
+            : root.ajustes.tema == 2 ? ColorScheme.dark : ColorScheme.unknown;
+    }
+    init => { root.aplicar_tema(); }
+    changed ajustes => { root.aplicar_tema(); }
 
     function ir_a_configuracion() {
         root.anterior = root.pantalla;
@@ -84,6 +94,7 @@ export component Ventana inherits MaterialWindow {
             ajustes: root.ajustes;
             version_nueva: root.version_nueva;
             arrastrando: zona.has_drag || root.demo_arrastrando;
+            en_android: root.en_android;
             elegir_pdf => { root.elegir_pdf(); }
             elegir_carpeta => { root.elegir_carpeta(); }
             configuracion => { root.ir_a_configuracion(); }
@@ -97,6 +108,7 @@ export component Ventana inherits MaterialWindow {
             progreso: root.progreso;
             actual: root.actual;
             cancelando: root.cancelando;
+            en_android: root.en_android;
             cancelar => { root.cancelar(); }
         }
         if root.pantalla == Pantalla.resumen : PantallaResumen {
@@ -107,6 +119,7 @@ export component Ventana inherits MaterialWindow {
             cancelado: root.cancelado;
             filtro: root.filtro;
             filtrando: root.filtrando;
+            en_android: root.en_android;
             filtrar(e) => { root.filtrar(e); }
             abrir_epub(i) => { root.abrir_epub(i); }
             abrir_carpeta => { root.abrir_carpeta(); }

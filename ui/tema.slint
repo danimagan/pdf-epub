@@ -1,6 +1,8 @@
-// Tipos, colores de estado e iconos compartidos por todas las pantallas (escritorio y Android).
+// Tipos y estados compartidos por todas las pantallas (escritorio y Android). Los colores, la letra y los iconos
+// vienen del estilo de cada sistema ("@estilo/estilo.slint": Fluent o Material).
 
-import { MaterialPalette } from "material/material.slint";
+import { Estilo, Iconos } from "@estilo/estilo.slint";
+export { Estilo, Iconos }
 
 export enum Pantalla { inicio, convirtiendo, resumen, configuracion, acerca }
 
@@ -70,43 +72,33 @@ export struct Ajustes {
     actualizaciones: bool,
 }
 
-/// Colores de estado propios («custom colors» de Material 3), armonizados con la semilla #0F6E74.
-/// Generados con herramientas/paleta.mjs.
+/// Color, fondo, nombre e icono de cada estado, tomados del estilo del sistema.
 export global Estados {
-    property <bool> oscuro: MaterialPalette.oscuro;
-    // Éxito (#2E7D32)
-    out property <color> exito: oscuro ? #76daa1 : #006d43;
-    out property <color> en_exito: oscuro ? #003920 : #ffffff;
-    out property <color> exito_contenedor: oscuro ? #005231 : #92f7bc;
-    out property <color> en_exito_contenedor: oscuro ? #92f7bc : #002111;
-    // Aviso (#B26A00)
-    out property <color> aviso: oscuro ? #f7bd51 : #7d5700;
-    out property <color> en_aviso: oscuro ? #422c00 : #ffffff;
-    out property <color> aviso_contenedor: oscuro ? #5f4100 : #ffdeaa;
-    out property <color> en_aviso_contenedor: oscuro ? #ffdeaa : #271900;
-
-    public pure function color(e: EstadoArchivo) -> color {
-        if (e == EstadoArchivo.convertido || e == EstadoArchivo.ya_existia) { return root.exito; }
-        if (e == EstadoArchivo.revisar_ocr || e == EstadoArchivo.como_imagenes) { return root.aviso; }
-        if (e == EstadoArchivo.protegido || e == EstadoArchivo.error) { return MaterialPalette.error; }
-        if (e == EstadoArchivo.convirtiendo) { return MaterialPalette.primary; }
-        return MaterialPalette.on_surface_variant;
+    /// Color del icono del estado (en Fluent, el icono va solo con este color).
+    public pure function color(e: EstadoArchivo) -> brush {
+        if (e == EstadoArchivo.convertido || e == EstadoArchivo.ya_existia) { return Estilo.exito; }
+        if (e == EstadoArchivo.revisar_ocr || e == EstadoArchivo.como_imagenes) { return Estilo.aviso; }
+        if (e == EstadoArchivo.protegido || e == EstadoArchivo.error) { return Estilo.error; }
+        if (e == EstadoArchivo.convirtiendo) { return Estilo.acento; }
+        return Estilo.neutro;
     }
 
-    public pure function contenedor(e: EstadoArchivo) -> color {
-        if (e == EstadoArchivo.convertido || e == EstadoArchivo.ya_existia) { return root.exito_contenedor; }
-        if (e == EstadoArchivo.revisar_ocr || e == EstadoArchivo.como_imagenes) { return root.aviso_contenedor; }
-        if (e == EstadoArchivo.protegido || e == EstadoArchivo.error) { return MaterialPalette.error_container; }
-        if (e == EstadoArchivo.convirtiendo) { return MaterialPalette.primary_container; }
-        return MaterialPalette.surface_container_high;
+    /// Fondo del estado: el círculo del icono en Material y las tarjetas del resumen en los dos estilos.
+    public pure function fondo(e: EstadoArchivo) -> brush {
+        if (e == EstadoArchivo.convertido || e == EstadoArchivo.ya_existia) { return Estilo.exito_fondo; }
+        if (e == EstadoArchivo.revisar_ocr || e == EstadoArchivo.como_imagenes) { return Estilo.aviso_fondo; }
+        if (e == EstadoArchivo.protegido || e == EstadoArchivo.error) { return Estilo.error_fondo; }
+        if (e == EstadoArchivo.convirtiendo) { return Estilo.acento_suave; }
+        return Estilo.neutro_fondo;
     }
 
-    public pure function en_contenedor(e: EstadoArchivo) -> color {
-        if (e == EstadoArchivo.convertido || e == EstadoArchivo.ya_existia) { return root.en_exito_contenedor; }
-        if (e == EstadoArchivo.revisar_ocr || e == EstadoArchivo.como_imagenes) { return root.en_aviso_contenedor; }
-        if (e == EstadoArchivo.protegido || e == EstadoArchivo.error) { return MaterialPalette.on_error_container; }
-        if (e == EstadoArchivo.convirtiendo) { return MaterialPalette.on_primary_container; }
-        return MaterialPalette.on_surface_variant;
+    /// Texto e icono sobre el fondo del estado.
+    public pure function en_fondo(e: EstadoArchivo) -> brush {
+        if (e == EstadoArchivo.convertido || e == EstadoArchivo.ya_existia) { return Estilo.en_exito_fondo; }
+        if (e == EstadoArchivo.revisar_ocr || e == EstadoArchivo.como_imagenes) { return Estilo.en_aviso_fondo; }
+        if (e == EstadoArchivo.protegido || e == EstadoArchivo.error) { return Estilo.en_error_fondo; }
+        if (e == EstadoArchivo.convirtiendo) { return Estilo.en_acento_suave; }
+        return Estilo.en_neutro_fondo;
     }
 
     public pure function nombre(e: EstadoArchivo) -> string {
@@ -146,31 +138,4 @@ export global Estados {
         if (m == Motivo.sin_espacio) { return @tr("No queda espacio en el disco"); }
         return detalle;
     }
-}
-
-/// Iconos de Material Symbols (redondeados), de google/material-design-icons.
-export global Iconos {
-    out property <image> configuracion: @image-url("iconos/settings.svg");
-    out property <image> pdf: @image-url("iconos/picture_as_pdf.svg");
-    out property <image> carpeta_abierta: @image-url("iconos/folder_open.svg");
-    out property <image> carpeta: @image-url("iconos/folder.svg");
-    out property <image> cerrar: @image-url("iconos/close.svg");
-    out property <image> cancelar: @image-url("iconos/cancel.svg");
-    out property <image> correcto: @image-url("iconos/check_circle.svg");
-    out property <image> aviso: @image-url("iconos/warning.svg");
-    out property <image> error: @image-url("iconos/error.svg");
-    out property <image> candado: @image-url("iconos/lock.svg");
-    out property <image> imagen: @image-url("iconos/image.svg");
-    out property <image> ocr: @image-url("iconos/document_scanner.svg");
-    out property <image> atras: @image-url("iconos/arrow_back.svg");
-    out property <image> info: @image-url("iconos/info.svg");
-    out property <image> copiar: @image-url("iconos/content_copy.svg");
-    out property <image> inicio: @image-url("iconos/home.svg");
-    out property <image> libro: @image-url("iconos/book_2.svg");
-    out property <image> en_espera: @image-url("iconos/hourglass_empty.svg");
-    out property <image> soltar: @image-url("iconos/upload.svg");
-    out property <image> convirtiendo: @image-url("iconos/sync.svg");
-    out property <image> abrir: @image-url("iconos/open_in_new.svg");
-    out property <image> actualizar: @image-url("iconos/drive_folder_upload.svg");
-    out property <image> biblioteca: @image-url("iconos/library_books.svg");
 }

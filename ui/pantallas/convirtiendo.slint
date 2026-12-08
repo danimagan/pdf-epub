@@ -1,18 +1,18 @@
-// Pantalla «Convirtiendo»: cola de archivos, progreso total y Cancelar.
+// Pantalla «Convirtiendo»: progreso total, cola de archivos y Cancelar.
 
-import {
-    MaterialPalette, MaterialTypography, MaterialText, OutlineButton, LinearProgressIndicator, ListView,
-} from "../material/material.slint";
-import { Archivo, Iconos } from "../tema.slint";
-import { BarraSuperior, FilaArchivo } from "../componentes.slint";
+import { Button, ListView, ProgressIndicator } from "std-widgets.slint";
+import { Archivo, Estilo, Iconos } from "../tema.slint";
+import { FilaArchivo } from "../componentes.slint";
+import { BarraSuperior, Capa } from "@estilo/estilo.slint";
 
 export component PantallaConvirtiendo {
     in property <[Archivo]> archivos;
     in property <int> hechos;          // archivos terminados
-    in property <int> total;           // archivos en la cola (crece si se sueltan más)
+    in property <int> total;           // archivos en la cola (crece si llegan más)
     in property <float> progreso;      // 0..1, de todo el lote
     in property <string> actual;       // nombre del archivo que se convierte
     in property <bool> cancelando;
+    in property <bool> en_android;
     callback cancelar();
 
     VerticalLayout {
@@ -25,8 +25,8 @@ export component PantallaConvirtiendo {
         // Progreso de todo el lote
         VerticalLayout {
             vertical_stretch: 0;
-            padding_left: 24px;
-            padding_right: 24px;
+            padding_left: Estilo.margen;
+            padding_right: Estilo.margen;
             padding_bottom: 16px;
             spacing: 8px;
             accessible_role: progress_indicator;
@@ -35,54 +35,57 @@ export component PantallaConvirtiendo {
 
             HorizontalLayout {
                 spacing: 8px;
-                MaterialText {
+                Text {
                     horizontal_stretch: 1;
                     text: root.cancelando ? @tr("Cancelando…")
                         : @tr("Archivo {0} de {1}", Math.min(root.hechos + 1, root.total), root.total);
-                    style: MaterialTypography.title_medium;
-                    color: MaterialPalette.on_surface;
+                    font_size: Estilo.letra_subtitulo;
+                    font_weight: Estilo.peso_fuerte;
+                    color: Estilo.texto;
                 }
-                MaterialText {
+                Text {
                     text: Math.round(root.progreso * 100) + " %";
-                    style: MaterialTypography.title_medium;
-                    color: MaterialPalette.primary;
+                    font_size: Estilo.letra_subtitulo;
+                    font_weight: Estilo.peso_fuerte;
+                    color: Estilo.acento;
                 }
             }
-            LinearProgressIndicator {
-                progress: root.progreso;
-            }
+            ProgressIndicator { progress: root.progreso; }
         }
 
         HorizontalLayout {
-            padding_left: 16px;
-            padding_right: 16px;
+            padding_left: Estilo.margen;
+            padding_right: Estilo.margen;
             vertical_stretch: 1;
-            Rectangle {
-            background: MaterialPalette.surface_container_low;
-            border_radius: 16px;
-            clip: true;
-            ListView {
-                for archivo in root.archivos : FilaArchivo {
-                    archivo: archivo;
+            Capa {
+                ListView {
+                    for archivo[i] in root.archivos : FilaArchivo {
+                        archivo: archivo;
+                        ultima: i == root.archivos.length - 1;
+                    }
                 }
-            }
             }
         }
 
         HorizontalLayout {
-            padding: 16px;
-            padding_left: 24px;
+            padding_left: Estilo.margen;
+            padding_right: Estilo.margen;
+            padding_top: 12px;
+            padding_bottom: 16px;
             spacing: 16px;
-            MaterialText {
+            Text {
                 horizontal_stretch: 1;
                 vertical_alignment: center;
-                text: @tr("Si sueltas más PDF, se añaden a la cola.");
-                style: MaterialTypography.body_medium;
-                color: MaterialPalette.on_surface_variant;
+                text: root.en_android ? @tr("Si compartes más PDF con la app, se añaden a la cola.")
+                    : @tr("Si sueltas más PDF, se añaden a la cola.");
+                font_size: Estilo.letra_secundaria;
+                color: Estilo.texto_secundario;
                 wrap: word_wrap;
             }
-            OutlineButton {
+            Button {
+                cross_axis_self_alignment: center;
                 icon: Iconos.cerrar;
+                colorize_icon: true;
                 text: @tr("Cancelar");
                 enabled: !root.cancelando;
                 clicked => { root.cancelar(); }
