@@ -1,0 +1,58 @@
+[package]
+name = "pdf-epub-app"
+description = "Conversor PDF a EPUB: la app (Windows, Linux y Android)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "pdf_epub_app"
+# En Android, la app es una biblioteca (libpdfepub.so) que carga la actividad: se compila con
+# `cargo ndk … rustc --crate-type cdylib` (android/construir-apk.sh). En Windows y Linux, el ejecutable de abajo.
+
+[[bin]]
+name = "pdf-epub-app"
+path = "src/main.rs"
+
+[dependencies]
+nucleo = { path = "../nucleo" }
+slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "renderer-femtovg", "accessibility"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+sys-locale = "0.3"
+
+# Windows y Linux: ventana con winit, icono junto al reloj, diálogos de archivos y portapapeles
+[target.'cfg(not(target_os = "android"))'.dependencies]
+slint = { version = "1.19", default-features = false, features = ["backend-winit", "renderer-software", "raw-window-handle-06", "unstable-winit-030", "system-tray"] }
+# Diálogos de abrir archivos y carpetas del sistema (revisado el 08/12/2026: ver el plan)
+rfd = "0.18"
+# Portapapeles: ya lo usa Slint por dentro (1Password)
+arboard = { version = "3", default-features = false }
+
+# Android: la actividad de Slint (android-activity) y JNI para hablar con la parte en Java. Los dos ya los usa
+# Slint por dentro en Android: no añaden nada nuevo
+[target.'cfg(target_os = "android")'.dependencies]
+slint = { version = "1.19", default-features = false, features = ["backend-android-activity-06"] }
+jni = "0.22"
+
+# Windows: nombre del programa que abre los .epub (AssocQueryStringW), menú contextual y «Abrir con» (registro del
+# usuario) y aviso al terminar (globo del icono junto al reloj). Ya lo usan winit y rfd: no añade nada nuevo
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_System_Registry"] }
+
+# Linux: aviso del sistema al terminar (org.freedesktop.Notifications). Ya lo usa la accesibilidad de Slint
+# (accesskit_unix), con las mismas opciones: no añade nada nuevo
+[target.'cfg(all(unix, not(target_os = "android")))'.dependencies]
+zbus = { version = "5", default-features = false, features = ["async-io"] }
+
+[features]
+# Android para Google Play (android/construir-apk.sh --variante play): sin «Acceso a todos los archivos» ni
+# actualizador propio. De momento solo es el esqueleto: la variante de GitHub es la que se usa
+play = []
+
+[dev-dependencies]
+# Backend de pruebas oficial de Slint (misma versión que Slint): simula clics en las pruebas
+i-slint-backend-testing = "=1.19.1"
+
+[build-dependencies]
+slint-build = "1.19"

@@ -13,12 +13,15 @@ use std::path::PathBuf;
 pub fn carpeta() -> Option<PathBuf> {
     #[cfg(windows)]
     let base = std::env::var_os("APPDATA").map(PathBuf::from);
-    #[cfg(not(windows))]
+    #[cfg(target_os = "android")]
+    return crate::android::carpeta_datos();
+    #[cfg(all(unix, not(target_os = "android")))]
     let base = std::env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
         .filter(|p| p.is_absolute())
         .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")));
-    base.map(|b| b.join("pdf-epub"))
+    #[cfg(not(target_os = "android"))]
+    return base.map(|b| b.join("pdf-epub"));
 }
 
 fn ruta() -> Option<PathBuf> {
@@ -172,6 +175,9 @@ pub fn opciones(a: &Ajustes) -> nucleo::Opciones {
         subcarpetas: a.subcarpetas,
         ocr: a.ocr != 1,
         ocr_todas: a.ocr == 2,
+        // En Android, los modelos están en la carpeta de la app (los copia la actividad de los assets del APK)
+        #[cfg(target_os = "android")]
+        carpeta_ocr: crate::android::carpeta_ocr(),
         ..nucleo::Opciones::default()
     }
 }

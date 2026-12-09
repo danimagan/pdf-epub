@@ -45,6 +45,8 @@ export component Ventana inherits Window {
     // La parte de ese tamaño que ya aplica el sistema al escalar toda la ventana (GNOME en X11 la mete en Xft.dpi,
     // que winit usa como escala de la pantalla): se descuenta para no aplicarla dos veces.
     in property <int> tamano_ya_aplicado: 100;
+    // Android: falta «Acceso a todos los archivos» (lo pone Rust; «Ahora no» lo esconde hasta la próxima vez)
+    in_out property <bool> falta_permiso;
 
     // Convirtiendo
     in property <[Archivo]> cola;
@@ -78,6 +80,7 @@ export component Ventana inherits Window {
     callback abrir_carpeta();
     callback copiar_resumen();
     callback abrir_enlace(string);
+    callback dar_permiso();
 
     // Tema: «El del sistema» deja que Slint siga al sistema; Claro y Oscuro lo fuerzan.
     function aplicar_tema() {
@@ -97,6 +100,10 @@ export component Ventana inherits Window {
     changed ajustes => { root.aplicar_tema(); root.aplicar_tamano(); }
     changed tamano_sistema => { root.aplicar_tamano(); }
     changed tamano_ya_aplicado => { root.aplicar_tamano(); }
+    // Al cambiar de pantalla desaparece el control que tenía el foco: se devuelve a los atajos para que Esc y «Atrás»
+    // sigan funcionando (si no, en Android «Atrás» cerraría la app desde Configuración)
+    changed pantalla => { atajos.focus(); }
+    property <bool> atras_atendido;   // el último «Atrás» (o Esc) lo ha atendido la app
 
     function ir_a_configuracion() {
         root.anterior = root.pantalla;
@@ -113,7 +120,7 @@ export component Ventana inherits Window {
     Rectangle {
 
         // Atajos de teclado (llegan aquí las teclas que no usa el control que tiene el foco):
-        // Ctrl+O, Elegir PDF; Ctrl+Mayús+O, Elegir carpeta; Ctrl+«,», Configuración; Esc, volver.
+        // Ctrl+O, Elegir PDF; Ctrl+Mayús+O, Elegir carpeta; Ctrl+«,», Configuración; Esc (y «Atrás» en Android), volver.
         atajos := FocusScope {
         key_pressed(e) => {
             if (e.modifiers.control && (e.text == "o" || e.text == "O")) {
@@ -128,14 +135,30 @@ export component Ventana inherits Window {
                 }
                 return accept;
             }
-            if (e.text == Key.Escape) {
-                if (root.pantalla == Pantalla.configuracion) { root.pantalla = root.anterior; return accept; }
-                if (root.pantalla == Pantalla.acerca) { root.pantalla = Pantalla.configuracion; return accept; }
+            // Esc y, en Android, «Atrás». En Inicio no se atiende: Android cierra la app, como en cualquier otra
+            if (e.text == Key.Escape || e.text == Key.Back) {
+                if (root.pantalla == Pantalla.configuracion) { root.pantalla = root.anterior; root.atras_atendido = true; return accept; }
+                if (root.pantalla == Pantalla.acerca) { root.pantalla = Pantalla.configuracion; root.atras_atendido = true; return accept; }
+                if (root.pantalla == Pantalla.resumen && e.text == Key.Back) { root.pantalla = Pantalla.inicio; root.atras_atendido = true; return accept; }
+            }
+            return reject;
+        }
+        // Al soltar «Atrás» que ya se ha atendido: también se acepta. Si no, Android lo toma por un «Atrás» sin atender
+        // y lo vuelve a mandar como gesto, que en Inicio cerraría la app
+        key_released(e) => {
+            if ((e.text == Key.Back || e.text == Key.Escape) && root.atras_atendido) {
+                root.atras_atendido = false;
+                return accept;
             }
             return reject;
         }
 
         VerticalLayout {
+        // En el móvil, nada debajo de la barra de estado ni de la de navegación (en el escritorio son 0)
+        padding_top: root.safe_area_insets.top;
+        padding_bottom: root.safe_area_insets.bottom;
+        padding_left: root.safe_area_insets.left;
+        padding_right: root.safe_area_insets.right;
 
         if root.pantalla == Pantalla.inicio : PantallaInicio {
             ajustes: root.ajustes;
@@ -143,6 +166,9 @@ export component Ventana inherits Window {
             arrastrando: root.arrastrando_archivos || root.demo_arrastrando;
             en_android: root.en_android;
             mensaje: root.mensaje_inicio;
+            falta_permiso: root.falta_permiso;
+            dar_permiso => { root.dar_permiso(); }
+            descartar_permiso => { root.falta_permiso = false; }
             elegir_pdf => { root.elegir_pdf(); }
             elegir_carpeta => { root.elegir_carpeta(); }
             configuracion => { root.ir_a_configuracion(); }

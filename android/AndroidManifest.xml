@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Manifiesto de «pdf->epub» en Android. construir-apk.sh rellena la versión y, en la variante «play» (Google Play),
+     quita las líneas marcadas con VARIANTE-GITHUB: allí no se puede pedir «Acceso a todos los archivos». -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="io.github.danimagan.pdfepub"
+    android:versionCode="@@VERSION_CODIGO@@"
+    android:versionName="@@VERSION@@">
+
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" /> <!-- VARIANTE-GITHUB -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+
+    <application
+        android:label="pdf-&gt;epub"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:hasCode="true"
+        android:extractNativeLibs="false"
+        android:requestLegacyExternalStorage="true"
+        android:allowBackup="false">
+        <activity
+            android:name=".MainActivity"
+            android:label="pdf-&gt;epub"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection">
+            <meta-data android:name="android.app.lib_name" android:value="pdfepub" />
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- «Abrir con» al pulsar un PDF -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/pdf" />
+            </intent-filter>
+            <!-- «Compartir» uno o varios PDF -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/pdf" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".ServicioConversion"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <!-- Los EPUB convertidos, para abrirlos con el lector (solo lectura y solo con permiso) -->
+        <provider
+            android:name=".ProveedorArchivos"
+            android:authorities="io.github.danimagan.pdfepub.archivos"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+    </application>
+</manifest>

@@ -1,9 +1,11 @@
 //! Lo que se pide al sistema: abrir un archivo o una carpeta, copiar al portapapeles y saber su idioma.
 
 use std::path::Path;
+#[cfg(not(target_os = "android"))]
 use std::process::Command;
 
 /// Lanza un programa sin esperarlo (un hilo recoge su final para no dejar procesos zombis).
+#[cfg(not(target_os = "android"))]
 fn lanzar(mut orden: Command) {
     match orden.spawn() {
         Ok(mut hijo) => {
@@ -23,12 +25,14 @@ pub fn abrir(ruta: &Path) {
         o.arg(ruta);
         lanzar(o);
     }
-    #[cfg(not(windows))]
+    #[cfg(all(unix, not(target_os = "android")))]
     {
         let mut o = Command::new("xdg-open");
         o.arg(ruta);
         lanzar(o);
     }
+    #[cfg(target_os = "android")]
+    crate::android::abrir(&ruta.to_string_lossy());
 }
 
 /// Abre la carpeta de un archivo; en Windows, con el archivo seleccionado.
@@ -41,14 +45,17 @@ pub fn mostrar_en_carpeta(archivo: &Path) {
         o.raw_arg(format!("/select,\"{}\"", archivo.display()));
         lanzar(o);
     }
-    #[cfg(not(windows))]
+    #[cfg(all(unix, not(target_os = "android")))]
     if let Some(carpeta) = archivo.parent() {
         abrir(carpeta);
     }
+    #[cfg(target_os = "android")]
+    crate::android::mostrar_carpeta(&archivo.to_string_lossy());
 }
 
 /// Nombre del programa que abre los EPUB en este equipo («calibre», «Foliate»…), para decirlo en la ayuda de
 /// «Abrir el EPUB». `None` si no hay ninguno asociado o no se sabe.
+#[cfg(not(target_os = "android"))]
 pub fn programa_epub() -> Option<String> {
     let nombre = programa_epub_sistema()?;
     let nombre = nombre.trim();
@@ -109,17 +116,20 @@ fn programa_epub_sistema() -> Option<String> {
     localizado.or(nombre)
 }
 
-#[cfg(target_os = "android")]
-fn programa_epub_sistema() -> Option<String> {
-    None
-}
-
+#[cfg(not(target_os = "android"))]
 thread_local! {
     // En Linux (X11), lo copiado solo está disponible mientras vive el portapapeles: se guarda para toda la sesión.
     static PORTAPAPELES: std::cell::RefCell<Option<arboard::Clipboard>> = const { std::cell::RefCell::new(None) };
 }
 
 /// Copia un texto al portapapeles.
+#[cfg(target_os = "android")]
+pub fn copiar(texto: &str) {
+    crate::android::copiar(texto);
+}
+
+/// Copia un texto al portapapeles.
+#[cfg(not(target_os = "android"))]
 pub fn copiar(texto: &str) {
     PORTAPAPELES.with(|p| {
         let mut p = p.borrow_mut();
@@ -170,6 +180,7 @@ pub struct TamanoTexto {
     /// El que ha elegido la persona en el sistema (80-225; 100 si no se sabe).
     pub porcentaje: i32,
     /// La parte que ya aplica el sistema al escalar toda la ventana, y que la app no debe aplicar otra vez.
+    #[cfg_attr(target_os = "android", allow(dead_code))]
     pub ya_aplicado: i32,
 }
 
@@ -258,9 +269,10 @@ fn letra_kde(kdeglobals: &str) -> Option<i32> {
     None
 }
 
+/// Android: Ajustes › Pantalla › Tamaño de la fuente.
 #[cfg(target_os = "android")]
 fn tamano_texto_sistema() -> (i32, i32) {
-    (100, 100)
+    (crate::android::tamano_letra(), 100)
 }
 
 #[cfg(all(test, unix, not(target_os = "android")))]

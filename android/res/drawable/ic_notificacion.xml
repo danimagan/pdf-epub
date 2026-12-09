@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icono de las notificaciones: el libro abierto y la flecha del icono de la app (ui/icono), en una sola tinta -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="256" android:viewportHeight="256">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M124,74 C104,62 76,58 48,62 V176 C76,172 104,176 124,188 Z"/>
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M132,74 C152,62 180,58 208,62 V132 C192,136 172,150 160,170 C150,174 140,180 132,188 Z"/>
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="14"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M162,196 H224 M200,172 L224,196 L200,220"/>
+</vector>

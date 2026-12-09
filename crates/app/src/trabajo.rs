@@ -109,12 +109,14 @@ impl Trabajo {
     }
 
     /// ¿Hay una conversión en marcha?
+    #[cfg_attr(target_os = "android", allow(dead_code))]
     pub fn ocupado(&self) -> bool {
         TANDA.with(|t| t.borrow().as_ref().is_some_and(|t| t.activa)) || self.ocupado.load(Ordering::SeqCst)
     }
 
     /// La ventana se cierra durante una conversión: se cancela y se sale cuando el núcleo haya borrado el
     /// `.epub.part` a medias.
+    #[cfg_attr(target_os = "android", allow(dead_code))]
     pub fn cancelar_y_salir(&self) {
         TANDA.with(|t| {
             if let Some(t) = t.borrow_mut().as_mut() {
@@ -273,6 +275,10 @@ fn resultado(a: &mut Archivo, estado: nucleo::Estado) -> Option<PathBuf> {
                 Error::Escritura(_) if t.contains("os error 13") || t.contains("os error 5)") || t.contains("denied") => {
                     Motivo::SinPermiso
                 }
+                Error::Escritura(_) => Motivo::Escritura,
+                Error::Lectura(_) => Motivo::Lectura,
+                Error::Ocr(_) => Motivo::Ocr,
+                Error::SinPdfium => Motivo::SinPdfium,
                 _ => Motivo::Otro,
             };
             a.detalle_error = texto.into();

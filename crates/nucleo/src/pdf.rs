@@ -333,15 +333,21 @@ pub fn cargar_pdfium(carpeta: Option<&Path>) -> Result<Pdfium, Error> {
     }
     for c in &candidatas {
         let ruta = Pdfium::pdfium_platform_library_name_at_path(c);
-        if ruta.is_file()
-            && let Ok(b) = Pdfium::bind_to_library(&ruta)
-        {
-            return Ok(Pdfium::new(b));
+        if ruta.is_file() {
+            match Pdfium::bind_to_library(&ruta) {
+                Ok(b) => return Ok(Pdfium::new(b)),
+                Err(PdfiumError::PdfiumLibraryBindingsAlreadyInitialized) => return Ok(Pdfium::default()),
+                Err(_) => {}
+            }
         }
     }
-    Pdfium::bind_to_system_library()
-        .map(Pdfium::new)
-        .map_err(|_| Error::SinPdfium)
+    match Pdfium::bind_to_system_library() {
+        Ok(b) => Ok(Pdfium::new(b)),
+        // Ya cargada en este proceso (en Android, si la actividad se cierra y se vuelve a abrir sin que acabe el
+        // proceso): solo se puede enlazar una vez, así que se reutiliza la que hay
+        Err(PdfiumError::PdfiumLibraryBindingsAlreadyInitialized) => Ok(Pdfium::default()),
+        Err(_) => Err(Error::SinPdfium),
+    }
 }
 
 pub fn leer(

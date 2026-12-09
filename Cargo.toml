@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/nucleo", "crates/cli", "crates/escritorio"]
+members = ["crates/nucleo", "crates/cli", "crates/app"]
 exclude = ["prototipos"]
 
 [workspace.package]
@@ -16,3 +16,8 @@ codegen-units = 1
 strip = true
 panic = "abort"
 opt-level = 3
+
+# Android: la biblioteca de la app (libpdfepub.so) optimizada para ocupar poco (android/construir-apk.sh)
+[profile.android]
+inherits = "release"
+opt-level = "s"

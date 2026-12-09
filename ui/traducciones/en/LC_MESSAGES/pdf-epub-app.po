@@ -1,9 +1,9 @@
-# Traducción de «Conversor PDF a EPUB» al Català.
+# Traducción de «Conversor PDF a EPUB» al English.
 # Generado y mantenido con herramientas/traducciones.py: se editan solo los msgstr.
 msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
-"Language: ca\n"
+"Language: en\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: ui/app.slint
@@ -12,167 +12,167 @@ msgstr "Conversor PDF a EPUB"
 
 #: ui/app.slint
 msgid "Cancelado"
-msgstr "Cancel·lat"
+msgstr "Cancelled"
 
 #: ui/app.slint
 msgid "Terminado"
-msgstr "Acabat"
+msgstr "Finished"
 
 #: ui/bandeja.slint
 msgid "Convirtiendo {0} de {1}…"
-msgstr "Convertint {0} de {1}…"
+msgstr "Converting {0} of {1}…"
 
 #: ui/bandeja.slint
 msgid "Ver el resumen"
-msgstr "Veure el resum"
+msgstr "See the summary"
 
 #: ui/bandeja.slint
 msgid "Mostrar la ventana"
-msgstr "Mostra la finestra"
+msgstr "Show the window"
 
 #: ui/bandeja.slint
 msgid "Cancelar"
-msgstr "Cancel·la"
+msgstr "Cancel"
 
 #: ui/componentes.slint
 msgid "Abrir el EPUB"
-msgstr "Obre l'EPUB"
+msgstr "Open the EPUB"
 
 #: ui/componentes.slint
 msgid "Volver a mostrar todos los archivos"
-msgstr "Tornar a mostrar tots els fitxers"
+msgstr "Show all files again"
 
 #: ui/componentes.slint
 msgid "Mostrar solo los archivos de este tipo"
-msgstr "Mostrar només els fitxers d'aquest tipus"
+msgstr "Show only files of this kind"
 
 #: ui/estilos/fluent/estilo.slint
 msgid "Iconos (Microsoft, licencia MIT)"
-msgstr "Icones (Microsoft, llicència MIT)"
+msgstr "Icons (Microsoft, MIT license)"
 
 #: ui/estilos/fluent/estilo.slint
 msgid "Volver"
-msgstr "Enrere"
+msgstr "Back"
 
 #: ui/estilos/fluent/estilo.slint
 msgid "Configuración"
-msgstr "Configuració"
+msgstr "Settings"
 
 #: ui/estilos/material/estilo.slint
 msgid "Iconos (Google, Apache 2.0)"
-msgstr "Icones (Google, Apache 2.0)"
+msgstr "Icons (Google, Apache 2.0)"
 
 #: ui/pantallas/acerca.slint
 msgid "Web"
-msgstr "Web"
+msgstr "Website"
 
 #: ui/pantallas/acerca.slint
 msgid "Acerca de"
-msgstr "Quant a"
+msgstr "About"
 
 #: ui/pantallas/acerca.slint
 msgid "Versión {0} · Licencia MIT"
-msgstr "Versió {0} · Llicència MIT"
+msgstr "Version {0} · MIT License"
 
 #: ui/pantallas/acerca.slint
 msgid "Convierte PDF a EPUB en tu equipo, sin conexión: los libros no salen nunca de él. Solo se usa internet para buscar actualizaciones."
-msgstr "Converteix PDF a EPUB al teu ordinador, sense connexió: els llibres no en surten mai. Només es fa servir internet per buscar actualitzacions."
+msgstr "Converts PDF to EPUB on your computer, offline: your books never leave it. The internet is only used to check for updates."
 
 #: ui/pantallas/acerca.slint
 msgid "Hecho con"
-msgstr "Fet amb"
+msgstr "Made with"
 
 #: ui/pantallas/acerca.slint
 msgid "Lectura de los PDF (Google, licencia BSD)"
-msgstr "Lectura dels PDF (Google, llicència BSD)"
+msgstr "PDF reading (Google, BSD license)"
 
 #: ui/pantallas/acerca.slint
 msgid "Modelos de reconocimiento de texto (Apache 2.0)"
-msgstr "Models de reconeixement de text (Apache 2.0)"
+msgstr "Text recognition models (Apache 2.0)"
 
 #: ui/pantallas/acerca.slint
 msgid "Motor que ejecuta el OCR (Microsoft, licencia MIT)"
-msgstr "Motor que executa l'OCR (Microsoft, llicència MIT)"
+msgstr "Engine that runs the OCR (Microsoft, MIT license)"
 
 #: ui/pantallas/acerca.slint
 msgid "Interfaz gráfica (licencia Royalty-free)"
-msgstr "Interfície gràfica (llicència Royalty-free)"
+msgstr "User interface (Royalty-free license)"
 
 #: ui/pantallas/configuracion.slint
 msgid "Conversión"
-msgstr "Conversió"
+msgstr "Conversion"
 
 #: ui/pantallas/configuracion.slint
 msgid "Modo de conversión"
-msgstr "Mode de conversió"
+msgstr "Conversion mode"
 
 #: ui/pantallas/configuracion.slint
 msgid "Automático decide en cada libro y en cada página"
-msgstr "Automàtic decideix a cada llibre i a cada pàgina"
+msgstr "Automatic decides for each book and each page"
 
 #: ui/pantallas/configuracion.slint
 msgid "Automático"
-msgstr "Automàtic"
+msgstr "Automatic"
 
 #: ui/pantallas/configuracion.slint
 msgid "Texto fluido (libro)"
-msgstr "Text fluid (llibre)"
+msgstr "Reflowable text (book)"
 
 #: ui/pantallas/configuracion.slint
 msgid "Páginas como imagen"
-msgstr "Pàgines com a imatge"
+msgstr "Pages as images"
 
 #: ui/pantallas/configuracion.slint
 msgid "OCR (reconocer texto)"
-msgstr "OCR (reconèixer text)"
+msgstr "OCR (text recognition)"
 
 #: ui/pantallas/configuracion.slint
 msgid "Para las páginas escaneadas, que son solo una foto"
-msgstr "Per a les pàgines escanejades, que només són una foto"
+msgstr "For scanned pages, which are just a picture"
 
 #: ui/pantallas/configuracion.slint
 msgid "Solo en páginas sin texto"
-msgstr "Només a les pàgines sense text"
+msgstr "Only on pages without text"
 
 #: ui/pantallas/configuracion.slint
 msgid "Nunca"
-msgstr "Mai"
+msgstr "Never"
 
 #: ui/pantallas/configuracion.slint
 msgid "Siempre"
-msgstr "Sempre"
+msgstr "Always"
 
 #: ui/pantallas/configuracion.slint
 msgid "Idioma de los libros"
-msgstr "Idioma dels llibres"
+msgstr "Language of the books"
 
 #: ui/pantallas/configuracion.slint
 msgid "Para el OCR, los guiones y los textos que se añaden al EPUB"
-msgstr "Per a l'OCR, els guionets i els textos que s'afegeixen a l'EPUB"
+msgstr "For OCR, hyphenation and the text added to the EPUB"
 
 #: ui/pantallas/configuracion.slint
 msgid "Incluir las imágenes"
-msgstr "Inclou les imatges"
+msgstr "Include images"
 
 #: ui/pantallas/configuracion.slint
 msgid "Sin imágenes, el EPUB es solo texto y pesa mucho menos"
-msgstr "Sense imatges, l'EPUB només és text i ocupa molt menys"
+msgstr "Without images, the EPUB is text only and much smaller"
 
 #: ui/pantallas/configuracion.slint
 msgid "Calidad de las imágenes"
-msgstr "Qualitat de les imatges"
+msgstr "Image quality"
 
 #: ui/pantallas/configuracion.slint
 msgid "Alta (1600 px)"
-msgstr "Alta (1600 px)"
+msgstr "High (1600 px)"
 
 #: ui/pantallas/configuracion.slint
 msgid "Equilibrada (1200 px)"
-msgstr "Equilibrada (1200 px)"
+msgstr "Balanced (1200 px)"
 
 #: ui/pantallas/configuracion.slint
 msgid "Ligera (800 px)"
-msgstr "Lleugera (800 px)"
+msgstr "Light (800 px)"
 
 #: ui/pantallas/configuracion.slint
 msgid "Original"
@@ -180,319 +180,331 @@ msgstr "Original"
 
 #: ui/pantallas/configuracion.slint
 msgid "Portada"
-msgstr "Portada"
+msgstr "Cover"
 
 #: ui/pantallas/configuracion.slint
 msgid "La primera página del PDF"
-msgstr "La primera pàgina del PDF"
+msgstr "The first page of the PDF"
 
 #: ui/pantallas/configuracion.slint
 msgid "Quitar cabeceras, pies y números de página"
-msgstr "Treu les capçaleres, els peus i els números de pàgina"
+msgstr "Remove headers, footers and page numbers"
 
 #: ui/pantallas/configuracion.slint
 msgid "Notas al pie emergentes"
-msgstr "Notes al peu emergents"
+msgstr "Pop-up footnotes"
 
 #: ui/pantallas/configuracion.slint
 msgid "Se abren en una ventanita al tocar la llamada"
-msgstr "S'obren en una finestreta en tocar la crida"
+msgstr "They open in a small window when you tap the reference"
 
 #: ui/pantallas/configuracion.slint
 msgid "Estilo del texto"
-msgstr "Estil del text"
+msgstr "Text style"
 
 #: ui/pantallas/configuracion.slint
 msgid "Clásico (justificado)"
-msgstr "Clàssic (justificat)"
+msgstr "Classic (justified)"
 
 #: ui/pantallas/configuracion.slint
 msgid "Moderno (sin sangría)"
-msgstr "Modern (sense sagnat)"
+msgstr "Modern (no indent)"
 
 #: ui/pantallas/configuracion.slint
 msgid "Archivos"
-msgstr "Fitxers"
+msgstr "Files"
 
 #: ui/pantallas/configuracion.slint
 msgid "Si el EPUB ya existe"
-msgstr "Si l'EPUB ja existeix"
+msgstr "If the EPUB already exists"
 
 #: ui/pantallas/configuracion.slint
 msgid "Dejarlo como está"
-msgstr "Deixa'l com està"
+msgstr "Leave it as it is"
 
 #: ui/pantallas/configuracion.slint
 msgid "Sustituirlo"
-msgstr "Substitueix-lo"
+msgstr "Replace it"
 
 #: ui/pantallas/configuracion.slint
 msgid "Crear «Libro (2).epub»"
-msgstr "Crea «Llibre (2).epub»"
+msgstr "Create “Book (2).epub”"
 
 #: ui/pantallas/configuracion.slint
 msgid "Incluir subcarpetas"
-msgstr "Inclou les subcarpetes"
+msgstr "Include subfolders"
 
 #: ui/pantallas/configuracion.slint
 msgid "Al soltar o elegir una carpeta"
-msgstr "En deixar anar o triar una carpeta"
+msgstr "When dropping or choosing a folder"
 
 #: ui/pantallas/configuracion.slint
 msgid "Al terminar, abrir la carpeta"
-msgstr "En acabar, obre la carpeta"
+msgstr "Open the folder when finished"
 
 #: ui/pantallas/configuracion.slint
 msgid "Integración con el sistema"
-msgstr "Integració amb el sistema"
+msgstr "System integration"
 
 #: ui/pantallas/configuracion.slint
 msgid "«pdf->epub» en el menú contextual"
-msgstr "«pdf->epub» al menú contextual"
+msgstr "“pdf->epub” in the context menu"
 
 #: ui/pantallas/configuracion.slint
 msgid "Al pulsar con el botón derecho en un PDF o una carpeta"
-msgstr "En fer clic amb el botó dret en un PDF o una carpeta"
+msgstr "When you right-click a PDF or a folder"
 
 #: ui/pantallas/configuracion.slint
 msgid "Al usar «pdf->epub» desde fuera de la app"
-msgstr "En fer servir «pdf->epub» des de fora de l'app"
+msgstr "When using “pdf->epub” from outside the app"
 
 #: ui/pantallas/configuracion.slint
 msgid "Con «Abrir con» o «Compartir»"
-msgstr "Amb «Obre amb» o «Comparteix»"
+msgstr "With “Open with” or “Share”"
 
 #: ui/pantallas/configuracion.slint
 msgid "Con el menú contextual o «Abrir con»"
-msgstr "Amb el menú contextual o «Obre amb»"
+msgstr "With the context menu or “Open with”"
 
 #: ui/pantallas/configuracion.slint
 msgid "En segundo plano"
-msgstr "En segon pla"
+msgstr "In the background"
 
 #: ui/pantallas/configuracion.slint
 msgid "Aplicación"
-msgstr "Aplicació"
+msgstr "Application"
 
 #: ui/pantallas/configuracion.slint
 msgid "Idioma"
-msgstr "Idioma"
+msgstr "Language"
 
 #: ui/pantallas/configuracion.slint
 msgid "El del sistema"
-msgstr "El del sistema"
+msgstr "System default"
 
 #: ui/pantallas/configuracion.slint
 msgid "Tema"
-msgstr "Tema"
+msgstr "Theme"
 
 #: ui/pantallas/configuracion.slint
 msgid "Claro"
-msgstr "Clar"
+msgstr "Light"
 
 #: ui/pantallas/configuracion.slint
 msgid "Oscuro"
-msgstr "Fosc"
+msgstr "Dark"
 
 #: ui/pantallas/configuracion.slint
 msgid "Tamaño del texto"
-msgstr "Mida del text"
+msgstr "Text size"
 
 #: ui/pantallas/configuracion.slint
 msgid "Si lo cambias en el sistema, la app lo sigue"
-msgstr "Si la canvies al sistema, l'app la segueix"
+msgstr "If you change it in the system, the app follows"
 
 #: ui/pantallas/configuracion.slint
 msgid "El del sistema ({0} %)"
-msgstr "La del sistema ({0} %)"
+msgstr "System default ({0}%)"
 
 #: ui/pantallas/configuracion.slint
 msgid "Personalizado"
-msgstr "Personalitzada"
+msgstr "Custom"
 
 #: ui/pantallas/configuracion.slint
 msgid "Tamaño del texto en %"
-msgstr "Mida del text en %"
+msgstr "Text size in %"
 
 #: ui/pantallas/configuracion.slint
 msgid "Buscar actualizaciones al abrir"
-msgstr "Busca actualitzacions en obrir"
+msgstr "Check for updates on startup"
 
 #: ui/pantallas/configuracion.slint
 msgid "Una vez al día como mucho. Solo se instalan si la firma es correcta"
-msgstr "Com a molt un cop al dia. Només s'instal·len si la signatura és correcta"
+msgstr "At most once a day. Updates are only installed if the signature is valid"
 
 #: ui/pantallas/configuracion.slint
 msgid "Versión {0}"
-msgstr "Versió {0}"
+msgstr "Version {0}"
 
 #: ui/pantallas/configuracion.slint
 msgid "Buscar ahora"
-msgstr "Busca ara"
+msgstr "Check now"
 
 #: ui/pantallas/configuracion.slint
 msgid "Licencia, bibliotecas y créditos"
-msgstr "Llicència, biblioteques i crèdits"
+msgstr "License, libraries and credits"
 
 #: ui/pantallas/configuracion.slint
 msgid "Ver"
-msgstr "Mostra"
+msgstr "View"
 
 #: ui/pantallas/convirtiendo.slint
 msgid "Convirtiendo"
-msgstr "Convertint"
+msgstr "Converting"
 
 #: ui/pantallas/convirtiendo.slint
 msgid "Progreso total"
-msgstr "Progrés total"
+msgstr "Overall progress"
 
 #: ui/pantallas/convirtiendo.slint
 msgid "Cancelando…"
-msgstr "Cancel·lant…"
+msgstr "Cancelling…"
 
 #: ui/pantallas/convirtiendo.slint
 msgid "Archivo {0} de {1}"
-msgstr "Fitxer {0} de {1}"
+msgstr "File {0} of {1}"
 
 #: ui/pantallas/convirtiendo.slint
 msgid "Si compartes más PDF con la app, se añaden a la cola."
-msgstr "Si comparteixes més PDF amb l'app, s'afegeixen a la cua."
+msgstr "If you share more PDFs with the app, they are added to the queue."
 
 #: ui/pantallas/convirtiendo.slint
 msgid "Si sueltas más PDF, se añaden a la cola."
-msgstr "Si deixes anar més PDF, s'afegeixen a la cua."
+msgstr "If you drop more PDFs, they are added to the queue."
 
 #: ui/pantallas/inicio.slint
 msgid "Hay una versión nueva: {0}"
-msgstr "Hi ha una versió nova: {0}"
+msgstr "A new version is available: {0}"
 
 #: ui/pantallas/inicio.slint
 msgid "Actualizar"
-msgstr "Actualitza"
+msgstr "Update"
 
 #: ui/pantallas/inicio.slint
 msgid "Ahora no"
-msgstr "Ara no"
+msgstr "Not now"
+
+#: ui/pantallas/inicio.slint
+msgid "Falta un permiso"
+msgstr "A permission is missing"
+
+#: ui/pantallas/inicio.slint
+msgid "Para guardar cada EPUB junto a su PDF y convertir carpetas, pdf->epub necesita «Acceso a todos los archivos». Sin él, los EPUB van a Descargas/pdf-epub."
+msgstr "To save each EPUB next to its PDF and convert folders, pdf->epub needs “All files access”. Without it, EPUBs go to Downloads/pdf-epub."
+
+#: ui/pantallas/inicio.slint
+msgid "Dar permiso"
+msgstr "Grant permission"
 
 #: ui/pantallas/inicio.slint
 msgid "Modo automático"
-msgstr "Mode automàtic"
+msgstr "Automatic mode"
 
 #: ui/pantallas/inicio.slint
 msgid "Texto fluido"
-msgstr "Text fluid"
+msgstr "Reflowable text"
 
 #: ui/pantallas/inicio.slint
 msgid "OCR en páginas sin texto"
-msgstr "OCR a les pàgines sense text"
+msgstr "OCR on pages without text"
 
 #: ui/pantallas/inicio.slint
 msgid "Sin OCR"
-msgstr "Sense OCR"
+msgstr "No OCR"
 
 #: ui/pantallas/inicio.slint
 msgid "OCR en todas las páginas"
-msgstr "OCR a totes les pàgines"
+msgstr "OCR on every page"
 
 #: ui/pantallas/inicio.slint
 msgid "si el EPUB ya existe, se deja"
-msgstr "si l'EPUB ja existeix, es deixa"
+msgstr "if the EPUB exists, it is kept"
 
 #: ui/pantallas/inicio.slint
 msgid "si el EPUB ya existe, se sustituye"
-msgstr "si l'EPUB ja existeix, se substitueix"
+msgstr "if the EPUB exists, it is replaced"
 
 #: ui/pantallas/inicio.slint
 msgid "si el EPUB ya existe, se crea otro"
-msgstr "si l'EPUB ja existeix, se'n crea un altre"
+msgstr "if the EPUB exists, a new one is created"
 
 #: ui/pantallas/inicio.slint
 msgid "Elegir PDF"
-msgstr "Tria PDF"
+msgstr "Choose PDF"
 
 #: ui/pantallas/inicio.slint
 msgid "Zona para soltar PDF o carpetas"
-msgstr "Zona per deixar anar PDF o carpetes"
+msgstr "Drop area for PDFs or folders"
 
 #: ui/pantallas/inicio.slint
 msgid "Convierte tus PDF en EPUB"
-msgstr "Converteix els teus PDF en EPUB"
+msgstr "Turn your PDFs into EPUBs"
 
 #: ui/pantallas/inicio.slint
 msgid "Suelta para convertir"
-msgstr "Deixa anar per convertir"
+msgstr "Drop to convert"
 
 #: ui/pantallas/inicio.slint
 msgid "Suelta aquí PDF o carpetas"
-msgstr "Deixa anar aquí PDF o carpetes"
+msgstr "Drop PDFs or folders here"
 
 #: ui/pantallas/inicio.slint
 msgid "Elige uno o ábrelo desde otra app con «Abrir con» o «Compartir». El EPUB se guarda junto al PDF."
-msgstr "Tria'n un o obre'l des d'una altra app amb «Obre amb» o «Comparteix». L'EPUB es desa al costat del PDF."
+msgstr "Choose one, or open it from another app with “Open with” or “Share”. The EPUB is saved next to the PDF."
 
 #: ui/pantallas/inicio.slint
 msgid "Cada EPUB se guarda junto a su PDF, con el mismo nombre."
-msgstr "Cada EPUB es desa al costat del seu PDF, amb el mateix nom."
+msgstr "Each EPUB is saved next to its PDF, with the same name."
 
 #: ui/pantallas/inicio.slint
 msgid "Elegir PDF…"
-msgstr "Tria PDF…"
+msgstr "Choose PDF…"
 
 #: ui/pantallas/inicio.slint
 msgid "Elegir carpeta…"
-msgstr "Tria carpeta…"
+msgstr "Choose folder…"
 
 #: ui/pantallas/inicio.slint
 msgid "Cambiar"
-msgstr "Canvia"
-
-#: ui/pantallas/resumen.slint
-msgid "Copiar resumen"
-msgstr "Copia el resum"
-
-#: ui/pantallas/resumen.slint
-msgid "Copiar al portapapeles la lista de archivos con su resultado"
-msgstr "Copiar al porta-retalls la llista de fitxers amb el seu resultat"
-
-#: ui/pantallas/resumen.slint
-msgid "Abrir carpeta"
-msgstr "Obre la carpeta"
-
-#: ui/pantallas/resumen.slint
-msgid "Abrir la carpeta donde se han guardado los EPUB"
-msgstr "Obrir la carpeta on s'han desat els EPUB"
+msgstr "Change"
 
 #: ui/pantallas/resumen.slint
 msgid "Abrir EPUB"
-msgstr "Obre l'EPUB"
+msgstr "Open EPUB"
+
+#: ui/pantallas/resumen.slint
+msgid "Copiar resumen"
+msgstr "Copy summary"
+
+#: ui/pantallas/resumen.slint
+msgid "Copiar al portapapeles la lista de archivos con su resultado"
+msgstr "Copy the list of files and their results to the clipboard"
+
+#: ui/pantallas/resumen.slint
+msgid "Abrir carpeta"
+msgstr "Open folder"
 
 #: ui/pantallas/resumen.slint
 msgid "Inicio"
-msgstr "Inici"
+msgstr "Home"
+
+#: ui/pantallas/resumen.slint
+msgid "Abrir la carpeta donde se han guardado los EPUB"
+msgstr "Open the folder where the EPUBs were saved"
 
 #: ui/tema.slint
 msgid "En espera"
-msgstr "En espera"
+msgstr "Waiting"
 
 #: ui/tema.slint
 msgid "Convertido"
-msgstr "Convertit"
+msgstr "Converted"
 
 #: ui/tema.slint
 msgid "Ya existía"
-msgstr "Ja existia"
+msgstr "Already existed"
 
 #: ui/tema.slint
 msgid "Con OCR, revisar"
-msgstr "Amb OCR, cal revisar"
+msgstr "OCR, please check"
 
 #: ui/tema.slint
 msgid "Como imágenes"
-msgstr "Com a imatges"
+msgstr "As images"
 
 #: ui/tema.slint
 msgid "Protegido"
-msgstr "Protegit"
+msgstr "Protected"
 
 #: ui/tema.slint
 msgid "Error"
@@ -502,22 +514,22 @@ msgstr "Error"
 msgctxt "tarjeta"
 msgid "Convertido"
 msgid_plural "Convertidos"
-msgstr[0] "Convertit"
-msgstr[1] "Convertits"
+msgstr[0] "Converted"
+msgstr[1] "Converted"
 
 #: ui/tema.slint
 msgctxt "tarjeta"
 msgid "Ya existía"
 msgid_plural "Ya existían"
-msgstr[0] "Ja existia"
-msgstr[1] "Ja existien"
+msgstr[0] "Already existed"
+msgstr[1] "Already existed"
 
 #: ui/tema.slint
 msgctxt "tarjeta"
 msgid "Protegido"
 msgid_plural "Protegidos"
-msgstr[0] "Protegit"
-msgstr[1] "Protegits"
+msgstr[0] "Protected"
+msgstr[1] "Protected"
 
 #: ui/tema.slint
 msgctxt "tarjeta"
@@ -528,47 +540,77 @@ msgstr[1] "Errors"
 
 #: ui/tema.slint
 msgid "No es un PDF"
-msgstr "No és un PDF"
+msgstr "Not a PDF"
 
 #: ui/tema.slint
 msgid "El PDF está dañado y no se puede abrir"
-msgstr "El PDF està malmès i no es pot obrir"
+msgstr "The PDF is damaged and cannot be opened"
 
 #: ui/tema.slint
 msgid "No se puede escribir en la carpeta"
-msgstr "No es pot escriure a la carpeta"
+msgstr "Cannot write to the folder"
 
 #: ui/tema.slint
 msgid "No queda espacio en el disco"
-msgstr "No queda espai al disc"
+msgstr "The disk is full"
+
+#: ui/tema.slint
+msgid "No se ha podido leer el PDF"
+msgstr "Couldn't read the PDF"
+
+#: ui/tema.slint
+msgid "No se ha podido guardar el EPUB"
+msgstr "Couldn't save the EPUB"
+
+#: ui/tema.slint
+msgid "Ha fallado el OCR (reconocimiento de texto)"
+msgstr "OCR (text recognition) failed"
+
+#: ui/tema.slint
+msgid "Falta la biblioteca PDFium: vuelve a instalar la app"
+msgstr "The PDFium library is missing: reinstall the app"
 
 #: ui/tema.slint
 msgid "Elegir carpeta"
-msgstr "Tria una carpeta"
+msgstr "Choose a folder"
 
 #: ui/tema.slint
 msgid "Archivos PDF"
-msgstr "Fitxers PDF"
+msgstr "PDF files"
 
 #: ui/tema.slint
 msgid "No se ha encontrado ningún PDF en lo que has elegido."
-msgstr "No s'ha trobat cap PDF en el que has triat."
+msgstr "No PDF was found in what you chose."
 
 #: ui/tema.slint
 msgid "Conversión terminada"
-msgstr "Conversió acabada"
+msgstr "Conversion finished"
 
 #: ui/tema.slint
 msgid "Conversión cancelada"
-msgstr "Conversió cancel·lada"
+msgstr "Conversion cancelled"
 
 #: ui/tema.slint
 msgid "Abrir el EPUB con el programa predeterminado para leer libros"
-msgstr "Obrir l'EPUB amb el programa predeterminat per llegir llibres"
+msgstr "Open the EPUB with the default e-book reader"
 
 #: ui/tema.slint
 msgid "Abrir el EPUB con {0}, el programa predeterminado para leer libros"
-msgstr "Obrir l'EPUB amb {0}, el programa predeterminat per llegir llibres"
+msgstr "Open the EPUB with {0}, the default e-book reader"
+
+#: ui/tema.slint
+msgid "Para convertir una carpeta hace falta «Acceso a todos los archivos»."
+msgstr "Converting a folder needs “All files access”."
+
+#: ui/tema.slint
+msgid "No se ha podido leer «{0}»."
+msgstr "Couldn't read “{0}”."
+
+#: ui/tema.slint
+msgid "No se ha podido leer {n} archivo."
+msgid_plural "No se han podido leer {n} archivos."
+msgstr[0] "Couldn't read {n} file."
+msgstr[1] "Couldn't read {n} files."
 
 #: ui/tema.slint
 msgid "{0} min {1} s"
@@ -576,50 +618,50 @@ msgstr "{0} min {1} s"
 
 #: ui/tema.slint
 msgid "Abriendo…"
-msgstr "Obrint…"
+msgstr "Opening…"
 
 #: ui/tema.slint
 msgid "OCR · página {0} de {1}"
-msgstr "OCR · pàgina {0} de {1}"
+msgstr "OCR · page {0} of {1}"
 
 #: ui/tema.slint
 msgid "Escribiendo el EPUB…"
-msgstr "Escrivint l'EPUB…"
+msgstr "Writing the EPUB…"
 
 #: ui/tema.slint
 msgid "Página {0} de {1}"
-msgstr "Pàgina {0} de {1}"
+msgstr "Page {0} of {1}"
 
 #: ui/tema.slint
 msgid "Pide contraseña para abrirse: no se ha convertido"
-msgstr "Demana contrasenya per obrir-se: no s'ha convertit"
+msgstr "It asks for a password to open: not converted"
 
 #: ui/tema.slint
 msgid "Ya había un EPUB con este nombre y no se ha tocado"
-msgstr "Ja hi havia un EPUB amb aquest nom i no s'ha tocat"
+msgstr "There was already an EPUB with this name and it was left untouched"
 
 #: ui/tema.slint
 msgid "{n} página"
 msgid_plural "{n} páginas"
-msgstr[0] "{n} pàgina"
-msgstr[1] "{n} pàgines"
+msgstr[0] "{n} page"
+msgstr[1] "{n} pages"
 
 #: ui/tema.slint
 msgid "{n} imagen"
 msgid_plural "{n} imágenes"
-msgstr[0] "{n} imatge"
-msgstr[1] "{n} imatges"
+msgstr[0] "{n} image"
+msgstr[1] "{n} images"
 
 #: ui/tema.slint
 msgid "{0} con OCR"
-msgstr "{0} amb OCR"
+msgstr "{0} with OCR"
 
 #: ui/tema.slint
 msgid "{n} PDF convertido"
 msgid_plural "{n} PDF convertidos"
-msgstr[0] "{n} PDF convertit"
-msgstr[1] "{n} PDF convertits"
+msgstr[0] "{n} PDF converted"
+msgstr[1] "{n} PDFs converted"
 
 #: ui/tema.slint
 msgid "{0} de {1} PDF convertidos"
-msgstr "{0} de {1} PDF convertits"
+msgstr "{0} of {1} PDFs converted"

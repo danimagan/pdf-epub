@@ -2,7 +2,7 @@
 """Mantiene las traducciones de la interfaz (catalán e inglés) al día con los textos de los .slint.
 
 Saca cada @tr("…") de ui/**/*.slint (el castellano es el idioma original) y actualiza
-ui/traducciones/<idioma>/LC_MESSAGES/pdf-epub-escritorio.po: conserva lo traducido, añade lo nuevo sin traducir y
+ui/traducciones/<idioma>/LC_MESSAGES/pdf-epub-app.po: conserva lo traducido, añade lo nuevo sin traducir y
 quita lo que ya no se usa. Termina con error si falta alguna traducción (para la CI).
 
 Uso: python3 herramientas/traducciones.py          (desde la raíz del repositorio)
@@ -12,7 +12,7 @@ import pathlib, re, sys
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 UI = RAIZ / "ui"
 IDIOMAS = {"ca": "Català", "en": "English"}
-DOMINIO = "pdf-epub-escritorio"   # el nombre del paquete de Cargo: Slint busca <dominio>.po
+DOMINIO = "pdf-epub-app"   # el nombre del paquete de Cargo: Slint busca <dominio>.po
 
 CADENA = r'"((?:[^"\\]|\\.)*)"'
 # @tr("texto"), @tr("singular" | "plural" % n) y @tr("contexto" => "texto")

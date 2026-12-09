@@ -92,17 +92,68 @@ component AvisoActualizacion {
     }
 }
 
+/// Android: aviso de que falta «Acceso a todos los archivos» (banner de Material 3, como el de la versión nueva).
+component AvisoPermiso {
+    callback dar_permiso();
+    callback descartar();
+
+    accessible_role: groupbox;
+    accessible_label: @tr("Falta un permiso");
+
+    Rectangle {
+        border_radius: Estilo.radio_capa;
+        background: Estilo.aviso_fondo;
+    }
+    VerticalLayout {
+        padding: 16px;
+        padding_bottom: 8px;
+        spacing: 8px;
+        HorizontalLayout {
+            spacing: 16px;
+            Image {
+                cross_axis_self_alignment: start;
+                width: 24px;
+                source: Iconos.candado;
+                colorize: Estilo.en_aviso_fondo;
+            }
+            Text {
+                horizontal_stretch: 1;
+                text: @tr("Para guardar cada EPUB junto a su PDF y convertir carpetas, pdf->epub necesita «Acceso a todos los archivos». Sin él, los EPUB van a Descargas/pdf-epub.");
+                font_size: Estilo.letra_cuerpo;
+                color: Estilo.en_aviso_fondo;
+                wrap: word_wrap;
+            }
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            Button {
+                text: @tr("Ahora no");
+                clicked => { root.descartar(); }
+            }
+            Button {
+                text: @tr("Dar permiso");
+                primary: true;
+                clicked => { root.dar_permiso(); }
+            }
+        }
+    }
+}
+
 export component PantallaInicio {
     in property <Ajustes> ajustes;
     in property <string> version_nueva;   // «» si no hay actualización
     in property <bool> arrastrando;       // hay archivos encima de la ventana
     in property <bool> en_android;
     in property <string> mensaje;         // aviso en la línea de abajo (p. ej., «ningún PDF»)
+    in property <bool> falta_permiso;     // Android: sin «Acceso a todos los archivos»
     callback elegir_pdf();
     callback elegir_carpeta();
     callback configuracion();
     callback actualizar();
     callback descartar_actualizacion();
+    callback dar_permiso();
+    callback descartar_permiso();
 
     // Resumen de la configuración que más cambia el resultado: así se ve sin abrir Configuración.
     property <string> resumen_ajustes: {
@@ -121,6 +172,16 @@ export component PantallaInicio {
             titulo: @tr("Conversor PDF a EPUB");
             con_configuracion: true;
             configuracion => { root.configuracion(); }
+        }
+
+        if root.falta_permiso : HorizontalLayout {
+            padding_left: Estilo.margen;
+            padding_right: Estilo.margen;
+            padding_bottom: 12px;
+            AvisoPermiso {
+                dar_permiso => { root.dar_permiso(); }
+                descartar => { root.descartar_permiso(); }
+            }
         }
 
         if root.version_nueva != "" : HorizontalLayout {

@@ -113,21 +113,54 @@ export component PantallaResumen {
             }
         }
 
-        HorizontalLayout {
+        // Móvil: un botón por fila a todo lo ancho («Abrir EPUB» si es uno solo; copiar y carpeta; «Inicio»), para
+        // que quepan también con el texto grande
+        if root.estrecha : VerticalLayout {
             padding_left: Estilo.margen;
             padding_right: Estilo.margen;
             padding_top: 12px;
             padding_bottom: 16px;
             spacing: 8px;
-            // En el móvil, «Copiar resumen» se queda en icono para que quepa todo
-            if root.estrecha : BotonIcono {
-                cross_axis_self_alignment: center;
-                icono: Iconos.copiar;
-                etiqueta: @tr("Copiar resumen");
-                ayuda: @tr("Copiar al portapapeles la lista de archivos con su resultado");
-                clicked => { root.copiar_resumen(); }
+            if root.total == 1 && root.correctos == 1 : Button {
+                icon: Iconos.abrir;
+                colorize_icon: true;
+                text: @tr("Abrir EPUB");
+                clicked => { root.abrir_epub(0); }
             }
-            if !root.estrecha : Button {
+            HorizontalLayout {
+                spacing: 8px;
+                BotonIcono {
+                    cross_axis_self_alignment: center;
+                    icono: Iconos.copiar;
+                    etiqueta: @tr("Copiar resumen");
+                    ayuda: @tr("Copiar al portapapeles la lista de archivos con su resultado");
+                    clicked => { root.copiar_resumen(); }
+                }
+                Button {
+                    horizontal_stretch: 1;
+                    icon: Iconos.carpeta_abierta;
+                    colorize_icon: true;
+                    text: @tr("Abrir carpeta");
+                    clicked => { root.abrir_carpeta(); }
+                }
+            }
+            Button {
+                icon: Iconos.inicio;
+                colorize_icon: true;
+                text: @tr("Inicio");
+                primary: true;
+                clicked => { root.inicio(); }
+            }
+        }
+
+        // Escritorio: todo en una fila
+        if !root.estrecha : HorizontalLayout {
+            padding_left: Estilo.margen;
+            padding_right: Estilo.margen;
+            padding_top: 12px;
+            padding_bottom: 16px;
+            spacing: 8px;
+            Button {
                 icon: Iconos.copiar;
                 colorize_icon: true;
                 text: @tr("Copiar resumen");

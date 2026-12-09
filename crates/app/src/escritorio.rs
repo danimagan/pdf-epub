@@ -1,4 +1,4 @@
-//! «Conversor PDF a EPUB»: app de escritorio (Windows y Linux).
+//! «Conversor PDF a EPUB» en Windows y Linux: la ventana, el menú contextual, el modo en segundo plano y la maqueta.
 //!
 //! Uso: `pdf-epub-app [--menu] [--subcarpetas | --sin-subcarpetas] [archivo.pdf | carpeta]...`: abre la ventana y,
 //! si se le pasan archivos, empieza a convertirlos. Si ya hay una ventana abierta, le pasa los archivos y se cierra.
@@ -9,26 +9,15 @@
 //! Para la maqueta: `--demo <pantalla>` muestra una pantalla con datos de ejemplo, y `--capturas <carpeta>` guarda
 //! una imagen de cada pantalla en claro y en oscuro. El aspecto es el de cada sistema (Fluent en Windows y Linux,
 //! Material en Android); para ver en el escritorio cómo queda en Android:
-//! `PDF_EPUB_ESTILO=material cargo run -p pdf-epub-escritorio -- --capturas <carpeta>`.
+//! `PDF_EPUB_ESTILO=material cargo run -p pdf-epub-app -- --capturas <carpeta>`.
 
-// En Windows, sin ventana de consola detrás de la app (en la compilación de depuración se deja, para ver los avisos)
-#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
-
-slint::include_modules!();
-
-mod ajustes;
-mod bandeja;
-mod demo;
-mod instancia;
-mod integracion;
-mod sistema;
-mod trabajo;
-
+use crate::*;
 use slint::ComponentHandle;
 use std::path::PathBuf;
 use std::rc::Rc;
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+/// Arranca la app de escritorio (lo llama `main.rs`).
+pub fn ejecutar() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
     let primero = args.first().map(|a| a.to_string_lossy().into_owned());
     match primero.as_deref() {
@@ -218,18 +207,9 @@ fn arrastrar_y_soltar(v: &Ventana, trabajo: &Rc<trabajo::Trabajo>) {
 
 /// Conecta los botones y avisos de la ventana con el trabajo de verdad.
 fn conectar(v: &Ventana, trabajo: &Rc<trabajo::Trabajo>) {
-    // Rutas que llegan por otra ventana (como texto, para pasar por Slint)
-    let (t, d) = (trabajo.clone(), v.as_weak());
-    v.on_soltar_rutas(move |rutas, subcarpetas| {
-        use slint::Model;
-        let v = d.unwrap();
-        let rutas: Vec<PathBuf> = rutas.iter().map(|r| PathBuf::from(r.as_str())).collect();
-        let mut ajustes = v.get_ajustes();
-        if subcarpetas >= 0 {
-            ajustes.subcarpetas = subcarpetas == 1;
-        }
-        t.convertir(rutas, &ajustes);
-    });
+    // Lo que es igual en Android: cola, Cancelar, Configuración y Resumen. Al cambiar la configuración, además,
+    // se ponen o se quitan el menú contextual y «Abrir con»
+    comun::conectar(v, trabajo, integracion::aplicar);
 
     arrastrar_y_soltar(v, trabajo);
 
@@ -264,48 +244,6 @@ fn conectar(v: &Ventana, trabajo: &Rc<trabajo::Trabajo>) {
             }
         });
     });
-
-    let t = trabajo.clone();
-    v.on_cancelar(move || t.cancelar());
-
-    // Configuración: se guarda al momento y el idioma se aplica en el acto
-    let d = v.as_weak();
-    v.on_ajustes_cambiados(move || {
-        let v = d.unwrap();
-        let a = v.get_ajustes();
-        sistema::aplicar_idioma(a.idioma_app);
-        integracion::aplicar(&v);
-        if let Err(e) = ajustes::guardar(&a) {
-            eprintln!("no se puede guardar la configuración: {e}");
-        }
-    });
-
-    // Resumen
-    v.on_filtrar(trabajo::filtrar);
-    v.on_abrir_epub(|i| {
-        if let Some(epub) = trabajo::epub_mostrado(i as usize) {
-            sistema::abrir(&epub);
-        }
-    });
-    v.on_abrir_carpeta(|| {
-        if let Some(a) = trabajo::archivo_para_carpeta() {
-            sistema::mostrar_en_carpeta(&a);
-        }
-    });
-    let d = v.as_weak();
-    v.on_copiar_resumen(move || sistema::copiar(&trabajo::resumen_en_texto(&d.unwrap())));
-    v.on_abrir_enlace(|enlace| {
-        // Solo direcciones web: lo demás no se abre
-        if enlace.starts_with("https://") {
-            sistema::abrir(std::path::Path::new(enlace.as_str()));
-        }
-    });
-
-    // Actualizaciones: llegan en la fase 7
-    v.on_buscar_actualizaciones(|| {});
-    v.on_actualizar(|| {});
-    let d = v.as_weak();
-    v.on_descartar_actualizacion(move || d.unwrap().set_version_nueva(Default::default()));
 
     // Cerrar la ventana durante una conversión: se cancela y se sale cuando no quede nada a medias
     let t = trabajo.clone();
@@ -394,7 +332,7 @@ mod pruebas {
     /// Los botones de icono responden a un solo clic (antes, el primero solo les daba el foco).
     ///
     /// Buscar controles por su etiqueta necesita la interfaz compilada con información de depuración:
-    /// `SLINT_EMIT_DEBUG_INFO=1 cargo test -p pdf-epub-escritorio -- --include-ignored`
+    /// `SLINT_EMIT_DEBUG_INFO=1 cargo test -p pdf-epub-app -- --include-ignored`
     #[test]
     #[ignore = "necesita SLINT_EMIT_DEBUG_INFO=1 al compilar"]
     fn un_clic_basta() {

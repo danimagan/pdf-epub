@@ -81,7 +81,7 @@ pub fn terminar() {
 }
 
 fn mostrar_ventana(v: &Ventana) {
-    crate::poner_delante(v);
+    crate::escritorio::poner_delante(v);
     // Se llama desde el menú del propio icono: se quita después, no mientras atiende el menú
     let _ = slint::invoke_from_event_loop(terminar);
 }
