@@ -12,6 +12,10 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- Actualizador (solo la variante de GitHub): buscar y descargar versiones nuevas, y abrir el instalador.
+         La conversión no usa nunca la red; la variante de Google Play no tiene permiso de internet -->
+    <uses-permission android:name="android.permission.INTERNET" /> <!-- VARIANTE-GITHUB -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" /> <!-- VARIANTE-GITHUB -->
 
     <application
         android:label="pdf-&gt;epub"

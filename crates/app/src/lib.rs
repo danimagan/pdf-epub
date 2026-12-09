@@ -6,6 +6,10 @@
 
 slint::include_modules!();
 
+#[cfg(feature = "actualizador")]
+mod actualizaciones;
+#[cfg(feature = "actualizador")]
+pub mod actualizador;
 pub mod ajustes;
 mod comun;
 mod sistema;

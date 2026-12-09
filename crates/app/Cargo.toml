@@ -21,6 +21,15 @@ slint = { version = "1.19", default-features = false, features = ["std", "compat
 image = { version = "0.25", default-features = false, features = ["png"] }
 sys-locale = "0.3"
 
+# Actualizador (fase 7): solo la variante sin `play`. Cliente HTTPS pequeño y sin OpenSSL (rustls con ring: sin
+# cmake ni C++, compila igual para Windows, Linux y Android), las raíces de Mozilla (webpki-roots), SHA-256 y la
+# comprobación de las firmas minisign (solo verifica: la clave secreta no está nunca en la app)
+ureq = { version = "3.6", optional = true, default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+rustls = { version = "0.23", optional = true, default-features = false, features = ["ring", "std", "tls12"] }
+sha2 = { version = "0.10", optional = true }
+minisign-verify = { version = "0.3", optional = true }
+serde_json = { version = "1", optional = true }
+
 # Windows y Linux: ventana con winit, icono junto al reloj, diálogos de archivos y portapapeles
 [target.'cfg(not(target_os = "android"))'.dependencies]
 slint = { version = "1.19", default-features = false, features = ["backend-winit", "renderer-software", "raw-window-handle-06", "unstable-winit-030", "system-tray"] }
@@ -46,8 +55,16 @@ windows-sys = { version = "0.61", features = ["Win32_UI_Shell", "Win32_UI_Window
 zbus = { version = "5", default-features = false, features = ["async-io"] }
 
 [features]
+default = ["actualizador"]
+# Buscar, descargar, comprobar e instalar versiones nuevas (sección 11 del plan)
+actualizador = ["dep:ureq", "dep:rustls", "dep:sha2", "dep:minisign-verify", "dep:serde_json"]
+# Solo para probar el actualizador con un servidor que imita a GitHub (herramientas/probar-actualizacion.sh): al
+# compilar, PDF_EPUB_PRUEBAS_URL y PDF_EPUB_PRUEBAS_CLAVE cambian de dónde se descarga y con qué clave se comprueba.
+# Nunca en las versiones publicadas
+pruebas-actualizacion = ["actualizador"]
 # Android para Google Play (android/construir-apk.sh --variante play): sin «Acceso a todos los archivos» ni
-# actualizador propio. De momento solo es el esqueleto: la variante de GitHub es la que se usa
+# actualizador propio (se compila con `--no-default-features --features play`). De momento solo es el esqueleto: la
+# variante de GitHub es la que se usa
 play = []
 
 [dev-dependencies]

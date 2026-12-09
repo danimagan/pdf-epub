@@ -52,6 +52,35 @@ export struct Recuento {
 }
 
 /// Configuración (sección 8 del plan). Los índices siguen el orden de las opciones de cada lista.
+/// En qué está el actualizador (lo pone Rust: actualizaciones.rs).
+export enum FaseActualizacion {
+    nada,          // no se ha buscado (o «Ahora no»)
+    buscando,
+    al_dia,        // tienes la última versión
+    sin_conexion,  // no se ha podido buscar
+    disponible,    // hay una versión nueva: aviso con «Actualizar»
+    descargando,
+    comprobando,   // la suma SHA-256 y la firma minisign
+    esperando,     // descargada y comprobada: se instala al terminar la conversión
+    instalando,
+    permiso,       // Android: falta «Instalar apps desconocidas»
+    error,
+    actualizada,   // la app se acaba de actualizar a esta versión
+}
+
+/// Por qué no se ha podido actualizar.
+export enum FalloActualizacion { red, firma, escribir, instalar, cancelada }
+
+export struct Actualizacion {
+    fase: FaseActualizacion,
+    version: string,        // la versión nueva («0.9.1»)
+    descargado: float,      // bytes
+    total: float,           // bytes (0 si no se sabe)
+    fallo: FalloActualizacion,
+    solo_descargar: bool,   // portable, .tar.gz…: «Descargar» abre la página de la versión
+    visible: bool,          // el aviso de Inicio (se esconde con «Ahora no»)
+}
+
 export struct Ajustes {
     modo: int,             // 0 automático · 1 texto fluido · 2 páginas como imagen
     ocr: int,              // 0 solo en páginas sin texto · 1 nunca · 2 siempre
@@ -183,6 +212,39 @@ export global Textos {
     public pure function peso(bytes: float) -> string {
         if (bytes >= 1048576) { return (bytes / 1048576).to-fixed(1) + " MB"; }
         return Math.max(1, Math.round(bytes / 1024)) + " KB";
+    }
+
+    /// El aviso de actualización de Inicio y la fila «Versión» de Configuración.
+    public pure function actualizacion(a: Actualizacion) -> string {
+        if (a.fase == FaseActualizacion.buscando) { return @tr("Buscando actualizaciones…"); }
+        if (a.fase == FaseActualizacion.al_dia) { return @tr("Tienes la última versión"); }
+        if (a.fase == FaseActualizacion.sin_conexion) { return @tr("No se ha podido buscar. ¿Hay conexión a internet?"); }
+        if (a.fase == FaseActualizacion.disponible) { return @tr("Hay una versión nueva: {0}", a.version); }
+        if (a.fase == FaseActualizacion.descargando) {
+            if (a.total > 0) {
+                return @tr("Descargando la versión {0}: {1} de {2}", a.version, root.peso(a.descargado), root.peso(a.total));
+            }
+            return @tr("Descargando la versión {0}…", a.version);
+        }
+        if (a.fase == FaseActualizacion.comprobando) { return @tr("Comprobando la firma de la versión {0}…", a.version); }
+        if (a.fase == FaseActualizacion.esperando) {
+            return @tr("La versión {0} se instalará cuando termine la conversión", a.version);
+        }
+        if (a.fase == FaseActualizacion.instalando) { return @tr("Instalando la versión {0}…", a.version); }
+        if (a.fase == FaseActualizacion.permiso) {
+            return @tr("Para instalar la versión {0}, permite «Instalar apps desconocidas» a pdf->epub en los ajustes de Android y vuelve aquí", a.version);
+        }
+        if (a.fase == FaseActualizacion.error) {
+            if (a.fallo == FalloActualizacion.firma) {
+                return @tr("La descarga de la versión {0} no coincide con su firma: no se ha instalado nada", a.version);
+            }
+            if (a.fallo == FalloActualizacion.red) { return @tr("No se ha podido descargar la versión {0}", a.version); }
+            if (a.fallo == FalloActualizacion.escribir) { return @tr("No se ha podido guardar la descarga de la versión {0}", a.version); }
+            if (a.fallo == FalloActualizacion.cancelada) { return @tr("No se ha instalado la versión {0}: se ha cancelado", a.version); }
+            return @tr("No se ha podido instalar la versión {0}", a.version);
+        }
+        if (a.fase == FaseActualizacion.actualizada) { return @tr("Actualizada a la versión {0}", a.version); }
+        return "";
     }
 
     /// «0,9 s», «12 s», «1 min 4 s»

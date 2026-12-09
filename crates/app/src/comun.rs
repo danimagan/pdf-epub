@@ -58,9 +58,9 @@ pub fn conectar(v: &Ventana, trabajo: &Rc<trabajo::Trabajo>, al_cambiar_ajustes:
         }
     });
 
-    // Actualizaciones: llegan en la fase 7
-    v.on_buscar_actualizaciones(|| {});
-    v.on_actualizar(|| {});
-    let d = v.as_weak();
-    v.on_descartar_actualizacion(move || d.unwrap().set_version_nueva(Default::default()));
+    // Actualizaciones (la variante de Google Play no lleva actualizador: se actualiza por Play)
+    #[cfg(feature = "actualizador")]
+    actualizaciones::conectar(v, trabajo);
+    #[cfg(not(feature = "actualizador"))]
+    v.set_con_actualizador(false);
 }

@@ -10,6 +10,8 @@
 # Antes: herramientas/recursos.sh android-arm64 (y android-x64 para el emulador), que dejan PDFium, ONNX Runtime y
 # los modelos del OCR en recursos/.
 #
+# PDF_EPUB_FEATURES añade características de Cargo (solo para pruebas: pruebas-actualizacion).
+#
 # Firma: con PDF_EPUB_KEYSTORE (y PDF_EPUB_KEYSTORE_CLAVE y PDF_EPUB_KEYSTORE_ALIAS) se firma con esa clave, que
 # nunca está en el repositorio. Sin ellas, con la clave de depuración de Android (~/.android/debug.keystore): vale
 # para probar, pero un APK firmado así no se puede actualizar con uno firmado con la clave de verdad.
@@ -52,7 +54,9 @@ for abi in "${ABIS[@]}"; do
   esac
   [ -f "$recursos/libpdfium.so" ] || { echo "Falta $recursos: herramientas/recursos.sh ${recursos#recursos/}" >&2; exit 1; }
   CARACTERISTICAS=()
-  [ "$VARIANTE" = play ] && CARACTERISTICAS=(--features play)
+  [ "$VARIANTE" = play ] && CARACTERISTICAS=(--no-default-features --features play)
+  # Solo para pruebas (herramientas/probar-actualizacion.sh): PDF_EPUB_FEATURES=pruebas-actualizacion
+  [ -n "${PDF_EPUB_FEATURES:-}" ] && CARACTERISTICAS+=(--features "$PDF_EPUB_FEATURES")
   cargo ndk -t "$abi" --platform "$MIN_SDK" rustc -p pdf-epub-app --lib --profile android --crate-type cdylib \
     "${CARACTERISTICAS[@]}"
   mkdir -p "$OUT/lib/$abi"

@@ -67,6 +67,7 @@ fn java_bool(metodo: &'static str) -> bool {
     con_actividad(|env, a| match metodo {
         "tieneAccesoTotal" => env.call_method(a, jni_str!("tieneAccesoTotal"), jni_sig!("()Z"), &[])?.z(),
         "cancelacionPedida" => env.call_method(a, jni_str!("cancelacionPedida"), jni_sig!("()Z"), &[])?.z(),
+        "puedeInstalarApks" => env.call_method(a, jni_str!("puedeInstalarApks"), jni_sig!("()Z"), &[])?.z(),
         _ => Ok(false),
     })
     .unwrap_or(false)
@@ -111,6 +112,24 @@ pub fn copiar(texto: &str) {
 pub fn tamano_letra() -> i32 {
     let escala = con_actividad(|env, a| env.call_method(a, jni_str!("escalaLetra"), jni_sig!("()F"), &[])?.f());
     escala.filter(|e| e.is_finite() && *e > 0.0).map_or(100, |e| (e * 100.0).round() as i32)
+}
+
+/// Actualizador: ¿se puede abrir el instalador de Android? («Instalar apps desconocidas»)
+#[cfg(feature = "actualizador")]
+pub fn puede_instalar_apks() -> bool {
+    java_bool("puedeInstalarApks")
+}
+
+/// Actualizador: abre los ajustes de «Instalar apps desconocidas» de la app.
+#[cfg(feature = "actualizador")]
+pub fn pedir_permiso_instalar() {
+    java_v!("pedirPermisoInstalar");
+}
+
+/// Actualizador: abre el instalador de Android con el APK ya comprobado.
+#[cfg(feature = "actualizador")]
+pub fn instalar_apk(ruta: &std::path::Path) {
+    java_textos!("instalarApk", "(Ljava/lang/String;)V", &ruta.to_string_lossy());
 }
 
 fn acceso_total() -> bool {

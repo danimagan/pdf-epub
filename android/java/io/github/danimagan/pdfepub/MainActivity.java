@@ -494,6 +494,42 @@ public class MainActivity extends NativeActivity {
         ServicioConversion.progreso(this, titulo, texto, milesimas);
     }
 
+    // ---- Actualizaciones (solo la variante de GitHub: la de Google Play se actualiza por Play) ----
+
+    /** ¿Puede esta app abrir el instalador de Android? («Instalar apps desconocidas», desde Android 8) */
+    public boolean puedeInstalarApks() {
+        return Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls();
+    }
+
+    /** Abre los ajustes de «Instalar apps desconocidas» de esta app. */
+    public void pedirPermisoInstalar() {
+        runOnUiThread(() -> {
+            try {
+                startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + getPackageName())));
+            } catch (Exception e) {
+                Log.w(ETIQUETA, "no se pueden abrir los ajustes de instalar apps", e);
+            }
+        });
+    }
+
+    /**
+     * Abre el instalador de Android con el APK nuevo, ya descargado y comprobado (suma SHA-256 y firma minisign) por
+     * Rust. Android comprueba además que esté firmado con la misma clave que la app instalada.
+     */
+    public void instalarApk(String ruta) {
+        runOnUiThread(() -> {
+            try {
+                Intent i = new Intent(Intent.ACTION_VIEW);
+                i.setDataAndType(ProveedorArchivos.uriApk(this, new File(ruta)), "application/vnd.android.package-archive");
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivity(i);
+            } catch (Exception e) {
+                Log.w(ETIQUETA, "no se puede abrir el instalador", e);
+            }
+        });
+    }
+
     /** Fin de la tanda: quita la notificación de progreso y pone la del final (al tocarla abre el EPUB, si es uno). */
     public void terminar(String canal, String titulo, String texto, String epub) {
         ServicioConversion.terminar(this, canal, titulo, texto, epub);

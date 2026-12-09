@@ -2,13 +2,14 @@
 // En Fluent, cada opción es una tarjeta como en Configuración de Windows 11; en Material, una lista como en Android.
 
 import { Button, ComboBox, ScrollView, SpinBox, Switch } from "std-widgets.slint";
-import { Ajustes, Estilo, Iconos } from "../tema.slint";
+import { Actualizacion, Ajustes, Estilo, FaseActualizacion, Iconos, Textos } from "../tema.slint";
 import { BarraSuperior, FilaAjuste, GrupoAjustes, TituloSeccion } from "@estilo/estilo.slint";
 
 export component PantallaConfiguracion {
     in_out property <Ajustes> ajustes;
     in property <string> version;
-    in property <string> estado_actualizacion;   // «», «Buscando…», «Tienes la última versión»…
+    in property <Actualizacion> actualizacion;
+    in property <bool> con_actualizador: true;   // la variante de Google Play no lleva actualizador
     in property <bool> en_android;
     in property <int> tamano_sistema: 100;   // el tamaño del texto del sistema, en %
     callback cambiados();
@@ -270,7 +271,7 @@ export component PantallaConfiguracion {
                             }
                         }
                     }
-                    FilaAjuste {
+                    if root.con_actualizador : FilaAjuste {
                         icono: Iconos.actualizaciones;
                         titulo: @tr("Buscar actualizaciones al abrir");
                         descripcion: @tr("Una vez al día como mucho. Solo se instalan si la firma es correcta");
@@ -280,15 +281,26 @@ export component PantallaConfiguracion {
                             toggled => { root.ajustes.actualizaciones = self.checked; root.cambiados(); }
                         }
                     }
-                    FilaAjuste {
+                    if root.con_actualizador : FilaAjuste {
                         icono: Iconos.actualizar;
                         titulo: @tr("Versión {0}", root.version);
-                        descripcion: root.estado_actualizacion;
+                        descripcion: Textos.actualizacion(root.actualizacion);
                         Button {
                             accessible_label: @tr("Versión {0}", root.version);
                             text: @tr("Buscar ahora");
+                            // No mientras busca, descarga o instala
+                            enabled: root.actualizacion.fase != FaseActualizacion.buscando
+                                && root.actualizacion.fase != FaseActualizacion.descargando
+                                && root.actualizacion.fase != FaseActualizacion.comprobando
+                                && root.actualizacion.fase != FaseActualizacion.esperando
+                                && root.actualizacion.fase != FaseActualizacion.instalando;
                             clicked => { root.buscar_actualizaciones(); }
                         }
+                    }
+                    if !root.con_actualizador : FilaAjuste {
+                        icono: Iconos.actualizar;
+                        titulo: @tr("Versión {0}", root.version);
+                        descripcion: @tr("Las actualizaciones llegan por Google Play");
                     }
                     FilaAjuste {
                         icono: Iconos.info;

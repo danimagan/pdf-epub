@@ -1,92 +1,150 @@
 // Pantalla de inicio: zona para soltar PDF o carpetas y los dos botones para elegirlos.
 
-import { Button } from "std-widgets.slint";
-import { Ajustes, Estilo, Iconos } from "../tema.slint";
+import { Button, ProgressIndicator } from "std-widgets.slint";
+import { Actualizacion, Ajustes, Estilo, FalloActualizacion, FaseActualizacion, Iconos, Textos } from "../tema.slint";
 import { BarraSuperior, BotonIcono } from "@estilo/estilo.slint";
 
-/// Aviso de versión nueva (InfoBar en Fluent, banner en Material).
-component AvisoActualizacion {
-    in property <string> version;
+/// Botones del aviso de actualización, según en qué esté.
+component BotonesActualizacion inherits HorizontalLayout {
+    in property <Actualizacion> a;
+    callback actualizar();
+    callback novedades();
+    callback cancelar();
+
+    spacing: 8px;
+    if root.a.fase == FaseActualizacion.disponible || root.a.fase == FaseActualizacion.actualizada : Button {
+        text: @tr("Novedades");
+        clicked => { root.novedades(); }
+    }
+    if root.a.fase == FaseActualizacion.disponible || root.a.fase == FaseActualizacion.permiso : Button {
+        text: root.a.solo_descargar ? @tr("Descargar") : @tr("Actualizar");
+        primary: true;
+        clicked => { root.actualizar(); }
+    }
+    if root.a.fase == FaseActualizacion.descargando : Button {
+        text: @tr("Cancelar");
+        clicked => { root.cancelar(); }
+    }
+    // Tras un fallo se puede volver a intentar; si la firma no coincide, no: la misma descarga volvería a fallar
+    if root.a.fase == FaseActualizacion.error && root.a.fallo != FalloActualizacion.firma : Button {
+        text: root.a.fallo == FalloActualizacion.instalar ? @tr("Descargar") : @tr("Reintentar");
+        primary: true;
+        clicked => { root.a.fallo == FalloActualizacion.instalar ? root.novedades() : root.actualizar(); }
+    }
+}
+
+/// Aviso de versión nueva (InfoBar en Fluent, banner en Material): disponible, descargando, comprobando, error…
+component AvisoActualizacion inherits Rectangle {
+    in property <Actualizacion> a;
     callback actualizar();
     callback descartar();
+    callback novedades();
+    callback cancelar();
+
+    property <bool> con_error: root.a.fase == FaseActualizacion.error;
+    property <bool> bien: root.a.fase == FaseActualizacion.actualizada;
+    // Mientras descarga o instala no se puede esconder
+    property <bool> se_puede_cerrar: root.a.fase != FaseActualizacion.descargando
+        && root.a.fase != FaseActualizacion.comprobando && root.a.fase != FaseActualizacion.instalando;
+    property <image> icono: root.con_error ? Iconos.error : root.bien ? Iconos.correcto : Iconos.actualizar;
+    property <brush> color_icono: root.con_error ? Estilo.error : root.bien ? Estilo.exito : Estilo.acento;
+    property <brush> color_texto: root.con_error ? Estilo.en_error_fondo
+        : root.bien ? Estilo.en_exito_fondo : Estilo.en_acento_suave;
 
     accessible_role: groupbox;
-    accessible_label: @tr("Hay una versión nueva: {0}", root.version);
+    accessible_label: Textos.actualizacion(root.a);
 
-    Rectangle {
-        border_radius: Estilo.radio_capa;
-        background: Estilo.acento_suave;
-        border_width: Estilo.estado_en_circulo ? 0px : 1px;
-        border_color: Estilo.borde_capa;
-    }
-    // Escritorio (InfoBar): todo en una fila
-    if !Estilo.compacto : HorizontalLayout {
-        padding_left: 16px;
-        padding_right: 8px;
-        padding_top: 8px;
-        padding_bottom: 8px;
-        spacing: 12px;
-        Image {
-            cross_axis_self_alignment: center;
-            width: 20px;
-            source: Iconos.actualizar;
-            colorize: Estilo.acento;
-        }
-        Text {
-            horizontal_stretch: 1;
-            vertical_alignment: center;
-            text: @tr("Hay una versión nueva: {0}", root.version);
-            font_size: Estilo.letra_cuerpo;
-            font_weight: Estilo.peso_fuerte;
-            color: Estilo.en_acento_suave;
-            wrap: word_wrap;
-        }
-        Button {
-            cross_axis_self_alignment: center;
-            text: @tr("Actualizar");
-            primary: true;
-            clicked => { root.actualizar(); }
-        }
-        BotonIcono {
-            cross_axis_self_alignment: center;
-            icono: Iconos.cerrar;
-            etiqueta: @tr("Ahora no");
-            clicked => { root.descartar(); }
-        }
-    }
-    // Móvil (banner de Material 3): el texto arriba y las acciones debajo, a la derecha
-    if Estilo.compacto : VerticalLayout {
-        padding: 16px;
-        padding_bottom: 8px;
-        spacing: 8px;
-        HorizontalLayout {
-            spacing: 16px;
+    // El fondo es el propio aviso; su alto, el de lo que tiene dentro
+    border_radius: Estilo.radio_capa;
+    background: root.con_error ? Estilo.error_fondo : root.bien ? Estilo.exito_fondo : Estilo.acento_suave;
+    border_width: Estilo.estado_en_circulo ? 0px : 1px;
+    border_color: Estilo.borde_capa;
+
+    VerticalLayout {
+        // Escritorio (InfoBar): todo en una fila
+        if !Estilo.compacto : HorizontalLayout {
+            padding_left: 16px;
+            padding_right: 8px;
+            padding_top: 8px;
+            padding_bottom: 8px;
+            spacing: 12px;
             Image {
                 cross_axis_self_alignment: center;
-                width: 24px;
-                source: Iconos.actualizar;
-                colorize: Estilo.acento;
+                width: 20px;
+                source: root.icono;
+                colorize: root.color_icono;
             }
-            Text {
+            VerticalLayout {
                 horizontal_stretch: 1;
-                vertical_alignment: center;
-                text: @tr("Hay una versión nueva: {0}", root.version);
-                font_size: Estilo.letra_cuerpo;
-                color: Estilo.en_acento_suave;
-                wrap: word_wrap;
+                alignment: center;
+                spacing: 4px;
+                Text {
+                    text: Textos.actualizacion(root.a);
+                    font_size: Estilo.letra_cuerpo;
+                    font_weight: Estilo.peso_fuerte;
+                    color: root.color_texto;
+                    wrap: word_wrap;
+                }
+                if root.a.fase == FaseActualizacion.descargando : ProgressIndicator {
+                    indeterminate: root.a.total <= 0;
+                    progress: root.a.total > 0 ? root.a.descargado / root.a.total : 0;
+                }
             }
-        }
-        HorizontalLayout {
-            alignment: end;
-            spacing: 8px;
-            Button {
-                text: @tr("Ahora no");
+            BotonesActualizacion {
+                cross_axis_self_alignment: center;
+                a: root.a;
+                actualizar => { root.actualizar(); }
+                novedades => { root.novedades(); }
+                cancelar => { root.cancelar(); }
+            }
+            if root.se_puede_cerrar : BotonIcono {
+                cross_axis_self_alignment: center;
+                icono: Iconos.cerrar;
+                etiqueta: @tr("Ahora no");
                 clicked => { root.descartar(); }
             }
-            Button {
-                text: @tr("Actualizar");
-                primary: true;
-                clicked => { root.actualizar(); }
+        }
+        // Móvil (banner de Material 3): el texto arriba y las acciones debajo, a la derecha
+        if Estilo.compacto : VerticalLayout {
+            padding: 16px;
+            padding_bottom: 8px;
+            spacing: 8px;
+            HorizontalLayout {
+                spacing: 16px;
+                Image {
+                    cross_axis_self_alignment: start;
+                    width: 24px;
+                    source: root.icono;
+                    colorize: root.color_icono;
+                }
+                VerticalLayout {
+                    horizontal_stretch: 1;
+                    spacing: 4px;
+                    Text {
+                        text: Textos.actualizacion(root.a);
+                        font_size: Estilo.letra_cuerpo;
+                        color: root.color_texto;
+                        wrap: word_wrap;
+                    }
+                }
+            }
+            if root.a.fase == FaseActualizacion.descargando : ProgressIndicator {
+                indeterminate: root.a.total <= 0;
+                progress: root.a.total > 0 ? root.a.descargado / root.a.total : 0;
+            }
+            HorizontalLayout {
+                alignment: end;
+                spacing: 8px;
+                if root.se_puede_cerrar : Button {
+                    text: root.a.fase == FaseActualizacion.disponible ? @tr("Ahora no") : @tr("Cerrar");
+                    clicked => { root.descartar(); }
+                }
+                BotonesActualizacion {
+                    a: root.a;
+                    actualizar => { root.actualizar(); }
+                    novedades => { root.novedades(); }
+                    cancelar => { root.cancelar(); }
+                }
             }
         }
     }
@@ -142,7 +200,7 @@ component AvisoPermiso {
 
 export component PantallaInicio {
     in property <Ajustes> ajustes;
-    in property <string> version_nueva;   // «» si no hay actualización
+    in property <Actualizacion> actualizacion;
     in property <bool> arrastrando;       // hay archivos encima de la ventana
     in property <bool> en_android;
     in property <string> mensaje;         // aviso en la línea de abajo (p. ej., «ningún PDF»)
@@ -153,6 +211,8 @@ export component PantallaInicio {
     callback salir();
     callback actualizar();
     callback descartar_actualizacion();
+    callback novedades();
+    callback cancelar_actualizacion();
     callback dar_permiso();
     callback descartar_permiso();
 
@@ -187,14 +247,16 @@ export component PantallaInicio {
             }
         }
 
-        if root.version_nueva != "" : HorizontalLayout {
+        if root.actualizacion.visible : HorizontalLayout {
             padding_left: Estilo.margen;
             padding_right: Estilo.margen;
             padding_bottom: 12px;
             AvisoActualizacion {
-                version: root.version_nueva;
+                a: root.actualizacion;
                 actualizar => { root.actualizar(); }
                 descartar => { root.descartar_actualizacion(); }
+                novedades => { root.novedades(); }
+                cancelar => { root.cancelar_actualizacion(); }
             }
         }
 

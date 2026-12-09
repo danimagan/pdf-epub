@@ -89,6 +89,11 @@ pub fn ejecutar() -> Result<(), Box<dyn std::error::Error>> {
     instancia::olvidar();
     drop(principal);
     trabajo.esperar(std::time::Duration::from_secs(5));
+    // Si se acaba de instalar una versión nueva (Linux), se abre ya, cuando esta ha soltado la ventana principal
+    #[cfg(feature = "actualizador")]
+    if let Some(app) = actualizaciones::reabrir() {
+        actualizaciones::abrir_la_nueva(&app);
+    }
     Ok(())
 }
 

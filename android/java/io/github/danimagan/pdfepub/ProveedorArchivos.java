@@ -14,10 +14,10 @@ import java.io.FileNotFoundException;
 /**
  * Da a otra app (el lector de libros) un EPUB convertido, con una dirección content:// que solo vale para esa app
  * y solo para leer (Android no deja pasar rutas file:// a otras apps). Hace lo mismo que FileProvider de AndroidX,
- * sin añadir esa biblioteca.
+ * sin añadir esa biblioteca. También da al instalador de Android el APK de una actualización.
  *
  * El proveedor no se exporta: solo se puede abrir una dirección que la propia app haya dado con permiso de lectura,
- * y solo si es un .epub que existe.
+ * y solo si es un .epub que existe o un .apk de la carpeta de actualizaciones de la app.
  */
 public class ProveedorArchivos extends ContentProvider {
     static Uri uri(Context c, File archivo) {
@@ -29,12 +29,31 @@ public class ProveedorArchivos extends ContentProvider {
                 .build();
     }
 
-    private static File archivo(Uri uri) throws FileNotFoundException {
-        if (uri.getPathSegments().size() != 2 || !"epub".equals(uri.getPathSegments().get(0))) {
-            throw new FileNotFoundException(uri.toString());
+    /** El APK de una actualización (lo descarga Rust en files/actualizacion). */
+    static Uri uriApk(Context c, File archivo) {
+        return new Uri.Builder()
+                .scheme("content")
+                .authority(c.getPackageName() + ".archivos")
+                .appendPath("apk")
+                .appendPath(archivo.getName())
+                .build();
+    }
+
+    private File archivo(Uri uri) throws FileNotFoundException {
+        if (uri.getPathSegments().size() != 2) throw new FileNotFoundException(uri.toString());
+        String tipo = uri.getPathSegments().get(0);
+        String ruta = uri.getPathSegments().get(1);
+        if ("apk".equals(tipo)) {
+            // Solo un nombre (sin carpetas) dentro de la carpeta de actualizaciones
+            File carpeta = new File(getContext().getFilesDir(), "actualizacion");
+            File f = new File(carpeta, ruta);
+            if (ruta.contains("/") || !ruta.toLowerCase().endsWith(".apk") || !f.isFile()) {
+                throw new FileNotFoundException(uri.toString());
+            }
+            return f;
         }
-        File f = new File(uri.getPathSegments().get(1));
-        if (!f.isAbsolute() || !f.getName().toLowerCase().endsWith(".epub") || !f.isFile()) {
+        File f = new File(ruta);
+        if (!"epub".equals(tipo) || !f.isAbsolute() || !f.getName().toLowerCase().endsWith(".epub") || !f.isFile()) {
             throw new FileNotFoundException(uri.toString());
         }
         return f;
@@ -53,6 +72,9 @@ public class ProveedorArchivos extends ContentProvider {
 
     @Override
     public String getType(Uri uri) {
+        if (uri.getPathSegments().size() == 2 && "apk".equals(uri.getPathSegments().get(0))) {
+            return "application/vnd.android.package-archive";
+        }
         return "application/epub+zip";
     }
 

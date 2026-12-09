@@ -81,13 +81,48 @@ fn recuento(v: &[Archivo]) -> Recuento {
 
 /// Deja la ventana en la pantalla pedida, con datos de ejemplo.
 pub fn preparar(v: &Ventana, escena: &str) {
-    v.set_version_nueva("".into());
+    v.set_actualizacion(Default::default());
     v.set_demo_arrastrando(false);
     v.set_filtrando(false);
     match escena {
         "inicio" => v.set_pantalla(Pantalla::Inicio),
         "inicio-actualizacion" => {
-            v.set_version_nueva("1.1.0".into());
+            v.set_actualizacion(Actualizacion {
+                fase: FaseActualizacion::Disponible,
+                version: "1.1.0".into(),
+                visible: true,
+                ..Default::default()
+            });
+            v.set_pantalla(Pantalla::Inicio);
+        }
+        "inicio-descargando" => {
+            v.set_actualizacion(Actualizacion {
+                fase: FaseActualizacion::Descargando,
+                version: "1.1.0".into(),
+                descargado: 12.4 * 1048576.0,
+                total: 31.0 * 1048576.0,
+                visible: true,
+                ..Default::default()
+            });
+            v.set_pantalla(Pantalla::Inicio);
+        }
+        "inicio-firma-mala" => {
+            v.set_actualizacion(Actualizacion {
+                fase: FaseActualizacion::Error,
+                fallo: FalloActualizacion::Firma,
+                version: "1.1.0".into(),
+                visible: true,
+                ..Default::default()
+            });
+            v.set_pantalla(Pantalla::Inicio);
+        }
+        "inicio-actualizada" => {
+            v.set_actualizacion(Actualizacion {
+                fase: FaseActualizacion::Actualizada,
+                version: "1.1.0".into(),
+                visible: true,
+                ..Default::default()
+            });
             v.set_pantalla(Pantalla::Inicio);
         }
         "inicio-arrastrando" => {
@@ -144,6 +179,9 @@ const ESCENAS: &[&str] = &[
     "inicio",
     "inicio-arrastrando",
     "inicio-actualizacion",
+    "inicio-descargando",
+    "inicio-firma-mala",
+    "inicio-actualizada",
     "convirtiendo",
     "resumen",
     "resumen-filtro",

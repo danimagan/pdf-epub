@@ -4,15 +4,15 @@
 // el estilo de los controles de Slint y la carpeta de "@estilo" (colores, letra, iconos y piezas propias).
 
 import { Palette } from "std-widgets.slint";
-import { Pantalla, Archivo, EstadoArchivo, Recuento, Ajustes, Estilo, Iconos, Textos } from "tema.slint";
+import { Pantalla, Archivo, EstadoArchivo, Recuento, Ajustes, Estilo, Iconos, Textos, Actualizacion } from "tema.slint";
 import { PantallaInicio } from "pantallas/inicio.slint";
 import { PantallaConvirtiendo } from "pantallas/convirtiendo.slint";
 import { PantallaResumen } from "pantallas/resumen.slint";
 import { PantallaConfiguracion } from "pantallas/configuracion.slint";
 import { PantallaAcerca } from "pantallas/acerca.slint";
 
-export { Pantalla, Archivo, EstadoArchivo, Recuento, Ajustes }
-export { Fase, Motivo, Textos } from "tema.slint";
+export { Pantalla, Archivo, EstadoArchivo, Recuento, Ajustes, Actualizacion }
+export { Fase, Motivo, Textos, FaseActualizacion, FalloActualizacion } from "tema.slint";
 export { Bandeja } from "bandeja.slint";
 
 export component Ventana inherits Window {
@@ -34,8 +34,9 @@ export component Ventana inherits Window {
 
     in_out property <Ajustes> ajustes;
     in property <string> version;
-    in property <string> version_nueva;
-    in property <string> estado_actualizacion;
+    // El actualizador (lo pone Rust; «Ahora no» esconde el aviso de Inicio)
+    in_out property <Actualizacion> actualizacion;
+    in property <bool> con_actualizador: true;
     in property <bool> en_android;
     in property <bool> demo_arrastrando;   // solo para las capturas de la maqueta
     in property <string> mensaje_inicio;   // p. ej., «No se ha encontrado ningún PDF…»
@@ -75,6 +76,8 @@ export component Ventana inherits Window {
     callback actualizar();
     callback descartar_actualizacion();
     callback buscar_actualizaciones();
+    callback novedades();
+    callback cancelar_actualizacion();
     callback filtrar(EstadoArchivo);
     callback abrir_epub(int);
     callback abrir_carpeta();
@@ -163,7 +166,7 @@ export component Ventana inherits Window {
 
         if root.pantalla == Pantalla.inicio : PantallaInicio {
             ajustes: root.ajustes;
-            version_nueva: root.version_nueva;
+            actualizacion: root.actualizacion;
             arrastrando: root.arrastrando_archivos || root.demo_arrastrando;
             en_android: root.en_android;
             mensaje: root.mensaje_inicio;
@@ -176,6 +179,8 @@ export component Ventana inherits Window {
             salir => { root.salir(); }
             actualizar => { root.actualizar(); }
             descartar_actualizacion => { root.descartar_actualizacion(); }
+            novedades => { root.novedades(); }
+            cancelar_actualizacion => { root.cancelar_actualizacion(); }
         }
         if root.pantalla == Pantalla.convirtiendo : PantallaConvirtiendo {
             archivos: root.cola;
@@ -208,7 +213,8 @@ export component Ventana inherits Window {
             ajustes <=> root.ajustes;
             tamano_sistema: root.tamano_sistema;
             version: root.version;
-            estado_actualizacion: root.estado_actualizacion;
+            actualizacion: root.actualizacion;
+            con_actualizador: root.con_actualizador;
             en_android: root.en_android;
             cambiados => { root.ajustes_cambiados(); }
             atras => { root.pantalla = root.anterior; }

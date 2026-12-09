@@ -335,6 +335,10 @@ msgid "Buscar ahora"
 msgstr "Busca ara"
 
 #: ui/pantallas/configuracion.slint
+msgid "Las actualizaciones llegan por Google Play"
+msgstr "Les actualitzacions arriben per Google Play"
+
+#: ui/pantallas/configuracion.slint
 msgid "Licencia, bibliotecas y créditos"
 msgstr "Llicència, biblioteques i crèdits"
 
@@ -367,16 +371,28 @@ msgid "Si sueltas más PDF, se añaden a la cola."
 msgstr "Si deixes anar més PDF, s'afegeixen a la cua."
 
 #: ui/pantallas/inicio.slint
-msgid "Hay una versión nueva: {0}"
-msgstr "Hi ha una versió nova: {0}"
+msgid "Novedades"
+msgstr "Novetats"
+
+#: ui/pantallas/inicio.slint
+msgid "Descargar"
+msgstr "Baixa"
 
 #: ui/pantallas/inicio.slint
 msgid "Actualizar"
 msgstr "Actualitza"
 
 #: ui/pantallas/inicio.slint
+msgid "Reintentar"
+msgstr "Torna-ho a provar"
+
+#: ui/pantallas/inicio.slint
 msgid "Ahora no"
 msgstr "Ara no"
+
+#: ui/pantallas/inicio.slint
+msgid "Cerrar"
+msgstr "Tanca"
 
 #: ui/pantallas/inicio.slint
 msgid "Falta un permiso"
@@ -623,6 +639,70 @@ msgid "No se ha podido leer {n} archivo."
 msgid_plural "No se han podido leer {n} archivos."
 msgstr[0] "No s'ha pogut llegir {n} fitxer."
 msgstr[1] "No s'han pogut llegir {n} fitxers."
+
+#: ui/tema.slint
+msgid "Buscando actualizaciones…"
+msgstr "S'estan cercant actualitzacions…"
+
+#: ui/tema.slint
+msgid "Tienes la última versión"
+msgstr "Tens l'última versió"
+
+#: ui/tema.slint
+msgid "No se ha podido buscar. ¿Hay conexión a internet?"
+msgstr "No s'ha pogut cercar. Hi ha connexió a internet?"
+
+#: ui/tema.slint
+msgid "Hay una versión nueva: {0}"
+msgstr "Hi ha una versió nova: {0}"
+
+#: ui/tema.slint
+msgid "Descargando la versión {0}: {1} de {2}"
+msgstr "S'està baixant la versió {0}: {1} de {2}"
+
+#: ui/tema.slint
+msgid "Descargando la versión {0}…"
+msgstr "S'està baixant la versió {0}…"
+
+#: ui/tema.slint
+msgid "Comprobando la firma de la versión {0}…"
+msgstr "S'està comprovant la signatura de la versió {0}…"
+
+#: ui/tema.slint
+msgid "La versión {0} se instalará cuando termine la conversión"
+msgstr "La versió {0} s'instal·larà quan acabi la conversió"
+
+#: ui/tema.slint
+msgid "Instalando la versión {0}…"
+msgstr "S'està instal·lant la versió {0}…"
+
+#: ui/tema.slint
+msgid "Para instalar la versión {0}, permite «Instalar apps desconocidas» a pdf->epub en los ajustes de Android y vuelve aquí"
+msgstr "Per instal·lar la versió {0}, permet «Instal·la aplicacions desconegudes» a pdf->epub a la configuració d'Android i torna aquí"
+
+#: ui/tema.slint
+msgid "La descarga de la versión {0} no coincide con su firma: no se ha instalado nada"
+msgstr "La baixada de la versió {0} no coincideix amb la seva signatura: no s'ha instal·lat res"
+
+#: ui/tema.slint
+msgid "No se ha podido descargar la versión {0}"
+msgstr "No s'ha pogut baixar la versió {0}"
+
+#: ui/tema.slint
+msgid "No se ha podido guardar la descarga de la versión {0}"
+msgstr "No s'ha pogut desar la baixada de la versió {0}"
+
+#: ui/tema.slint
+msgid "No se ha instalado la versión {0}: se ha cancelado"
+msgstr "No s'ha instal·lat la versió {0}: s'ha cancel·lat"
+
+#: ui/tema.slint
+msgid "No se ha podido instalar la versión {0}"
+msgstr "No s'ha pogut instal·lar la versió {0}"
+
+#: ui/tema.slint
+msgid "Actualizada a la versión {0}"
+msgstr "Actualitzada a la versió {0}"
 
 #: ui/tema.slint
 msgid "{0} min {1} s"

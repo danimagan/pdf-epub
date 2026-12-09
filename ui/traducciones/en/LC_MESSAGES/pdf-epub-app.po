@@ -335,6 +335,10 @@ msgid "Buscar ahora"
 msgstr "Check now"
 
 #: ui/pantallas/configuracion.slint
+msgid "Las actualizaciones llegan por Google Play"
+msgstr "Updates come through Google Play"
+
+#: ui/pantallas/configuracion.slint
 msgid "Licencia, bibliotecas y créditos"
 msgstr "License, libraries and credits"
 
@@ -367,16 +371,28 @@ msgid "Si sueltas más PDF, se añaden a la cola."
 msgstr "If you drop more PDFs, they are added to the queue."
 
 #: ui/pantallas/inicio.slint
-msgid "Hay una versión nueva: {0}"
-msgstr "A new version is available: {0}"
+msgid "Novedades"
+msgstr "What's new"
+
+#: ui/pantallas/inicio.slint
+msgid "Descargar"
+msgstr "Download"
 
 #: ui/pantallas/inicio.slint
 msgid "Actualizar"
 msgstr "Update"
 
 #: ui/pantallas/inicio.slint
+msgid "Reintentar"
+msgstr "Try again"
+
+#: ui/pantallas/inicio.slint
 msgid "Ahora no"
 msgstr "Not now"
+
+#: ui/pantallas/inicio.slint
+msgid "Cerrar"
+msgstr "Close"
 
 #: ui/pantallas/inicio.slint
 msgid "Falta un permiso"
@@ -623,6 +639,70 @@ msgid "No se ha podido leer {n} archivo."
 msgid_plural "No se han podido leer {n} archivos."
 msgstr[0] "Couldn't read {n} file."
 msgstr[1] "Couldn't read {n} files."
+
+#: ui/tema.slint
+msgid "Buscando actualizaciones…"
+msgstr "Checking for updates…"
+
+#: ui/tema.slint
+msgid "Tienes la última versión"
+msgstr "You have the latest version"
+
+#: ui/tema.slint
+msgid "No se ha podido buscar. ¿Hay conexión a internet?"
+msgstr "Couldn't check. Are you connected to the internet?"
+
+#: ui/tema.slint
+msgid "Hay una versión nueva: {0}"
+msgstr "A new version is available: {0}"
+
+#: ui/tema.slint
+msgid "Descargando la versión {0}: {1} de {2}"
+msgstr "Downloading version {0}: {1} of {2}"
+
+#: ui/tema.slint
+msgid "Descargando la versión {0}…"
+msgstr "Downloading version {0}…"
+
+#: ui/tema.slint
+msgid "Comprobando la firma de la versión {0}…"
+msgstr "Checking the signature of version {0}…"
+
+#: ui/tema.slint
+msgid "La versión {0} se instalará cuando termine la conversión"
+msgstr "Version {0} will be installed when the conversion finishes"
+
+#: ui/tema.slint
+msgid "Instalando la versión {0}…"
+msgstr "Installing version {0}…"
+
+#: ui/tema.slint
+msgid "Para instalar la versión {0}, permite «Instalar apps desconocidas» a pdf->epub en los ajustes de Android y vuelve aquí"
+msgstr "To install version {0}, allow “Install unknown apps” for pdf->epub in Android settings and come back here"
+
+#: ui/tema.slint
+msgid "La descarga de la versión {0} no coincide con su firma: no se ha instalado nada"
+msgstr "The download of version {0} doesn't match its signature: nothing has been installed"
+
+#: ui/tema.slint
+msgid "No se ha podido descargar la versión {0}"
+msgstr "Couldn't download version {0}"
+
+#: ui/tema.slint
+msgid "No se ha podido guardar la descarga de la versión {0}"
+msgstr "Couldn't save the download of version {0}"
+
+#: ui/tema.slint
+msgid "No se ha instalado la versión {0}: se ha cancelado"
+msgstr "Version {0} wasn't installed: it was cancelled"
+
+#: ui/tema.slint
+msgid "No se ha podido instalar la versión {0}"
+msgstr "Couldn't install version {0}"
+
+#: ui/tema.slint
+msgid "Actualizada a la versión {0}"
+msgstr "Updated to version {0}"
 
 #: ui/tema.slint
 msgid "{0} min {1} s"
