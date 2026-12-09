@@ -36,5 +36,5 @@ en la tabla de estado de ese plan.
 - Releases: `SHA256SUMS.txt`, firmas minisign `.minisig` y atestación de procedencia. El actualizador solo
   instala si coinciden la suma y la firma.
 - Las claves (minisign, keystore del APK) nunca entran en el repositorio.
-- Interfaz con Slint (estilo Material 3) y licencia *royalty-free* de Slint: el diálogo «Acerca de» incluye
-  `AboutSlint`.
+- Interfaz con Slint, con el estilo nativo de cada sistema (Fluent en Windows y Linux, Material en Android), y
+  licencia *royalty-free* de Slint: el diálogo «Acerca de» incluye `AboutSlint`.

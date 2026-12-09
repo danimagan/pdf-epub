@@ -16,7 +16,8 @@ Cada EPUB se guarda junto a su PDF, con el mismo nombre.
 Opciones:
   --modo <auto|texto|paginas>
                        texto adaptable o páginas como imagen (por defecto: según el PDF;
-                       si casi no tiene texto, como un cómic o un escaneado, páginas como imagen)
+                       los escaneados pasan por el OCR, y lo que casi no tiene texto, como
+                       un cómic, va como páginas)
   --sustituir          sustituye el .epub si ya existe (por defecto se deja)
   --numerar            si ya existe, crea «nombre (2).epub»
   --sin-subcarpetas    en las carpetas, no entra en las subcarpetas
