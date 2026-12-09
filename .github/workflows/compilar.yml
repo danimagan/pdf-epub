@@ -419,7 +419,9 @@ jobs:
         run: |
           v="${GITHUB_REF_NAME#v}"
           seccion() { [ -f "$1" ] && awk -v v="$v" '$0 ~ "^## .*" v {s=1; next} /^## / {s=0} s' "$1"; }
-          notas="$(seccion CHANGELOG.md || true)"
+          # Los enlaces relativos del CHANGELOG (README.md, SECURITY.md…) no funcionan en la página de la Release
+          raiz="https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/"
+          notas="$(seccion CHANGELOG.md | sed -E "s#\]\(([^):]+\.md)#](${raiz}\1#g" || true)"
           a="dist/pdf-epub"
           archivos=(
             "$a-$v-windows-x64-instalador.exe#Windows · Instalador (.exe)"
@@ -433,7 +435,8 @@ jobs:
           )
           for f in dist/INSTALAR-*.md dist/INSTALAR-*.txt; do [ -f "$f" ] && archivos+=("$f"); done
           for f in dist/*.minisig; do archivos+=("$f"); done
-          borrador=()
-          [ "$PRIVADO" = true ] && borrador=(--draft)
-          gh release create "$GITHUB_REF_NAME" "${archivos[@]}" "${borrador[@]}" \
+          # Con el repositorio privado, borrador; con el público, versión estable marcada como la última
+          tipo=(--latest)
+          [ "$PRIVADO" = true ] && tipo=(--draft)
+          gh release create "$GITHUB_REF_NAME" "${archivos[@]}" "${tipo[@]}" \
             --title "Conversor PDF a EPUB $GITHUB_REF_NAME" --notes "${notas:-Conversor PDF a EPUB $v}"

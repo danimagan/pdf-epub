@@ -4,7 +4,7 @@
 
 Tots els canvis importants de **Conversor PDF a EPUB** (**pdf->epub**) s'anoten aquí. El format segueix [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) i el projecte fa servir [Versionament Semàntic](https://semver.org/lang/ca/).
 
-## [1.0.0] - sense publicar
+## [1.0.0] - 2026-12-09
 
 Primera versió pública: converteix PDF a EPUB 3 sense connexió a Windows, Linux i Android.
 
