@@ -53,13 +53,20 @@ pub fn escribir(libro: &LibroFijo, destino: &std::path::Path) -> Result<(), Erro
         let portada = if i == 0 { " properties=\"cover-image\"" } else { "" };
         manifiesto.push_str(&format!("<item id=\"img{}\" href=\"{img}\" media-type=\"{}\"{portada}/>\n", i + 1, tipo(p.extension)));
         let texto_alt = if i == 0 { tx.portada.to_string() } else { format!("{} {}", tx.pagina, i + 1) };
+        // La página se dibuja con un SVG que ocupa el 100 % de la pantalla (lo mismo que hace Calibre con los cómics), y
+        // no con medidas fijas en píxeles. Los lectores de maquetación fija toman el tamaño de la etiqueta `viewport`;
+        // los que no la entienden (el visor de Calibre, entre otros) ajustan la imagen a la ventana. Con una altura
+        // fija de 1600 px, el visor de Calibre partía cada página en dos: la imagen y otra en blanco.
         let x = format!(
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE html>\n<html xmlns=\"http://www.w3.org/1999/xhtml\" \
              xmlns:epub=\"http://www.idpf.org/2007/ops\" xml:lang=\"{lang}\" lang=\"{lang}\">\n<head>\n<meta charset=\"UTF-8\"/>\n\
              <meta name=\"viewport\" content=\"width={w}, height={h}\"/>\n<title>{t}</title>\n\
-             <style>html,body{{margin:0;padding:0;width:{w}px;height:{h}px;}}img{{display:block;width:{w}px;height:{h}px;}}</style>\n\
+             <style>html,body{{margin:0;padding:0;width:100%;height:100%;overflow:hidden;}}\
+             span{{position:absolute;}}svg{{display:block;width:100%;height:100%;}}</style>\n\
              </head>\n<body>\n<span epub:type=\"pagebreak\" role=\"doc-pagebreak\" id=\"pag{n}\" aria-label=\"{n}\"></span>\
-             <img src=\"{img}\" alt=\"{t}\"/>\n</body>\n</html>\n",
+             <svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" version=\"1.1\" \
+             width=\"100%\" height=\"100%\" viewBox=\"0 0 {w} {h}\" preserveAspectRatio=\"xMidYMid meet\" role=\"img\" \
+             aria-label=\"{t}\"><image width=\"{w}\" height=\"{h}\" xlink:href=\"{img}\"/></svg>\n</body>\n</html>\n",
             w = p.ancho,
             h = p.alto,
             t = xml(&texto_alt),
@@ -67,7 +74,10 @@ pub fn escribir(libro: &LibroFijo, destino: &std::path::Path) -> Result<(), Erro
         );
         let nombre = nombre_pagina(i);
         poner(&mut z, &format!("OEBPS/{nombre}"), x.as_bytes(), comprimido)?;
-        manifiesto.push_str(&format!("<item id=\"p{}\" href=\"{nombre}\" media-type=\"application/xhtml+xml\"/>\n", i + 1));
+        manifiesto.push_str(&format!(
+            "<item id=\"p{}\" href=\"{nombre}\" media-type=\"application/xhtml+xml\" properties=\"svg\"/>\n",
+            i + 1
+        ));
         lomo.push_str(&format!("<itemref idref=\"p{}\"/>\n", i + 1));
     }
 

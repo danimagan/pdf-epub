@@ -16,7 +16,8 @@ export { Fase, Motivo, Textos } from "tema.slint";
 
 export component Ventana inherits Window {
     title: @tr("Conversor PDF a EPUB");
-    icon: Iconos.libro;
+    // El icono de la app (ui/icono/). En Windows, main.rs pone además el del ejecutable, con un tamaño para cada escala
+    icon: @image-url("icono/png/pdf-epub-128.png");
     background: Estilo.fondo;
     default_font_size: Estilo.letra_cuerpo;
     preferred_width: 760px;

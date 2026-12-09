@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <!-- Icono adaptativo de Android: el dibujo cabe en la zona segura (círculo de 66 de diámetro en el centro) -->
+  <g transform="translate(54 54) scale(0.27) translate(-128 -125)">
+    <path d="M124 74 C104 62 76 58 48 62 V176 C76 172 104 176 124 188 Z" fill="#F8FAFC"/>
+    <path d="M132 74 C152 62 180 58 208 62 V176 C180 172 152 176 132 188 Z" fill="#E2E8F0"/>
+    <g stroke="#94A3B8" stroke-width="6" stroke-linecap="round" fill="none">
+      <path d="M64 88 C80 86 96 88 110 94"/><path d="M64 110 C80 108 96 110 110 116"/><path d="M64 132 C80 130 96 132 110 138"/>
+    </g>
+    <circle cx="190" cy="186" r="46" fill="#111a2b"/>
+    <circle cx="190" cy="186" r="38" fill="#2563EB"/>
+    <path d="M170 186 H206 M192 170 L208 186 L192 202" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

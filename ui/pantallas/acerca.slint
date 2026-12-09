@@ -66,16 +66,11 @@ export component PantallaAcerca {
 
                 HorizontalLayout {
                     spacing: 16px;
-                    Rectangle {
+                    Image {
                         width: 64px;
                         height: 64px;
-                        border_radius: Estilo.estado_en_circulo ? 18px : Estilo.radio_capa;
-                        background: Estilo.acento;
-                        Image {
-                            width: 36px;
-                            source: Iconos.libro;
-                            colorize: Estilo.en_acento;
-                        }
+                        source: @image-url("../icono/pdf-epub.svg");
+                        accessible_role: none;
                     }
                     VerticalLayout {
                         alignment: center;

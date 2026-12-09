@@ -20,6 +20,10 @@ arboard = { version = "3", default-features = false }
 sys-locale = "0.3"
 image = { version = "0.25", default-features = false, features = ["png"] }
 
+# Nombre del programa que abre los .epub (AssocQueryStringW). Ya lo usan winit y rfd: no añade nada nuevo
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_UI_Shell"] }
+
 [dev-dependencies]
 # Backend de pruebas oficial de Slint (misma versión que Slint): simula clics en las pruebas
 i-slint-backend-testing = "=1.19.1"

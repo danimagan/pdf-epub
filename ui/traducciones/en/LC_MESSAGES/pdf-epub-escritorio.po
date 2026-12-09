@@ -22,6 +22,14 @@ msgstr "Finished"
 msgid "Abrir el EPUB"
 msgstr "Open the EPUB"
 
+#: ui/componentes.slint
+msgid "Volver a mostrar todos los archivos"
+msgstr "Show all files again"
+
+#: ui/componentes.slint
+msgid "Mostrar solo los archivos de este tipo"
+msgstr "Show only files of this kind"
+
 #: ui/estilos/fluent/estilo.slint
 msgid "Iconos (Microsoft, licencia MIT)"
 msgstr "Icons (Microsoft, MIT license)"
@@ -415,8 +423,16 @@ msgid "Copiar resumen"
 msgstr "Copy summary"
 
 #: ui/pantallas/resumen.slint
+msgid "Copiar al portapapeles la lista de archivos con su resultado"
+msgstr "Copy the list of files and their results to the clipboard"
+
+#: ui/pantallas/resumen.slint
 msgid "Abrir carpeta"
 msgstr "Open folder"
+
+#: ui/pantallas/resumen.slint
+msgid "Abrir la carpeta donde se han guardado los EPUB"
+msgstr "Open the folder where the EPUBs were saved"
 
 #: ui/pantallas/resumen.slint
 msgid "Abrir EPUB"
@@ -509,6 +525,14 @@ msgstr "PDF files"
 #: ui/tema.slint
 msgid "No se ha encontrado ningún PDF en lo que has elegido."
 msgstr "No PDF was found in what you chose."
+
+#: ui/tema.slint
+msgid "Abrir el EPUB con el programa predeterminado para leer libros"
+msgstr "Open the EPUB with the default e-book reader"
+
+#: ui/tema.slint
+msgid "Abrir el EPUB con {0}, el programa predeterminado para leer libros"
+msgstr "Open the EPUB with {0}, the default e-book reader"
 
 #: ui/tema.slint
 msgid "{0} min {1} s"

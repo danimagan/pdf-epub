@@ -124,6 +124,7 @@ export component PantallaResumen {
                 cross_axis_self_alignment: center;
                 icono: Iconos.copiar;
                 etiqueta: @tr("Copiar resumen");
+                ayuda: @tr("Copiar al portapapeles la lista de archivos con su resultado");
                 clicked => { root.copiar_resumen(); }
             }
             if !root.estrecha : Button {
@@ -131,6 +132,7 @@ export component PantallaResumen {
                 colorize_icon: true;
                 text: @tr("Copiar resumen");
                 clicked => { root.copiar_resumen(); }
+                Tooltip { text: @markdown("\{@tr("Copiar al portapapeles la lista de archivos con su resultado")}"); }
             }
             Rectangle { horizontal_stretch: 1; }
             Button {
@@ -138,12 +140,14 @@ export component PantallaResumen {
                 colorize_icon: true;
                 text: @tr("Abrir carpeta");
                 clicked => { root.abrir_carpeta(); }
+                Tooltip { text: @markdown("\{@tr("Abrir la carpeta donde se han guardado los EPUB")}"); }
             }
             if root.total == 1 && root.correctos == 1 : Button {
                 icon: Iconos.abrir;
                 colorize_icon: true;
                 text: @tr("Abrir EPUB");
                 clicked => { root.abrir_epub(0); }
+                Tooltip { text: @markdown("\{Textos.ayuda_abrir_epub}"); }
             }
             Button {
                 icon: Iconos.inicio;

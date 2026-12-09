@@ -75,6 +75,7 @@ export component FilaArchivo {
                 cross_axis_self_alignment: center;
                 icono: Iconos.abrir;
                 etiqueta: @tr("Abrir el EPUB");
+                ayuda: Textos.ayuda_abrir_epub;
                 clicked => { root.abrir(); }
             }
         }
@@ -120,6 +121,10 @@ export component TarjetaEstado {
         border_color: Estilo.texto;
     }
     toque := TouchArea { clicked => { root.pulsada(); } }
+    Tooltip {
+        text: @markdown("\{root.seleccionada ? @tr("Volver a mostrar todos los archivos")
+            : @tr("Mostrar solo los archivos de este tipo")}");
+    }
     foco := FocusScope {
         // Sin esto, la primera pulsación del ratón solo daba el foco y no llegaba al TouchArea (hacía falta doble clic)
         focus_on_click: false;

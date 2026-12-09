@@ -112,6 +112,8 @@ export global Iconos {
 export component BotonIcono {
     in property <image> icono;
     in property <string> etiqueta;
+    /// Lo que se ve al dejar el ratón encima. Si no se da, la etiqueta.
+    in property <string> ayuda: root.etiqueta;
     in property <bool> enabled: true;
     callback clicked();
 
@@ -141,6 +143,7 @@ export component BotonIcono {
         enabled: root.enabled;
         clicked => { root.clicked(); }
     }
+    Tooltip { text: @markdown("\{root.ayuda}"); }
     foco := FocusScope {
         // Sin esto, la primera pulsación del ratón solo daba el foco y no llegaba al TouchArea (hacía falta doble clic)
         focus_on_click: false;

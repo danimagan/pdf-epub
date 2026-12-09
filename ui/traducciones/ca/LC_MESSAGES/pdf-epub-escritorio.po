@@ -22,6 +22,14 @@ msgstr "Acabat"
 msgid "Abrir el EPUB"
 msgstr "Obre l'EPUB"
 
+#: ui/componentes.slint
+msgid "Volver a mostrar todos los archivos"
+msgstr "Tornar a mostrar tots els fitxers"
+
+#: ui/componentes.slint
+msgid "Mostrar solo los archivos de este tipo"
+msgstr "Mostrar només els fitxers d'aquest tipus"
+
 #: ui/estilos/fluent/estilo.slint
 msgid "Iconos (Microsoft, licencia MIT)"
 msgstr "Icones (Microsoft, llicència MIT)"
@@ -415,8 +423,16 @@ msgid "Copiar resumen"
 msgstr "Copia el resum"
 
 #: ui/pantallas/resumen.slint
+msgid "Copiar al portapapeles la lista de archivos con su resultado"
+msgstr "Copiar al porta-retalls la llista de fitxers amb el seu resultat"
+
+#: ui/pantallas/resumen.slint
 msgid "Abrir carpeta"
 msgstr "Obre la carpeta"
+
+#: ui/pantallas/resumen.slint
+msgid "Abrir la carpeta donde se han guardado los EPUB"
+msgstr "Obrir la carpeta on s'han desat els EPUB"
 
 #: ui/pantallas/resumen.slint
 msgid "Abrir EPUB"
@@ -509,6 +525,14 @@ msgstr "Fitxers PDF"
 #: ui/tema.slint
 msgid "No se ha encontrado ningún PDF en lo que has elegido."
 msgstr "No s'ha trobat cap PDF en el que has triat."
+
+#: ui/tema.slint
+msgid "Abrir el EPUB con el programa predeterminado para leer libros"
+msgstr "Obrir l'EPUB amb el programa predeterminat per llegir llibres"
+
+#: ui/tema.slint
+msgid "Abrir el EPUB con {0}, el programa predeterminado para leer libros"
+msgstr "Obrir l'EPUB amb {0}, el programa predeterminat per llegir llibres"
 
 #: ui/tema.slint
 msgid "{0} min {1} s"

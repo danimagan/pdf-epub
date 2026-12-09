@@ -55,6 +55,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let trabajo = Rc::new(trabajo::Trabajo::nuevo(&ventana));
     conectar(&ventana, &trabajo);
 
+    // Programa que abre los EPUB, para la ayuda de «Abrir el EPUB» (en Linux, xdg-mime tarda unos milisegundos)
+    let debil = ventana.as_weak();
+    std::thread::spawn(move || {
+        if let Some(programa) = sistema::programa_epub() {
+            let _ = debil.upgrade_in_event_loop(move |v| v.global::<Textos>().set_programa_epub(programa.into()));
+        }
+    });
+
     // Lo que manden otras ventanas que se abran después: a la cola, y esta ventana delante
     let debil = ventana.as_weak();
     instancia::escuchar(move |rutas| {
@@ -73,6 +81,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if let Some(carpeta) = std::env::var_os("PDF_EPUB_AUTOPRUEBA") {
         autoprueba(&ventana, PathBuf::from(carpeta));
     }
+    #[cfg(windows)]
+    icono_windows(&ventana);
     ventana.run()?;
 
     // Al salir: que no quede ningún EPUB a medias
@@ -84,6 +94,31 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 fn rutas_a_modelo(rutas: &[PathBuf]) -> slint::ModelRc<slint::SharedString> {
     let v: Vec<slint::SharedString> = rutas.iter().map(|r| r.to_string_lossy().into_owned().into()).collect();
     slint::ModelRc::from(Rc::new(slint::VecModel::from(v)))
+}
+
+/// En Windows, el icono de la barra de título y el de la barra de tareas salen del ejecutable (recurso 1, que mete
+/// build.rs), con el tamaño justo para la escala de la pantalla: así Windows usa la imagen de 16, 24 o 32 px
+/// dibujada para ese tamaño en vez de reducir la grande.
+#[cfg(windows)]
+fn icono_windows(v: &Ventana) {
+    use slint::winit_030::WinitWindowAccessor;
+    use slint::winit_030::winit::dpi::PhysicalSize;
+    use slint::winit_030::winit::platform::windows::{IconExtWindows, WindowExtWindows};
+    use slint::winit_030::winit::window::Icon;
+    let _ = v.show();
+    v.window().with_winit_window(|w| {
+        let escala = w.scale_factor();
+        let lado = |px: f64| {
+            let n = (px * escala).round() as u32;
+            Some(PhysicalSize::new(n, n))
+        };
+        if let Ok(pequeno) = Icon::from_resource(1, lado(16.0)) {
+            w.set_window_icon(Some(pequeno));
+        }
+        if let Ok(grande) = Icon::from_resource(1, lado(32.0)) {
+            w.set_taskbar_icon(Some(grande));
+        }
+    });
 }
 
 /// Pone la ventana delante (cuando otra ventana le pasa archivos).
@@ -328,5 +363,47 @@ mod pruebas {
         v.on_abrir_epub(move |i| a.set(i));
         clic(&v, "Abrir el EPUB");
         assert_eq!(abierto.get(), 0);
+    }
+
+    /// Al dejar el ratón sobre «Abrir el EPUB» sale la ayuda, con el programa que abre los EPUB si se sabe.
+    #[test]
+    #[ignore = "necesita SLINT_EMIT_DEBUG_INFO=1 al compilar"]
+    fn ayuda_al_pasar_el_raton() {
+        use i_slint_backend_testing::{ElementHandle, ElementRoot};
+        use slint::platform::WindowEvent;
+        i_slint_backend_testing::init_no_event_loop();
+        let v = Ventana::new().unwrap();
+        sistema::aplicar_idioma(1);
+        v.show().unwrap();
+        v.global::<Textos>().set_programa_epub("Calibre".into());
+        demo::preparar(&v, "resumen");
+
+        // El texto de la ayuda, con el nombre del programa
+        assert_eq!(
+            v.global::<Textos>().get_ayuda_abrir_epub(),
+            "Abrir el EPUB con Calibre, el programa predeterminado para leer libros"
+        );
+        // La ventanita de ayuda (ToolTipImpl) solo existe mientras se ve
+        let hay_ayuda = |v: &Ventana| {
+            v.root_element()
+                .query_descendants()
+                .match_predicate(|e| e.id().is_some_and(|id| id.starts_with("ToolTipImpl")))
+                .find_first()
+                .is_some()
+        };
+        assert!(!hay_ayuda(&v));
+        let boton = ElementHandle::find_by_accessible_label(&v, "Abrir el EPUB").next().expect("no está el botón");
+        let (p, t) = (boton.absolute_position(), boton.size());
+        let position = slint::LogicalPosition::new(p.x + t.width / 2.0, p.y + t.height / 2.0);
+        v.window().dispatch_event(WindowEvent::PointerMoved { position });
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_secs(2));
+        slint::platform::update_timers_and_animations();
+        assert!(hay_ayuda(&v), "no sale la ayuda");
+        // Al apartar el ratón, se va
+        v.window().dispatch_event(WindowEvent::PointerMoved { position: slint::LogicalPosition::new(5.0, 5.0) });
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_secs(1));
+        slint::platform::update_timers_and_animations();
+        assert!(!hay_ayuda(&v), "la ayuda no se va");
+
     }
 }
