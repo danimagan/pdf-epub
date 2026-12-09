@@ -178,6 +178,7 @@ case "$orden" in
         bien "Desinstalación limpia (también el menú contextual del usuario)" ;;
     appimage)
         archivo="$(readlink -f "$RAIZ"/dist/pdf-epub-*-x86_64.AppImage)"
+        [ -x "$archivo" ] || chmod +x "$archivo"     # como hace quien lo descarga (los artefactos de Actions pierden el permiso)
         export APPIMAGE_EXTRACT_AND_RUN=1
         "$archivo" --version
         (cd "$TMP" && "$archivo" --appimage-extract > /dev/null)

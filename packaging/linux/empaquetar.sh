@@ -3,6 +3,8 @@
 #
 #   packaging/linux/empaquetar.sh [carpeta de los ejecutables]     (por defecto, target/release)
 #
+# PAQUETES="deb rpm appimage targz" (por defecto, todos) elige cuáles se hacen.
+#
 # Necesita los ejecutables `pdf-epub-app` y `pdf-epub` (cargo build --release), los recursos de linux-x64
 # (herramientas/recursos.sh linux-x64), mksquashfs (squashfs-tools) y curl. Descarga nfpm (goreleaser/nfpm, hace el
 # .deb y el .rpm) y el arranque de AppImage (AppImage/type2-runtime, revisado el 09/12/2026: sin red, firmado con
@@ -23,6 +25,8 @@ OBRA="$DIST/obra-linux"
 HERRAMIENTAS="$RAIZ/recursos/.descargas"
 VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' "$RAIZ/Cargo.toml" | head -1)"
 DESTINO=/usr/lib/pdf-epub
+PAQUETES="${PAQUETES:-deb rpm appimage targz}"
+hacer() { [[ " $PAQUETES " == *" $1 "* ]]; }
 
 NFPM_URL="https://github.com/goreleaser/nfpm/releases/download/v2.49.0/nfpm_2.49.0_Linux_x86_64.tar.gz"
 NFPM_SUMA="2afaa5ffb5e3493402e31e7c67a5a1fb42133e3f66fc315ca0051934125561c7"
@@ -67,6 +71,7 @@ install -m 644 "$RAIZ/LICENSE" "$APP/"
 "$APP/pdf-epub-app" --version
 "$APP/pdf-epub" --version
 
+if hacer deb || hacer rpm; then
 paso ".deb y .rpm (nfpm)"
 descargar "$NFPM_URL" "$NFPM_SUMA" "$HERRAMIENTAS/nfpm.tar.gz"
 tar xzf "$HERRAMIENTAS/nfpm.tar.gz" -C "$OBRA" nfpm
@@ -172,9 +177,11 @@ rpm:
   group: Applications/Publishing
   summary: Conversor PDF a EPUB
 FIN
-"$OBRA/nfpm" package -f "$OBRA/nfpm.yaml" -p deb -t "$DIST/pdf-epub_${VERSION}_amd64.deb"
-"$OBRA/nfpm" package -f "$OBRA/nfpm.yaml" -p rpm -t "$DIST/pdf-epub-${VERSION}-1.x86_64.rpm"
+if hacer deb; then "$OBRA/nfpm" package -f "$OBRA/nfpm.yaml" -p deb -t "$DIST/pdf-epub_${VERSION}_amd64.deb"; fi
+if hacer rpm; then "$OBRA/nfpm" package -f "$OBRA/nfpm.yaml" -p rpm -t "$DIST/pdf-epub-${VERSION}-1.x86_64.rpm"; fi
+fi
 
+if hacer appimage; then
 paso "AppImage"
 descargar "$RUNTIME_URL" "$RUNTIME_SUMA" "$HERRAMIENTAS/runtime-x86_64"
 APPDIR="$OBRA/AppDir"
@@ -189,12 +196,15 @@ mksquashfs "$APPDIR" "$OBRA/AppDir.squashfs" -comp zstd -root-owned -noappend -n
 APPIMAGE="$DIST/pdf-epub-${VERSION}-x86_64.AppImage"
 cat "$HERRAMIENTAS/runtime-x86_64" "$OBRA/AppDir.squashfs" > "$APPIMAGE"
 chmod 755 "$APPIMAGE"
+fi
 
+if hacer targz; then
 paso ".tar.gz"
 echo tar.gz > "$APP/instalacion"
 tar -C "$OBRA" --owner=0 --group=0 --numeric-owner -czf "$DIST/pdf-epub-${VERSION}-linux-x86_64.tar.gz" pdf-epub
 rm "$APP/instalacion"
+fi
 
 paso "Hecho"
 ls -l "$DIST"/pdf-epub_*_amd64.deb "$DIST"/pdf-epub-*.x86_64.rpm "$DIST"/pdf-epub-*-x86_64.AppImage \
-      "$DIST"/pdf-epub-*-linux-x86_64.tar.gz
+      "$DIST"/pdf-epub-*-linux-x86_64.tar.gz 2> /dev/null || true

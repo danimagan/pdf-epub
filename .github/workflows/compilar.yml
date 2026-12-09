@@ -6,7 +6,7 @@
 # - Linux (compilado en AlmaLinux 9: glibc 2.34): .deb, .rpm, AppImage y .tar.gz, probados en contenedores de
 #   Ubuntu, Debian, AlmaLinux, Fedora, openSUSE y Arch: instalar, convertir, abrir la ventana (X11 y Wayland),
 #   menú contextual y desinstalar sin dejar nada.
-# - Android: APK de arm64 firmado con la clave de la app y, para el emulador (Android 16, x86_64), otro de x86_64:
+# - Android: APK de arm64 firmado con la clave de la app y, para el emulador (Android 15, x86_64), otro de x86_64:
 #   «Abrir con» dos PDF y esperar a sus EPUB.
 # - Publicar (solo con etiqueta): SHA256SUMS.txt, una firma minisign (.minisig) de cada archivo, comprobada con la
 #   clave pública que lleva la app, y la atestación de procedencia (si el repositorio es público). Mientras el
@@ -290,20 +290,21 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Emulador (Android 16, x86_64)
+      - name: Emulador (Android 15, x86_64)
         run: |
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          imagen="system-images;android-35;google_apis;x86_64"
           yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager --install emulator platform-tools "system-images;android-36;google_apis;x86_64" > /dev/null
-          echo no | avdmanager create avd -n prueba -k "system-images;android-36;google_apis;x86_64" -d pixel_7
-          nohup "$ANDROID_HOME/emulator/emulator" -avd prueba -no-window -no-audio -no-boot-anim -no-snapshot \
-            -gpu swiftshader_indirect -memory 4096 > "$RUNNER_TEMP/emulador.log" 2>&1 &
-          adb wait-for-device
-          for i in $(seq 120); do
-            [ "$(adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ] && break
-            sleep 5
-          done
-          [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] || { cat "$RUNNER_TEMP/emulador.log"; exit 1; }
+          sdkmanager --install emulator platform-tools "$imagen" > /dev/null
+          emulator -accel-check
+          echo no | avdmanager create avd -n prueba -k "$imagen" -d pixel_6
+          nohup emulator -avd prueba -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
+            -gpu swiftshader_indirect -memory 4096 -cores 4 > "$RUNNER_TEMP/emulador.log" 2>&1 &
+          arrancado() { [ "$(adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ]; }
+          timeout 300 adb wait-for-device || { cat "$RUNNER_TEMP/emulador.log"; exit 1; }
+          for i in $(seq 120); do arrancado && break; sleep 5; done
+          arrancado || { tail -50 "$RUNNER_TEMP/emulador.log"; exit 1; }
+          echo "Arrancado en $((i * 5)) s"
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
@@ -366,6 +367,8 @@ jobs:
             [ -f "$f" ] || continue
             n="$(basename "$f" .md)"
             sed "s/{VERSION}/$v/g" "$f" > "dist/${n/INSTALAR/INSTALAR-$v}.md"
+            # También en .txt, para abrirlo con el Bloc de notas
+            cp "dist/${n/INSTALAR/INSTALAR-$v}.md" "dist/${n/INSTALAR/INSTALAR-$v}.txt"
           done
           ls dist/INSTALAR-* 2> /dev/null || echo "(sin instrucciones todavía)"
 

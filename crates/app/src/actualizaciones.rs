@@ -382,8 +382,15 @@ mod linux {
                         Some(apt) => (apt, vec!["install".as_ref(), "-y".as_ref(), archivo.as_os_str()]),
                         None => ("/usr/bin/dpkg", vec!["-i".as_ref(), archivo.as_os_str()]),
                     }
+                } else if let Some(dnf) = existe("/usr/bin/dnf") {
+                    (dnf, vec!["install".as_ref(), "-y".as_ref(), archivo.as_os_str()])
+                } else if let Some(zypper) = existe("/usr/bin/zypper") {
+                    let opciones = ["--non-interactive".as_ref(), "install".as_ref(), "--allow-unsigned-rpm".as_ref()];
+                    (zypper, opciones.into_iter().chain(Some(archivo.as_os_str())).collect())
                 } else {
-                    ("/usr/bin/rpm", vec!["-U".as_ref(), archivo.as_os_str()])
+                    // El paquete no lleva firma de rpm (el rpm de Fedora reciente lo rechazaría): su autenticidad ya
+                    // está comprobada con la suma SHA-256 y la firma minisign
+                    ("/usr/bin/rpm", vec!["-U".as_ref(), "--nosignature".as_ref(), archivo.as_os_str()])
                 };
                 let mut orden = match pkexec {
                     Some(pkexec) => {
