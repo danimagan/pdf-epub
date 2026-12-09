@@ -30,6 +30,19 @@ declare -A SUMA=(
   [rec.onnx]=9ef676d6ed3c88256a2d92c640c44f25b0c40947e111b14b8be8f594091563e6
 )
 
+# sacar <zip> <archivo de dentro> <carpeta>: lo extrae sin su ruta (unzip -j). Sin unzip (Git Bash de los runners de
+# Windows), con Python
+sacar() {
+  if command -v unzip > /dev/null; then
+    unzip -o -q -j "$1" "$2" -d "$3"
+  else
+    local py; py="$(command -v python3 || command -v python)"
+    "$py" -I -c 'import os, sys, zipfile
+with zipfile.ZipFile(sys.argv[1]) as z, open(os.path.join(sys.argv[3], os.path.basename(sys.argv[2])), "wb") as f:
+    f.write(z.read(sys.argv[2]))' "$1" "$2" "$3"
+  fi
+}
+
 bajar() { # bajar <nombre> <url>
   local f="$CACHE/$1"
   if [ ! -f "$f" ]; then
@@ -72,8 +85,8 @@ case "$PLATAFORMA" in
     # clave PGP que los servidores de claves dan por revocada, así que no se usa.
     case "$PLATAFORMA" in android-arm64) ABI=arm64-v8a ;; *) ABI=x86_64 ;; esac
     bajar "onnxruntime-$ORT_VERSION.nupkg" "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/$ORT_VERSION/microsoft.ml.onnxruntime.$ORT_VERSION.nupkg"
-    unzip -o -q -j "$CACHE/onnxruntime-$ORT_VERSION.nupkg" runtimes/android/native/onnxruntime.aar -d "$CACHE"
-    unzip -o -q -j "$CACHE/onnxruntime.aar" "jni/$ABI/libonnxruntime.so" -d "$DESTINO/"
+    sacar "$CACHE/onnxruntime-$ORT_VERSION.nupkg" runtimes/android/native/onnxruntime.aar "$CACHE"
+    sacar "$CACHE/onnxruntime.aar" "jni/$ABI/libonnxruntime.so" "$DESTINO/"
     bajar det.onnx "$MODELOS/PP-OCRv6_tiny_det_onnx/resolve/main/inference.onnx"
     bajar rec.onnx "$MODELOS/PP-OCRv6_tiny_rec_onnx/resolve/main/inference.onnx"
     cp "$CACHE/det.onnx" "$CACHE/rec.onnx" "$RAIZ/recursos/ocr/dict.txt" "$DESTINO/ocr/"
@@ -85,7 +98,7 @@ case "$PLATAFORMA" in
 esac
 
 bajar "onnxruntime-$ORT_VERSION.nupkg" "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/$ORT_VERSION/microsoft.ml.onnxruntime.$ORT_VERSION.nupkg"
-unzip -o -q -j "$CACHE/onnxruntime-$ORT_VERSION.nupkg" "runtimes/$PLATAFORMA/native/$ORT_LIB" -d "$DESTINO/ocr/"
+sacar "$CACHE/onnxruntime-$ORT_VERSION.nupkg" "runtimes/$PLATAFORMA/native/$ORT_LIB" "$DESTINO/ocr/"
 
 bajar det.onnx "$MODELOS/PP-OCRv6_tiny_det_onnx/resolve/main/inference.onnx"
 bajar rec.onnx "$MODELOS/PP-OCRv6_tiny_rec_onnx/resolve/main/inference.onnx"
