@@ -3,7 +3,7 @@
 import { Button, ListView } from "std-widgets.slint";
 import { Archivo, EstadoArchivo, Recuento, Estilo, Iconos, Textos } from "../tema.slint";
 import { FilaArchivo, TarjetaEstado } from "../componentes.slint";
-import { BarraSuperior, BotonIcono, Capa } from "@estilo/estilo.slint";
+import { BarraSuperior, Capa } from "@estilo/estilo.slint";
 
 export component PantallaResumen {
     in property <[Archivo]> archivos;    // ya filtrados por la tarjeta elegida
@@ -19,6 +19,7 @@ export component PantallaResumen {
     callback copiar_resumen();
     callback inicio();
     callback configuracion();
+    callback salir();
 
     property <int> correctos: root.recuento.convertidos + root.recuento.ya_existian
         + root.recuento.revisar_ocr + root.recuento.como_imagenes;
@@ -30,6 +31,8 @@ export component PantallaResumen {
             titulo: root.cancelado ? @tr("Cancelado") : @tr("Terminado");
             con_configuracion: true;
             configuracion => { root.configuracion(); }
+            con_salir: root.en_android;
+            salir => { root.salir(); }
         }
 
         HorizontalLayout {
@@ -113,36 +116,19 @@ export component PantallaResumen {
             }
         }
 
-        // Móvil: un botón por fila a todo lo ancho («Abrir EPUB» si es uno solo; copiar y carpeta; «Inicio»), para
-        // que quepan también con el texto grande
+        // Móvil: «Abrir carpeta con el resultado» y debajo «Inicio», a todo lo ancho. Sin «Abrir EPUB» (cada libro de
+        // la lista tiene el suyo) ni «Copiar resumen»
         if root.estrecha : VerticalLayout {
             padding_left: Estilo.margen;
             padding_right: Estilo.margen;
             padding_top: 12px;
             padding_bottom: 16px;
             spacing: 8px;
-            if root.total == 1 && root.correctos == 1 : Button {
-                icon: Iconos.abrir;
+            Button {
+                icon: Iconos.carpeta_abierta;
                 colorize_icon: true;
-                text: @tr("Abrir EPUB");
-                clicked => { root.abrir_epub(0); }
-            }
-            HorizontalLayout {
-                spacing: 8px;
-                BotonIcono {
-                    cross_axis_self_alignment: center;
-                    icono: Iconos.copiar;
-                    etiqueta: @tr("Copiar resumen");
-                    ayuda: @tr("Copiar al portapapeles la lista de archivos con su resultado");
-                    clicked => { root.copiar_resumen(); }
-                }
-                Button {
-                    horizontal_stretch: 1;
-                    icon: Iconos.carpeta_abierta;
-                    colorize_icon: true;
-                    text: @tr("Abrir carpeta");
-                    clicked => { root.abrir_carpeta(); }
-                }
+                text: @tr("Abrir carpeta con el resultado");
+                clicked => { root.abrir_carpeta(); }
             }
             Button {
                 icon: Iconos.inicio;

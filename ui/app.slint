@@ -81,6 +81,7 @@ export component Ventana inherits Window {
     callback copiar_resumen();
     callback abrir_enlace(string);
     callback dar_permiso();
+    callback salir();   // Android: cerrar la app (el botón de apagado de la barra)
 
     // Tema: «El del sistema» deja que Slint siga al sistema; Claro y Oscuro lo fuerzan.
     function aplicar_tema() {
@@ -172,6 +173,7 @@ export component Ventana inherits Window {
             elegir_pdf => { root.elegir_pdf(); }
             elegir_carpeta => { root.elegir_carpeta(); }
             configuracion => { root.ir_a_configuracion(); }
+            salir => { root.salir(); }
             actualizar => { root.actualizar(); }
             descartar_actualizacion => { root.descartar_actualizacion(); }
         }
@@ -200,6 +202,7 @@ export component Ventana inherits Window {
             copiar_resumen => { root.copiar_resumen(); }
             inicio => { root.pantalla = Pantalla.inicio; }
             configuracion => { root.ir_a_configuracion(); }
+            salir => { root.salir(); }
         }
         if root.pantalla == Pantalla.configuracion : PantallaConfiguracion {
             ajustes <=> root.ajustes;
@@ -211,10 +214,13 @@ export component Ventana inherits Window {
             atras => { root.pantalla = root.anterior; }
             buscar_actualizaciones => { root.buscar_actualizaciones(); }
             acerca_de => { root.pantalla = Pantalla.acerca; }
+            salir => { root.salir(); }
         }
         if root.pantalla == Pantalla.acerca : PantallaAcerca {
             version: root.version;
+            en_android: root.en_android;
             atras => { root.pantalla = Pantalla.configuracion; }
+            salir => { root.salir(); }
             abrir_enlace(e) => { root.abrir_enlace(e); }
         }
         }

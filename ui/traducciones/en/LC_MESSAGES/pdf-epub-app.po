@@ -58,6 +58,10 @@ msgstr "Back"
 msgid "Configuración"
 msgstr "Settings"
 
+#: ui/estilos/fluent/estilo.slint
+msgid "Salir"
+msgstr "Exit"
+
 #: ui/estilos/material/estilo.slint
 msgid "Iconos (Google, Apache 2.0)"
 msgstr "Icons (Google, Apache 2.0)"
@@ -459,8 +463,12 @@ msgid "Cambiar"
 msgstr "Change"
 
 #: ui/pantallas/resumen.slint
-msgid "Abrir EPUB"
-msgstr "Open EPUB"
+msgid "Abrir carpeta con el resultado"
+msgstr "Open the folder with the result"
+
+#: ui/pantallas/resumen.slint
+msgid "Inicio"
+msgstr "Home"
 
 #: ui/pantallas/resumen.slint
 msgid "Copiar resumen"
@@ -475,12 +483,12 @@ msgid "Abrir carpeta"
 msgstr "Open folder"
 
 #: ui/pantallas/resumen.slint
-msgid "Inicio"
-msgstr "Home"
-
-#: ui/pantallas/resumen.slint
 msgid "Abrir la carpeta donde se han guardado los EPUB"
 msgstr "Open the folder where the EPUBs were saved"
+
+#: ui/pantallas/resumen.slint
+msgid "Abrir EPUB"
+msgstr "Open EPUB"
 
 #: ui/tema.slint
 msgid "En espera"

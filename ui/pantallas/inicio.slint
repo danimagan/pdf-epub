@@ -150,6 +150,7 @@ export component PantallaInicio {
     callback elegir_pdf();
     callback elegir_carpeta();
     callback configuracion();
+    callback salir();
     callback actualizar();
     callback descartar_actualizacion();
     callback dar_permiso();
@@ -172,6 +173,8 @@ export component PantallaInicio {
             titulo: @tr("Conversor PDF a EPUB");
             con_configuracion: true;
             configuracion => { root.configuracion(); }
+            con_salir: root.en_android;
+            salir => { root.salir(); }
         }
 
         if root.falta_permiso : HorizontalLayout {

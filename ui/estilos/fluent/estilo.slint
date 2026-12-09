@@ -74,6 +74,7 @@ export global Iconos {
     out property <string> origen_enlace: "https://github.com/microsoft/fluentui-system-icons";
 
     out property <image> configuracion: @image-url("iconos/configuracion.svg");
+    out property <image> salir: @image-url("iconos/salir.svg");
     out property <image> pdf: @image-url("iconos/pdf.svg");
     out property <image> carpeta_abierta: @image-url("iconos/carpeta_abierta.svg");
     out property <image> carpeta: @image-url("iconos/carpeta.svg");
@@ -164,8 +165,10 @@ export component BarraSuperior {
     in property <bool> con_atras;
     in property <bool> con_configuracion;
     in property <bool> configuracion_activa: true;
+    in property <bool> con_salir;   // en Android: cerrar la app
     callback atras();
     callback configuracion();
+    callback salir();
 
     HorizontalLayout {
         padding_left: root.con_atras ? Estilo.margen - 12px : Estilo.margen;
@@ -196,6 +199,12 @@ export component BarraSuperior {
             etiqueta: @tr("Configuración");
             enabled: root.configuracion_activa;
             clicked => { root.configuracion(); }
+        }
+        if root.con_salir : BotonIcono {
+            cross_axis_self_alignment: center;
+            icono: Iconos.salir;
+            etiqueta: @tr("Salir");
+            clicked => { root.salir(); }
         }
     }
 }

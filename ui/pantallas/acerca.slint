@@ -47,7 +47,9 @@ component Credito {
 
 export component PantallaAcerca {
     in property <string> version;
+    in property <bool> en_android;
     callback atras();
+    callback salir();
     callback abrir_enlace(string);
 
     VerticalLayout {
@@ -55,6 +57,8 @@ export component PantallaAcerca {
             titulo: @tr("Acerca de");
             con_atras: true;
             atras => { root.atras(); }
+            con_salir: root.en_android;
+            salir => { root.salir(); }
         }
         ScrollView {
             vertical_stretch: 1;

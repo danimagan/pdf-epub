@@ -392,15 +392,16 @@ public class MainActivity extends NativeActivity {
     }
 
     /**
-     * Abre la carpeta de un archivo. Primero con «Archivos» de Android, que la abre en esa carpeta; si el móvil lo
-     * esconde (Xiaomi, por ejemplo, lo cambia por su gestor), se abre el gestor de archivos del móvil y se avisa de en
-     * qué carpeta están los EPUB.
+     * Abre la carpeta de un archivo. Primero con el gestor de archivos que tenga el usuario (Material Files y otros
+     * aceptan la ruta en «org.openintents.extra.ABSOLUTE_PATH»); si no hay ninguno, con «Archivos» de Android. Si
+     * tampoco (Xiaomi, por ejemplo, lo esconde), se abre el gestor de archivos del móvil y se avisa de en qué carpeta
+     * están los EPUB.
      */
     public void mostrarCarpeta(String ruta, String aviso) {
         runOnUiThread(() -> {
             File carpeta = new File(ruta).getParentFile();
             if (carpeta == null) return;
-            if (abrirEnArchivos(carpeta)) return;
+            if (abrirConGestor(carpeta) || abrirEnArchivos(carpeta)) return;
             if (Build.VERSION.SDK_INT >= 29) {
                 try {
                     Intent i = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_FILES);
@@ -414,11 +415,32 @@ public class MainActivity extends NativeActivity {
         });
     }
 
+    /** Pide «abrir una carpeta» solo con su tipo y la ruta aparte: así la entienden los gestores de archivos. */
+    private boolean abrirConGestor(File carpeta) {
+        Intent i = new Intent(Intent.ACTION_VIEW);
+        i.setType("inode/directory");
+        i.putExtra("org.openintents.extra.ABSOLUTE_PATH", carpeta.getPath());
+        try {
+            startActivity(i);
+            return true;
+        } catch (ActivityNotFoundException | SecurityException e) {
+            Log.w(ETIQUETA, "ningún gestor de archivos abre carpetas", e);
+            return false;
+        }
+    }
+
     private boolean abrirEnArchivos(File carpeta) {
         // Identificador de la carpeta para el proveedor del almacenamiento: «primary:Download/Libros» o, en la
         // tarjeta SD, «1A2B-3C4D:Libros»
-        String ruta = carpeta.getPath();
+        // La ruta de verdad: «/sdcard/…» es un enlace a «/storage/emulated/0/…»
+        String ruta;
+        try {
+            ruta = carpeta.getCanonicalPath();
+        } catch (java.io.IOException e) {
+            ruta = carpeta.getPath();
+        }
         String raiz = Environment.getExternalStorageDirectory().getPath();
+        if (ruta.equals("/sdcard") || ruta.startsWith("/sdcard/")) ruta = raiz + ruta.substring("/sdcard".length());
         String id;
         if (ruta.equals(raiz) || ruta.startsWith(raiz + "/")) {
             id = "primary:" + ruta.substring(raiz.length()).replaceFirst("^/", "");
@@ -452,6 +474,11 @@ public class MainActivity extends NativeActivity {
             ClipboardManager cm = getSystemService(ClipboardManager.class);
             if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("pdf->epub", texto));
         });
+    }
+
+    /** Botón de apagado: cierra la app y la quita de «Recientes». */
+    public void salir() {
+        runOnUiThread(this::finishAndRemoveTask);
     }
 
     /** «En segundo plano»: la app se va al fondo y solo se ven las notificaciones. */

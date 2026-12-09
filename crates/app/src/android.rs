@@ -172,6 +172,9 @@ fn android_main(app: AndroidApp) {
     ventana.on_dar_permiso(|| {
         java_v!("pedirAccesoTotal");
     });
+    ventana.on_salir(|| {
+        java_v!("salir");
+    });
 
     let vigilante = Timer::default();
     let notificacion = Rc::new(Notificacion::default());

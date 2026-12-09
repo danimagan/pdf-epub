@@ -50,6 +50,7 @@ iconos=(
     "tema|dark_theme|dark_mode"
     "tamano_texto|text_font_size|format_size"
     "actualizaciones|arrow_sync_circle|update"
+    "salir|power|power_settings_new"
 )
 
 titulo() { local s="" w; for w in ${1//_/ }; do s+="${s:+ }${w^}"; done; printf '%s' "$s"; }

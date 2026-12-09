@@ -13,6 +13,7 @@ export component PantallaConfiguracion {
     in property <int> tamano_sistema: 100;   // el tamaño del texto del sistema, en %
     callback cambiados();
     callback atras();
+    callback salir();
     callback buscar_actualizaciones();
     callback acerca_de();
 
@@ -26,6 +27,8 @@ export component PantallaConfiguracion {
             titulo: @tr("Configuración");
             con_atras: true;
             atras => { root.atras(); }
+            con_salir: root.en_android;
+            salir => { root.salir(); }
         }
 
         ScrollView {
