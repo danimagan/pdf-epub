@@ -294,6 +294,9 @@ jobs:
         run: |
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
           imagen="system-images;android-35;google_apis;x86_64"
+          # La misma carpeta para avdmanager y emulator (si no, el emulador no encuentra el dispositivo virtual)
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           yes | sdkmanager --licenses > /dev/null || true
           sdkmanager --install emulator platform-tools "$imagen" > /dev/null
           emulator -accel-check
