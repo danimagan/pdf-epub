@@ -46,6 +46,8 @@ struct Tanda {
     mostrados: Vec<usize>,
     /// La ventana se ha cerrado durante la conversión: se sale al terminar de cancelar.
     salir_al_terminar: bool,
+    /// Tandas terminadas desde que se abrió la app (las vigila el modo en segundo plano)
+    terminadas: u32,
 }
 
 thread_local! {
@@ -76,6 +78,7 @@ impl Trabajo {
                 resumen: Vec::new(),
                 mostrados: Vec::new(),
                 salir_al_terminar: false,
+                terminadas: 0,
             })
         });
         let (ordenes, recibo) = mpsc::channel();
@@ -285,6 +288,7 @@ fn recibir(tanda: &mut Option<Tanda>, aviso: Aviso) {
         Aviso::NingunPdf => {
             if !t.activa {
                 v.set_mensaje_inicio(v.global::<Textos>().get_ningun_pdf());
+                t.terminadas += 1;
             }
         }
         Aviso::Nuevos(rutas) => {
@@ -338,6 +342,7 @@ fn recibir(tanda: &mut Option<Tanda>, aviso: Aviso) {
         }
         Aviso::Fin { cancelado } => {
             t.activa = false;
+            t.terminadas += 1;
             if t.salir_al_terminar {
                 let _ = slint::quit_event_loop();
                 return;
@@ -390,6 +395,11 @@ fn mostrar_resumen(t: &mut Tanda, v: &Ventana, cancelado: bool) {
 fn poner_resultado(t: &Tanda, v: &Ventana) {
     let filas: Vec<Archivo> = t.mostrados.iter().filter_map(|&i| t.cola.row_data(i)).collect();
     v.set_resultado(ModelRc::from(Rc::new(VecModel::from(filas))));
+}
+
+/// Cuántas tandas han terminado (o se han quedado sin ningún PDF) desde que se abrió la app.
+pub fn tandas_terminadas() -> u32 {
+    TANDA.with(|t| t.borrow().as_ref().map_or(0, |t| t.terminadas))
 }
 
 /// Pulsar una tarjeta del resumen: muestra solo los archivos de ese estado (o todos, si ya estaba puesta).

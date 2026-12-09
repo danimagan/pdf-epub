@@ -1,7 +1,10 @@
 //! «Conversor PDF a EPUB»: app de escritorio (Windows y Linux).
 //!
-//! Uso: `pdf-epub-app [archivo.pdf | carpeta]...`: abre la ventana y, si se le pasan archivos, empieza a
-//! convertirlos. Si ya hay una ventana abierta, le pasa los archivos y se cierra.
+//! Uso: `pdf-epub-app [--menu] [--subcarpetas | --sin-subcarpetas] [archivo.pdf | carpeta]...`: abre la ventana y,
+//! si se le pasan archivos, empieza a convertirlos. Si ya hay una ventana abierta, le pasa los archivos y se cierra.
+//! `--menu` es como la llaman el menú contextual y «Abrir con»: con «En segundo plano» en Configuración, convierte
+//! sin abrir la ventana, con un icono junto al reloj. `--subcarpetas` y `--sin-subcarpetas` cambian, solo para esos
+//! archivos, si se entra en las subcarpetas («Con subcarpetas» y «Solo esta carpeta» del menú contextual).
 //!
 //! Para la maqueta: `--demo <pantalla>` muestra una pantalla con datos de ejemplo, y `--capturas <carpeta>` guarda
 //! una imagen de cada pantalla en claro y en oscuro. El aspecto es el de cada sistema (Fluent en Windows y Linux,
@@ -14,8 +17,10 @@
 slint::include_modules!();
 
 mod ajustes;
+mod bandeja;
 mod demo;
 mod instancia;
+mod integracion;
 mod sistema;
 mod trabajo;
 
@@ -29,7 +34,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     match primero.as_deref() {
         Some("--capturas") | Some("--demo") => return maqueta(&args),
         Some("-h") | Some("--help") => {
-            println!("Uso: pdf-epub-app [archivo.pdf | carpeta]...");
+            println!("Uso: pdf-epub-app [--menu] [--subcarpetas | --sin-subcarpetas] [archivo.pdf | carpeta]...");
             return Ok(());
         }
         Some("-V") | Some("--version") => {
@@ -38,12 +43,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         _ => {}
     }
-    let rutas: Vec<PathBuf> = args.iter().map(PathBuf::from).collect();
+    let pedido = instancia::Pedido::de_argumentos(&args);
 
-    // Una sola ventana: si ya hay una abierta, se le pasan los archivos y esta se cierra
-    if instancia::pasar_a_la_abierta(&rutas) {
-        return Ok(());
-    }
+    // Una sola ventana: si ya hay una abierta (o se está abriendo), se le pasan los archivos y esta se cierra
+    let Some(principal) = instancia::arrancar(&pedido) else { return Ok(()) };
+
+    // En Linux, el nombre de la app en Wayland y X11 es el de su .desktop: así el escritorio le pone su icono
+    #[cfg(all(unix, not(target_os = "android")))]
+    let _ = slint::BackendSelector::new().with_winit_window_attributes_hook(|a| {
+        use slint::winit_030::winit::platform::{wayland::WindowAttributesExtWayland, x11::WindowAttributesExtX11};
+        let a = WindowAttributesExtWayland::with_name(a, "pdf-epub", "pdf-epub");
+        WindowAttributesExtX11::with_name(a, "pdf-epub", "pdf-epub")
+    }).select();
 
     let ventana = Ventana::new()?;
     let a = ajustes::cargar();
@@ -54,6 +65,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let trabajo = Rc::new(trabajo::Trabajo::nuevo(&ventana));
     conectar(&ventana, &trabajo);
+    // Menú contextual y «Abrir con»: se ponen (o se quitan) según la configuración, con la ruta de este ejecutable
+    integracion::aplicar(&ventana);
 
     // Programa que abre los EPUB, para la ayuda de «Abrir el EPUB» (en Linux, xdg-mime tarda unos milisegundos)
     let debil = ventana.as_weak();
@@ -63,32 +76,52 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     });
 
-    // Lo que manden otras ventanas que se abran después: a la cola, y esta ventana delante
+    // Lo que manden otras ventanas que se abran después: a la cola (y esta ventana delante, salvo en segundo plano)
     let debil = ventana.as_weak();
-    instancia::escuchar(move |rutas| {
+    instancia::escuchar(move |pedido| {
         let debil = debil.clone();
         let _ = slint::invoke_from_event_loop(move || {
             if let Some(v) = debil.upgrade() {
-                poner_delante(&v);
-                v.invoke_soltar_rutas(rutas_a_modelo(&rutas));
+                atender(&v, pedido);
             }
         });
     });
 
-    if !rutas.is_empty() {
-        trabajo.convertir(rutas, &ventana.get_ajustes());
-    }
     if let Some(carpeta) = std::env::var_os("PDF_EPUB_AUTOPRUEBA") {
         autoprueba(&ventana, PathBuf::from(carpeta));
     }
-    #[cfg(windows)]
-    icono_windows(&ventana);
-    ventana.run()?;
+    atender(&ventana, pedido);
+    slint::run_event_loop_until_quit()?;
+    let _ = ventana.hide();
+    bandeja::terminar();
 
-    // Al salir: que no quede ningún EPUB a medias
-    trabajo.esperar(std::time::Duration::from_secs(5));
+    // Al salir: otra ventana ya puede ser la principal, y que no quede ningún EPUB a medias
     instancia::olvidar();
+    drop(principal);
+    trabajo.esperar(std::time::Duration::from_secs(5));
     Ok(())
+}
+
+/// Lo que pide esta ventana al abrirse o lo que le pasa otra: archivos a la cola y la ventana delante. Si viene del
+/// menú contextual o de «Abrir con», con «En segundo plano» en Configuración y sin la ventana a la vista, se
+/// convierte con el icono junto al reloj y sin enseñar la ventana.
+fn atender(v: &Ventana, pedido: instancia::Pedido) {
+    let en_segundo_plano = pedido.desde_menu
+        && v.get_ajustes().segundo_plano
+        && !pedido.rutas.is_empty()
+        && (!v.window().is_visible() || bandeja::activo());
+    if en_segundo_plano {
+        bandeja::empezar(v);
+    } else {
+        bandeja::terminar();
+        poner_delante(v);
+    }
+    let subcarpetas = match pedido.subcarpetas {
+        None => -1,
+        Some(false) => 0,
+        Some(true) => 1,
+    };
+    v.invoke_soltar_rutas(rutas_a_modelo(&pedido.rutas), subcarpetas);
 }
 
 fn rutas_a_modelo(rutas: &[PathBuf]) -> slint::ModelRc<slint::SharedString> {
@@ -105,7 +138,6 @@ fn icono_windows(v: &Ventana) {
     use slint::winit_030::winit::dpi::PhysicalSize;
     use slint::winit_030::winit::platform::windows::{IconExtWindows, WindowExtWindows};
     use slint::winit_030::winit::window::Icon;
-    let _ = v.show();
     v.window().with_winit_window(|w| {
         let escala = w.scale_factor();
         let lado = |px: f64| {
@@ -121,10 +153,12 @@ fn icono_windows(v: &Ventana) {
     });
 }
 
-/// Pone la ventana delante (cuando otra ventana le pasa archivos).
-fn poner_delante(v: &Ventana) {
+/// Enseña la ventana y la pone delante (también cuando otra ventana le pasa archivos).
+pub fn poner_delante(v: &Ventana) {
     use slint::winit_030::WinitWindowAccessor;
     let _ = v.show();
+    #[cfg(windows)]
+    icono_windows(v);
     v.window().with_winit_window(|w| {
         w.set_minimized(false);
         w.focus_window();
@@ -173,11 +207,15 @@ fn arrastrar_y_soltar(v: &Ventana, trabajo: &Rc<trabajo::Trabajo>) {
 fn conectar(v: &Ventana, trabajo: &Rc<trabajo::Trabajo>) {
     // Rutas que llegan por otra ventana (como texto, para pasar por Slint)
     let (t, d) = (trabajo.clone(), v.as_weak());
-    v.on_soltar_rutas(move |rutas| {
+    v.on_soltar_rutas(move |rutas, subcarpetas| {
         use slint::Model;
         let v = d.unwrap();
         let rutas: Vec<PathBuf> = rutas.iter().map(|r| PathBuf::from(r.as_str())).collect();
-        t.convertir(rutas, &v.get_ajustes());
+        let mut ajustes = v.get_ajustes();
+        if subcarpetas >= 0 {
+            ajustes.subcarpetas = subcarpetas == 1;
+        }
+        t.convertir(rutas, &ajustes);
     });
 
     arrastrar_y_soltar(v, trabajo);
@@ -223,6 +261,7 @@ fn conectar(v: &Ventana, trabajo: &Rc<trabajo::Trabajo>) {
         let v = d.unwrap();
         let a = v.get_ajustes();
         sistema::aplicar_idioma(a.idioma_app);
+        integracion::aplicar(&v);
         if let Err(e) = ajustes::guardar(&a) {
             eprintln!("no se puede guardar la configuración: {e}");
         }
@@ -262,6 +301,7 @@ fn conectar(v: &Ventana, trabajo: &Rc<trabajo::Trabajo>) {
             t.cancelar_y_salir();
             slint::CloseRequestResponse::KeepWindowShown
         } else {
+            let _ = slint::quit_event_loop();
             slint::CloseRequestResponse::HideWindow
         }
     });

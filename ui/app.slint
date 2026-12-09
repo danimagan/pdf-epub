@@ -13,6 +13,7 @@ import { PantallaAcerca } from "pantallas/acerca.slint";
 
 export { Pantalla, Archivo, EstadoArchivo, Recuento, Ajustes }
 export { Fase, Motivo, Textos } from "tema.slint";
+export { Bandeja } from "bandeja.slint";
 
 export component Ventana inherits Window {
     title: @tr("Conversor PDF a EPUB");
@@ -56,7 +57,9 @@ export component Ventana inherits Window {
 
     callback elegir_pdf();
     callback elegir_carpeta();
-    callback soltar_rutas([string]);      // rutas que pasa otra ventana de la app
+    // Rutas que pasa otra ventana de la app (o el menú contextual). subcarpetas: -1, lo de la configuración; 0, solo
+    // esta carpeta; 1, con subcarpetas
+    callback soltar_rutas([string], int);
     callback cancelar();
     callback ajustes_cambiados();
     callback actualizar();

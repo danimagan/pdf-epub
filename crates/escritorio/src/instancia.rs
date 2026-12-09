@@ -4,6 +4,10 @@
 //! La abierta escucha en 127.0.0.1, en un puerto libre, y apunta el puerto y una clave aleatoria en
 //! `<carpeta de configuración>/instancia` (solo legible por el usuario). Un mensaje sin la clave se ignora: otro
 //! usuario del mismo equipo no puede mandar archivos a esta ventana.
+//!
+//! Con el menú contextual, Windows abre un proceso por cada archivo elegido, todos a la vez. Para que solo uno abra
+//! la ventana, la principal es la que consigue bloquear `<carpeta de configuración>/instancia.bloqueo`; las demás
+//! esperan a que escuche y le pasan sus archivos. El sistema suelta el bloqueo al terminar el proceso, aunque falle.
 
 use std::io::{Read, Write};
 use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
@@ -11,6 +15,8 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 const SEPARADOR: u8 = 0;
+/// Cuánto esperan las demás a que la principal escuche (arrancar la ventana tarda menos de un segundo).
+const ESPERA: Duration = Duration::from_secs(15);
 const MAXIMO: u64 = 4 << 20; // 4 MB de rutas como mucho
 
 fn archivo() -> Option<PathBuf> {
@@ -53,8 +59,83 @@ fn bytes_a_ruta(b: &[u8]) -> PathBuf {
     PathBuf::from(String::from_utf8_lossy(b).into_owned())
 }
 
-/// Si ya hay una ventana abierta, le pasa las rutas y devuelve `true` (esta debe cerrarse).
-pub fn pasar_a_la_abierta(rutas: &[PathBuf]) -> bool {
+/// Lo que una ventana le pide a la abierta: archivos y, si vienen del menú contextual, sus opciones.
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct Pedido {
+    pub rutas: Vec<PathBuf>,
+    /// Viene del menú contextual o de «Abrir con» (puede ir en segundo plano).
+    pub desde_menu: bool,
+    /// «Solo esta carpeta» (`Some(false)`) o «Con subcarpetas» (`Some(true)`); `None`: lo de la configuración.
+    pub subcarpetas: Option<bool>,
+}
+
+impl Pedido {
+    /// Lee los argumentos de la línea de órdenes: `[--menu] [--subcarpetas | --sin-subcarpetas] rutas…`.
+    pub fn de_argumentos(argumentos: &[std::ffi::OsString]) -> Pedido {
+        let mut p = Pedido::default();
+        for a in argumentos {
+            match a.to_str() {
+                Some("--menu") => p.desde_menu = true,
+                Some("--subcarpetas") => p.subcarpetas = Some(true),
+                Some("--sin-subcarpetas") => p.subcarpetas = Some(false),
+                // Completa, como las que llegan de otras ventanas (salen así en el resumen que se copia)
+                _ => p.rutas.push(std::path::absolute(a).unwrap_or_else(|_| PathBuf::from(a))),
+            }
+        }
+        p
+    }
+
+    /// Las opciones van en el mensaje como si fueran rutas que empiezan por «--»: las rutas van siempre completas
+    /// (`/…` o `C:\…`), así que no se confunden.
+    fn opciones(&self) -> Vec<&'static str> {
+        let mut o = Vec::new();
+        if self.desde_menu {
+            o.push("--menu");
+        }
+        match self.subcarpetas {
+            Some(true) => o.push("--subcarpetas"),
+            Some(false) => o.push("--sin-subcarpetas"),
+            None => {}
+        }
+        o
+    }
+}
+
+/// Bloqueo de la ventana principal: mientras vive, esta es la ventana de la app.
+pub struct Principal(#[allow(dead_code)] std::fs::File);
+
+/// Decide quién abre la ventana. Devuelve `Some` si esta es la principal (debe abrirla y llamar a `escuchar`), o
+/// `None` si ya le ha pasado el pedido a la principal (debe cerrarse). Si no hay manera de saberlo (sin carpeta de
+/// configuración), abre su propia ventana.
+pub fn arrancar(pedido: &Pedido) -> Option<Option<Principal>> {
+    let Some(ruta) = crate::ajustes::carpeta().map(|c| c.join("instancia.bloqueo")) else { return Some(None) };
+    if let Some(dir) = ruta.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    let Ok(archivo) = std::fs::OpenOptions::new().read(true).write(true).create(true).truncate(false).open(&ruta)
+    else {
+        return Some(None);
+    };
+    let inicio = std::time::Instant::now();
+    loop {
+        match archivo.try_lock() {
+            Ok(()) => return Some(Some(Principal(archivo))),
+            Err(std::fs::TryLockError::WouldBlock) => {}
+            Err(_) => return Some(None),
+        }
+        // Otra es la principal: se le pasa el pedido en cuanto escuche
+        if pasar_a_la_abierta(pedido) {
+            return None;
+        }
+        if inicio.elapsed() > ESPERA {
+            return Some(None);
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
+/// Si ya hay una ventana abierta, le pasa el pedido y devuelve `true` (esta debe cerrarse).
+fn pasar_a_la_abierta(pedido: &Pedido) -> bool {
     let Some(texto) = archivo().and_then(|a| std::fs::read_to_string(a).ok()) else { return false };
     let mut partes = texto.split_whitespace();
     let (Some(puerto), Some(clave)) = (partes.next().and_then(|p| p.parse::<u16>().ok()), partes.next()) else {
@@ -65,7 +146,11 @@ pub fn pasar_a_la_abierta(rutas: &[PathBuf]) -> bool {
     let _ = conexion.set_read_timeout(Some(Duration::from_secs(3)));
     let _ = conexion.set_write_timeout(Some(Duration::from_secs(3)));
     let mut mensaje = clave.as_bytes().to_vec();
-    for r in rutas {
+    for o in pedido.opciones() {
+        mensaje.push(SEPARADOR);
+        mensaje.extend(o.as_bytes());
+    }
+    for r in &pedido.rutas {
         // La otra ventana tiene otra carpeta de trabajo: las rutas van completas
         let completa = std::path::absolute(r).unwrap_or_else(|_| r.clone());
         mensaje.push(SEPARADOR);
@@ -78,9 +163,9 @@ pub fn pasar_a_la_abierta(rutas: &[PathBuf]) -> bool {
     conexion.read_exact(&mut respuesta).is_ok() && &respuesta == b"ok"
 }
 
-/// Esta es la ventana abierta: escucha en segundo plano y llama a `al_recibir` con las rutas que lleguen (una
-/// lista vacía si solo se ha vuelto a abrir la app, para ponerla delante).
-pub fn escuchar(al_recibir: impl Fn(Vec<PathBuf>) + Send + 'static) {
+/// Esta es la ventana abierta: escucha en segundo plano y llama a `al_recibir` con lo que llegue (sin rutas si solo
+/// se ha vuelto a abrir la app, para ponerla delante).
+pub fn escuchar(al_recibir: impl Fn(Pedido) + Send + 'static) {
     let Some(ruta) = archivo() else { return };
     let Ok(escucha) = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)) else { return };
     let Ok(direccion) = escucha.local_addr() else { return };
@@ -91,14 +176,18 @@ pub fn escuchar(al_recibir: impl Fn(Vec<PathBuf>) + Send + 'static) {
     let _ = PUERTO.set(direccion.port());
     std::thread::spawn(move || {
         for conexion in escucha.incoming().flatten() {
-            if let Some(rutas) = leer_mensaje(conexion, &clave) {
-                al_recibir(rutas);
+            // Cerrándose: no se contesta, y la otra lo vuelve a intentar con la siguiente ventana principal
+            if CERRANDO.load(std::sync::atomic::Ordering::SeqCst) {
+                continue;
+            }
+            if let Some(pedido) = leer_mensaje(conexion, &clave) {
+                al_recibir(pedido);
             }
         }
     });
 }
 
-fn leer_mensaje(mut conexion: TcpStream, clave: &str) -> Option<Vec<PathBuf>> {
+fn leer_mensaje(mut conexion: TcpStream, clave: &str) -> Option<Pedido> {
     conexion.set_read_timeout(Some(Duration::from_secs(3))).ok()?;
     let mut datos = Vec::new();
     (&mut conexion).take(MAXIMO).read_to_end(&mut datos).ok()?;
@@ -110,9 +199,17 @@ fn leer_mensaje(mut conexion: TcpStream, clave: &str) -> Option<Vec<PathBuf>> {
     if !iguales {
         return None;
     }
-    let rutas = partes.filter(|p| !p.is_empty()).map(bytes_a_ruta).collect();
+    let mut pedido = Pedido::default();
+    for p in partes.filter(|p| !p.is_empty()) {
+        match p {
+            b"--menu" => pedido.desde_menu = true,
+            b"--subcarpetas" => pedido.subcarpetas = Some(true),
+            b"--sin-subcarpetas" => pedido.subcarpetas = Some(false),
+            _ => pedido.rutas.push(bytes_a_ruta(p)),
+        }
+    }
     let _ = conexion.write_all(b"ok");
-    Some(rutas)
+    Some(pedido)
 }
 
 /// Escribe el archivo de la instancia legible solo por el usuario.
@@ -138,9 +235,13 @@ fn guardar_privado(ruta: &Path, texto: &str) -> std::io::Result<()> {
 
 /// Puerto en el que escucha esta ventana.
 static PUERTO: std::sync::OnceLock<u16> = std::sync::OnceLock::new();
+/// La ventana se está cerrando: ya no acepta pedidos.
+static CERRANDO: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-/// Al cerrar la ventana: borra el archivo de la instancia si sigue siendo el suyo.
+/// Al cerrar la ventana: deja de aceptar pedidos y borra el archivo de la instancia si sigue siendo el suyo. Después
+/// hay que soltar el bloqueo (`Principal`), para que otra pueda ser la principal.
 pub fn olvidar() {
+    CERRANDO.store(true, std::sync::atomic::Ordering::SeqCst);
     let (Some(a), Some(nuestro)) = (archivo(), PUERTO.get()) else { return };
     let puerto = std::fs::read_to_string(&a).ok().and_then(|t| t.split_whitespace().next()?.parse::<u16>().ok());
     if puerto == Some(*nuestro) {
@@ -151,6 +252,18 @@ pub fn olvidar() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pedido_de_argumentos_y_mensaje() {
+        let args: Vec<std::ffi::OsString> =
+            ["--menu", "--sin-subcarpetas", "/libros/a.pdf", "/libros"].iter().map(Into::into).collect();
+        let p = Pedido::de_argumentos(&args);
+        assert!(p.desde_menu);
+        assert_eq!(p.subcarpetas, Some(false));
+        assert_eq!(p.rutas, vec![PathBuf::from("/libros/a.pdf"), PathBuf::from("/libros")]);
+        assert_eq!(p.opciones(), vec!["--menu", "--sin-subcarpetas"]);
+        assert_eq!(Pedido::de_argumentos(&[]), Pedido::default());
+    }
 
     #[test]
     fn claves_distintas() {

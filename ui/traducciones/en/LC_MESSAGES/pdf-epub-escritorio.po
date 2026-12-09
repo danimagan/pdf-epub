@@ -18,6 +18,22 @@ msgstr "Cancelled"
 msgid "Terminado"
 msgstr "Finished"
 
+#: ui/bandeja.slint
+msgid "Convirtiendo {0} de {1}…"
+msgstr "Converting {0} of {1}…"
+
+#: ui/bandeja.slint
+msgid "Ver el resumen"
+msgstr "See the summary"
+
+#: ui/bandeja.slint
+msgid "Mostrar la ventana"
+msgstr "Show the window"
+
+#: ui/bandeja.slint
+msgid "Cancelar"
+msgstr "Cancel"
+
 #: ui/componentes.slint
 msgid "Abrir el EPUB"
 msgstr "Open the EPUB"
@@ -251,10 +267,6 @@ msgid "Con el menú contextual o «Abrir con»"
 msgstr "With the context menu or “Open with”"
 
 #: ui/pantallas/configuracion.slint
-msgid "Mostrar la ventana"
-msgstr "Show the window"
-
-#: ui/pantallas/configuracion.slint
 msgid "En segundo plano"
 msgstr "In the background"
 
@@ -329,10 +341,6 @@ msgstr "If you share more PDFs with the app, they are added to the queue."
 #: ui/pantallas/convirtiendo.slint
 msgid "Si sueltas más PDF, se añaden a la cola."
 msgstr "If you drop more PDFs, they are added to the queue."
-
-#: ui/pantallas/convirtiendo.slint
-msgid "Cancelar"
-msgstr "Cancel"
 
 #: ui/pantallas/inicio.slint
 msgid "Hay una versión nueva: {0}"
@@ -525,6 +533,14 @@ msgstr "PDF files"
 #: ui/tema.slint
 msgid "No se ha encontrado ningún PDF en lo que has elegido."
 msgstr "No PDF was found in what you chose."
+
+#: ui/tema.slint
+msgid "Conversión terminada"
+msgstr "Conversion finished"
+
+#: ui/tema.slint
+msgid "Conversión cancelada"
+msgstr "Conversion cancelled"
 
 #: ui/tema.slint
 msgid "Abrir el EPUB con el programa predeterminado para leer libros"

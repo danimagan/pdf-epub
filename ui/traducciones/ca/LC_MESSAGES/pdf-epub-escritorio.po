@@ -18,6 +18,22 @@ msgstr "Cancel·lat"
 msgid "Terminado"
 msgstr "Acabat"
 
+#: ui/bandeja.slint
+msgid "Convirtiendo {0} de {1}…"
+msgstr "Convertint {0} de {1}…"
+
+#: ui/bandeja.slint
+msgid "Ver el resumen"
+msgstr "Veure el resum"
+
+#: ui/bandeja.slint
+msgid "Mostrar la ventana"
+msgstr "Mostra la finestra"
+
+#: ui/bandeja.slint
+msgid "Cancelar"
+msgstr "Cancel·la"
+
 #: ui/componentes.slint
 msgid "Abrir el EPUB"
 msgstr "Obre l'EPUB"
@@ -251,10 +267,6 @@ msgid "Con el menú contextual o «Abrir con»"
 msgstr "Amb el menú contextual o «Obre amb»"
 
 #: ui/pantallas/configuracion.slint
-msgid "Mostrar la ventana"
-msgstr "Mostra la finestra"
-
-#: ui/pantallas/configuracion.slint
 msgid "En segundo plano"
 msgstr "En segon pla"
 
@@ -329,10 +341,6 @@ msgstr "Si comparteixes més PDF amb l'app, s'afegeixen a la cua."
 #: ui/pantallas/convirtiendo.slint
 msgid "Si sueltas más PDF, se añaden a la cola."
 msgstr "Si deixes anar més PDF, s'afegeixen a la cua."
-
-#: ui/pantallas/convirtiendo.slint
-msgid "Cancelar"
-msgstr "Cancel·la"
 
 #: ui/pantallas/inicio.slint
 msgid "Hay una versión nueva: {0}"
@@ -525,6 +533,14 @@ msgstr "Fitxers PDF"
 #: ui/tema.slint
 msgid "No se ha encontrado ningún PDF en lo que has elegido."
 msgstr "No s'ha trobat cap PDF en el que has triat."
+
+#: ui/tema.slint
+msgid "Conversión terminada"
+msgstr "Conversió acabada"
+
+#: ui/tema.slint
+msgid "Conversión cancelada"
+msgstr "Conversió cancel·lada"
 
 #: ui/tema.slint
 msgid "Abrir el EPUB con el programa predeterminado para leer libros"

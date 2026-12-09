@@ -146,14 +146,19 @@ pub fn idioma_sistema() -> &'static str {
     }
 }
 
-/// Pone la interfaz en el idioma de la configuración (0: el del sistema; 1: español; 2: català; 3: English).
-pub fn aplicar_idioma(idioma_app: i32) {
-    let idioma = match idioma_app {
+/// Idioma de la app según la configuración (0: el del sistema; 1: español; 2: català; 3: English).
+pub fn idioma_elegido(idioma_app: i32) -> &'static str {
+    match idioma_app {
         1 => "es",
         2 => "ca",
         3 => "en",
         _ => idioma_sistema(),
-    };
+    }
+}
+
+/// Pone la interfaz en el idioma de la configuración.
+pub fn aplicar_idioma(idioma_app: i32) {
+    let idioma = idioma_elegido(idioma_app);
     // El castellano es el idioma original: su .po está vacío y solo sirve para la coma decimal
     if let Err(e) = slint::select_bundled_translation(idioma) {
         eprintln!("no se puede poner el idioma {idioma}: {e}");
