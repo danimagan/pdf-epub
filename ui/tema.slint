@@ -166,6 +166,9 @@ export global Textos {
     out property <string> cancelar: @tr("Cancelar");
     out property <string> carpeta_necesita_permiso:
         @tr("Para convertir una carpeta hace falta «Acceso a todos los archivos».");
+    public pure function epub_estan_en(carpeta: string) -> string {
+        return @tr("Los EPUB están en la carpeta «{0}».", carpeta);
+    }
     public pure function no_se_puede_leer(nombre: string) -> string {
         return @tr("No se ha podido leer «{0}».", nombre);
     }

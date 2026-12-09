@@ -603,6 +603,10 @@ msgid "Para convertir una carpeta hace falta «Acceso a todos los archivos»."
 msgstr "Per convertir una carpeta cal «Accés a tots els fitxers»."
 
 #: ui/tema.slint
+msgid "Los EPUB están en la carpeta «{0}»."
+msgstr "Els EPUB són a la carpeta «{0}»."
+
+#: ui/tema.slint
 msgid "No se ha podido leer «{0}»."
 msgstr "No s'ha pogut llegir «{0}»."
 

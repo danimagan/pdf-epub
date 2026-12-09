@@ -603,6 +603,10 @@ msgid "Para convertir una carpeta hace falta «Acceso a todos los archivos»."
 msgstr "Converting a folder needs “All files access”."
 
 #: ui/tema.slint
+msgid "Los EPUB están en la carpeta «{0}»."
+msgstr "The EPUBs are in the “{0}” folder."
+
+#: ui/tema.slint
 msgid "No se ha podido leer «{0}»."
 msgstr "Couldn't read “{0}”."
 

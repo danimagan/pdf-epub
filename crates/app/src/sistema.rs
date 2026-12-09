@@ -50,7 +50,7 @@ pub fn mostrar_en_carpeta(archivo: &Path) {
         abrir(carpeta);
     }
     #[cfg(target_os = "android")]
-    crate::android::mostrar_carpeta(&archivo.to_string_lossy());
+    crate::android::mostrar_carpeta(archivo);
 }
 
 /// Nombre del programa que abre los EPUB en este equipo («calibre», «Foliate»…), para decirlo en la ayuda de

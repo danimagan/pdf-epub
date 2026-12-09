@@ -23,6 +23,11 @@ use std::time::Duration;
 static ACTIVIDAD: RwLock<Option<Arc<Global<JObject<'static>>>>> = RwLock::new(None);
 static CARPETA_DATOS: OnceLock<PathBuf> = OnceLock::new();
 
+thread_local! {
+    /// La ventana, para los textos que se mandan a Java (todo se llama desde el hilo de Slint)
+    static VENTANA: std::cell::RefCell<slint::Weak<Ventana>> = Default::default();
+}
+
 type Resultado<T> = jni::errors::Result<T>;
 
 /// Llama a la actividad desde el hilo actual. `None` si algo falla (la app sigue; solo se pierde esa llamada).
@@ -83,8 +88,19 @@ pub fn abrir(ruta: &str) {
     java_textos!("abrir", "(Ljava/lang/String;)V", ruta);
 }
 
-pub fn mostrar_carpeta(ruta: &str) {
-    java_textos!("mostrarCarpeta", "(Ljava/lang/String;)V", ruta);
+/// Abre la carpeta del archivo. Si el móvil no tiene con qué abrirla allí, se abre su gestor de archivos y se avisa de
+/// en qué carpeta está («Download/Libros»).
+pub fn mostrar_carpeta(ruta: &std::path::Path) {
+    let carpeta = ruta.parent().unwrap_or(ruta);
+    let visible = ["/storage/emulated/0", "/sdcard"]
+        .iter()
+        .find_map(|raiz| carpeta.strip_prefix(raiz).ok())
+        .unwrap_or(carpeta);
+    let aviso = VENTANA
+        .with_borrow(|v| v.upgrade())
+        .map(|v| v.global::<Textos>().invoke_epub_estan_en(visible.to_string_lossy().as_ref().into()))
+        .unwrap_or_default();
+    java_textos!("mostrarCarpeta", "(Ljava/lang/String;Ljava/lang/String;)V", &ruta.to_string_lossy(), aviso.as_str());
 }
 
 pub fn copiar(texto: &str) {
@@ -131,6 +147,7 @@ fn android_main(app: AndroidApp) {
     // El idioma, después de crear la ventana: antes Slint aún no tiene cargadas las traducciones
     let ventana = Ventana::new().expect("no se puede crear la ventana");
     sistema::aplicar_idioma(a.idioma_app);
+    VENTANA.set(ventana.as_weak());
     ventana.set_ajustes(a);
     ventana.set_version(nucleo::VERSION.into());
     ventana.set_en_android(true);

@@ -2,6 +2,7 @@ package io.github.danimagan.pdfepub;
 
 import android.Manifest;
 import android.app.NativeActivity;
+import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.ContentResolver;
@@ -16,6 +17,8 @@ import android.os.Environment;
 import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
 import android.provider.Settings;
+import android.util.Log;
+import android.widget.Toast;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
@@ -36,6 +39,7 @@ public class MainActivity extends NativeActivity {
     private static final int ELEGIR_PDF = 1;
     private static final int ELEGIR_CARPETA = 2;
     static final String ACCION_CANCELAR = "io.github.danimagan.pdfepub.CANCELAR";
+    private static final String ETIQUETA = "pdf-epub";
 
     /**
      * Lo que espera a Rust, una cosa por línea: «A<ruta>» si llega de fuera (Abrir con, Compartir), «E<ruta>» si se
@@ -387,21 +391,60 @@ public class MainActivity extends NativeActivity {
         });
     }
 
-    /** Abre la carpeta de un archivo en «Archivos» (si el móvil lo permite). */
-    public void mostrarCarpeta(String ruta) {
+    /**
+     * Abre la carpeta de un archivo. Primero con «Archivos» de Android, que la abre en esa carpeta; si el móvil lo
+     * esconde (Xiaomi, por ejemplo, lo cambia por su gestor), se abre el gestor de archivos del móvil y se avisa de en
+     * qué carpeta están los EPUB.
+     */
+    public void mostrarCarpeta(String ruta, String aviso) {
         runOnUiThread(() -> {
-            try {
-                File carpeta = new File(ruta).getParentFile();
-                String raiz = Environment.getExternalStorageDirectory().getPath();
-                if (carpeta == null || !carpeta.getPath().startsWith(raiz)) return;
-                String dentro = carpeta.getPath().substring(raiz.length()).replaceFirst("^/", "");
-                Uri uri = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:" + dentro);
-                Intent i = new Intent(Intent.ACTION_VIEW);
-                i.setDataAndType(uri, DocumentsContract.Document.MIME_TYPE_DIR);
-                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                startActivity(i);
-            } catch (Exception ignorada) { }
+            File carpeta = new File(ruta).getParentFile();
+            if (carpeta == null) return;
+            if (abrirEnArchivos(carpeta)) return;
+            if (Build.VERSION.SDK_INT >= 29) {
+                try {
+                    Intent i = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_FILES);
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(i);
+                } catch (ActivityNotFoundException | SecurityException e) {
+                    Log.w(ETIQUETA, "no hay gestor de archivos", e);
+                }
+            }
+            Toast.makeText(this, aviso, Toast.LENGTH_LONG).show();
         });
+    }
+
+    private boolean abrirEnArchivos(File carpeta) {
+        // Identificador de la carpeta para el proveedor del almacenamiento: «primary:Download/Libros» o, en la
+        // tarjeta SD, «1A2B-3C4D:Libros»
+        String ruta = carpeta.getPath();
+        String raiz = Environment.getExternalStorageDirectory().getPath();
+        String id;
+        if (ruta.equals(raiz) || ruta.startsWith(raiz + "/")) {
+            id = "primary:" + ruta.substring(raiz.length()).replaceFirst("^/", "");
+        } else if (ruta.startsWith("/storage/")) {
+            String resto = ruta.substring("/storage/".length());
+            int barra = resto.indexOf('/');
+            id = barra < 0 ? resto + ":" : resto.substring(0, barra) + ":" + resto.substring(barra + 1);
+        } else {
+            return false;
+        }
+        Uri uri = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", id);
+        // Sin paquete, lo que el móvil tenga para carpetas; después, «Archivos» de Google y el de Android por su nombre
+        String[] paquetes = { null, "com.google.android.documentsui", "com.android.documentsui" };
+        for (String paquete : paquetes) {
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setDataAndType(uri, DocumentsContract.Document.MIME_TYPE_DIR);
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            if (paquete != null) i.setPackage(paquete);
+            try {
+                startActivity(i);
+                return true;
+            } catch (ActivityNotFoundException | SecurityException e) {
+                Log.w(ETIQUETA, "no se puede abrir la carpeta con " + paquete, e);
+            }
+        }
+        return false;
     }
 
     public void copiar(String texto) {
