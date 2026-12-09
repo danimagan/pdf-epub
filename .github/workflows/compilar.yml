@@ -431,7 +431,7 @@ jobs:
             "$a-$v-android-arm64.apk#Android (.apk)"
             "dist/SHA256SUMS.txt#Sumas SHA-256 de todos los archivos"
           )
-          for f in dist/INSTALAR-*; do [ -f "$f" ] && archivos+=("$f"); done
+          for f in dist/INSTALAR-*.md dist/INSTALAR-*.txt; do [ -f "$f" ] && archivos+=("$f"); done
           for f in dist/*.minisig; do archivos+=("$f"); done
           borrador=()
           [ "$PRIVADO" = true ] && borrador=(--draft)
