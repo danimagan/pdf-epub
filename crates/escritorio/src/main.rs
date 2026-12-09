@@ -60,6 +60,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let a = ajustes::cargar();
     sistema::aplicar_idioma(a.idioma_app);
     ventana.set_ajustes(a);
+    leer_tamano_texto(&ventana);
     ventana.set_version(nucleo::VERSION.into());
     ventana.set_en_android(false);
 
@@ -165,6 +166,17 @@ pub fn poner_delante(v: &Ventana) {
     });
 }
 
+/// Tamaño del texto del sistema: al abrir y cada vez que la ventana vuelve a estar delante, por si se ha cambiado
+/// (como hacen el Explorador de Windows y las apps del sistema). La ventana lo aplica si en Configuración está «El del
+/// sistema».
+fn leer_tamano_texto(v: &Ventana) {
+    let t = sistema::tamano_texto();
+    v.set_tamano_sistema(t.porcentaje);
+    v.set_tamano_ya_aplicado(t.ya_aplicado);
+}
+
+/// Eventos de winit: el tamaño del texto del sistema al volver a la ventana, y arrastrar y soltar.
+///
 /// Archivos y carpetas que se arrastran desde el explorador. La DropArea de Slint 1.19 no los recibe con winit, así
 /// que se escuchan los eventos de winit: `HoveredFile` mientras pasan por encima (la zona de Inicio se resalta) y un
 /// `DroppedFile` por cada archivo soltado. Los que llegan seguidos se juntan en una sola conversión.
@@ -178,6 +190,7 @@ fn arrastrar_y_soltar(v: &Ventana, trabajo: &Rc<trabajo::Trabajo>) {
     v.window().on_winit_window_event(move |_, evento| {
         let Some(v) = d.upgrade() else { return EventResult::Propagate };
         match evento {
+            WindowEvent::Focused(true) => leer_tamano_texto(&v),
             WindowEvent::HoveredFile(_) => v.set_arrastrando_archivos(v.get_admite_soltar()),
             WindowEvent::HoveredFileCancelled => v.set_arrastrando_archivos(false),
             WindowEvent::DroppedFile(ruta) => {
@@ -342,6 +355,10 @@ fn maqueta(args: &[std::ffi::OsString]) -> Result<(), Box<dyn std::error::Error>
         sistema::aplicar_idioma(match idioma.as_str() { "ca" => 2, "en" => 3, _ => 1 });
     } else {
         sistema::aplicar_idioma(1);
+    }
+    // PDF_EPUB_TAMANO=150 simula un sistema con el texto al 150 %
+    if let Some(n) = std::env::var("PDF_EPUB_TAMANO").ok().and_then(|n| n.parse::<i32>().ok()) {
+        ventana.set_tamano_sistema(n.clamp(80, 225));
     }
     // Con el estilo de Android, la maqueta muestra los textos de Android (sin arrastrar ni menú contextual)
     ventana.set_en_android(cfg!(target_os = "android") || demo::ESTILO == "material");

@@ -164,3 +164,114 @@ pub fn aplicar_idioma(idioma_app: i32) {
         eprintln!("no se puede poner el idioma {idioma}: {e}");
     }
 }
+
+/// Tamaño del texto del sistema, en %.
+pub struct TamanoTexto {
+    /// El que ha elegido la persona en el sistema (80-225; 100 si no se sabe).
+    pub porcentaje: i32,
+    /// La parte que ya aplica el sistema al escalar toda la ventana, y que la app no debe aplicar otra vez.
+    pub ya_aplicado: i32,
+}
+
+/// Lee el tamaño del texto del sistema. Es rápido (en Linux, como mucho un `gsettings get`), así que se puede
+/// llamar cada vez que la ventana vuelve a estar delante.
+pub fn tamano_texto() -> TamanoTexto {
+    let (porcentaje, ya_aplicado) = tamano_texto_sistema();
+    let ajustar = |p: i32| p.clamp(80, 225);
+    TamanoTexto { porcentaje: ajustar(porcentaje), ya_aplicado: ajustar(ya_aplicado) }
+}
+
+/// Windows: Configuración › Accesibilidad › Tamaño del texto (`TextScaleFactor`, 100-225), lo mismo que usan el
+/// Explorador y las apps de Windows. Solo agranda la letra: la escala de la pantalla va aparte.
+#[cfg(windows)]
+fn tamano_texto_sistema() -> (i32, i32) {
+    use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RegGetValueW};
+    let clave: Vec<u16> = "Software\\Microsoft\\Accessibility".encode_utf16().chain(Some(0)).collect();
+    let valor: Vec<u16> = "TextScaleFactor".encode_utf16().chain(Some(0)).collect();
+    let mut dato: u32 = 0;
+    let mut largo = std::mem::size_of::<u32>() as u32;
+    // SAFETY: las cadenas acaban en 0 y `dato` tiene el tamaño que dice `largo`
+    let r = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            clave.as_ptr(),
+            valor.as_ptr(),
+            RRF_RT_REG_DWORD,
+            std::ptr::null_mut(),
+            (&mut dato as *mut u32).cast(),
+            &mut largo,
+        )
+    };
+    (if r == 0 { dato as i32 } else { 100 }, 100)
+}
+
+/// Linux: el tamaño de la letra del escritorio.
+/// - GNOME, Budgie, Pantheon, Unity y Cinnamon: el factor de escala del texto (`text-scaling-factor`). En X11 ese
+///   factor ya va dentro de `Xft.dpi`, que winit usa como escala de toda la ventana: entonces ya está aplicado.
+/// - KDE Plasma: el tamaño de la letra general (`font` de `kdeglobals`), comparado con los 10 puntos de serie.
+/// - Los demás escritorios: 100 %.
+#[cfg(all(unix, not(target_os = "android")))]
+fn tamano_texto_sistema() -> (i32, i32) {
+    let escritorio = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default().to_uppercase();
+    let es = |nombre: &str| escritorio.split(':').any(|e| e == nombre);
+    let en_x11 = std::env::var_os("WAYLAND_DISPLAY").is_none_or(|w| w.is_empty());
+    if es("KDE") {
+        let base = std::env::var_os("XDG_CONFIG_HOME")
+            .map(std::path::PathBuf::from)
+            .filter(|p| p.is_absolute())
+            .or_else(|| std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".config")));
+        let texto = base.and_then(|b| std::fs::read_to_string(b.join("kdeglobals")).ok()).unwrap_or_default();
+        return (letra_kde(&texto).unwrap_or(100), 100);
+    }
+    let esquema = if es("X-CINNAMON") || es("CINNAMON") {
+        "org.cinnamon.desktop.interface"
+    } else if ["GNOME", "UBUNTU", "BUDGIE", "BUDGIE-DESKTOP", "PANTHEON", "UNITY"].iter().any(|e| es(e)) {
+        "org.gnome.desktop.interface"
+    } else {
+        return (100, 100);
+    };
+    let factor = Command::new("gsettings")
+        .args(["get", esquema, "text-scaling-factor"])
+        .output()
+        .ok()
+        .filter(|s| s.status.success())
+        .and_then(|s| String::from_utf8(s.stdout).ok())
+        .and_then(|s| s.trim().parse::<f64>().ok())
+        .filter(|f| f.is_finite() && *f > 0.0);
+    let porcentaje = factor.map_or(100, |f| (f * 100.0).round() as i32);
+    (porcentaje, if en_x11 { porcentaje } else { 100 })
+}
+
+/// Tamaño de la letra general de KDE en %, de la línea `font=Noto Sans,10,…` de `[General]` en `kdeglobals`.
+#[cfg(all(unix, not(target_os = "android")))]
+fn letra_kde(kdeglobals: &str) -> Option<i32> {
+    let mut en_general = false;
+    for linea in kdeglobals.lines() {
+        let linea = linea.trim();
+        if linea.starts_with('[') {
+            en_general = linea == "[General]";
+        } else if en_general && let Some(valor) = linea.strip_prefix("font=") {
+            let puntos: f64 = valor.split(',').nth(1)?.trim().parse().ok()?;
+            return (puntos > 0.0).then(|| (puntos * 10.0).round() as i32);
+        }
+    }
+    None
+}
+
+#[cfg(target_os = "android")]
+fn tamano_texto_sistema() -> (i32, i32) {
+    (100, 100)
+}
+
+#[cfg(all(test, unix, not(target_os = "android")))]
+mod tests {
+    use super::letra_kde;
+
+    #[test]
+    fn letra_de_kde() {
+        let kde = "[Colors:View]\nfont=Otra,20\n[General]\nColorScheme=Breeze\nfont=Noto Sans,12,-1,5,400,0,0,0,0,0\n";
+        assert_eq!(letra_kde(kde), Some(120));
+        assert_eq!(letra_kde("[General]\nfont=Noto Sans,10.5,-1,5,50,0,0,0,0,0\n"), Some(105));
+        assert_eq!(letra_kde("[General]\nColorScheme=Breeze\n"), None);
+    }
+}

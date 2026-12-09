@@ -90,8 +90,8 @@ export component TarjetaEstado {
     in property <bool> seleccionada;
     callback pulsada();
 
-    min_width: Estilo.compacto ? 116px : 96px;
-    max_width: 180px;
+    min_width: (Estilo.compacto ? 116px : 96px) * Estilo.escala_texto;
+    max_width: 180px * Estilo.escala_texto;
     horizontal_stretch: 1;
     vertical_stretch: 0;
     accessible_role: button;

@@ -21,8 +21,10 @@ export component Ventana inherits Window {
     icon: @image-url("icono/png/pdf-epub-128.png");
     background: Estilo.fondo;
     default_font_size: Estilo.letra_cuerpo;
-    preferred_width: 760px;
-    preferred_height: 600px;
+    // Con el texto más grande, la ventana empieza más grande (sin pasar de lo que cabe en la pantalla, que lo
+    // limita el sistema)
+    preferred_width: 760px * max(1, Estilo.escala_texto);
+    preferred_height: 600px * max(1, Estilo.escala_texto);
     min_width: 420px;
     min_height: 480px;
 
@@ -37,6 +39,12 @@ export component Ventana inherits Window {
     in property <bool> en_android;
     in property <bool> demo_arrastrando;   // solo para las capturas de la maqueta
     in property <string> mensaje_inicio;   // p. ej., «No se ha encontrado ningún PDF…»
+    // Tamaño del texto del sistema en % (Windows: Accesibilidad › Tamaño del texto; Linux: el del escritorio). Lo
+    // pone Rust al abrir y cada vez que la ventana vuelve a estar delante, por si ha cambiado.
+    in property <int> tamano_sistema: 100;
+    // La parte de ese tamaño que ya aplica el sistema al escalar toda la ventana (GNOME en X11 la mete en Xft.dpi,
+    // que winit usa como escala de la pantalla): se descuenta para no aplicarla dos veces.
+    in property <int> tamano_ya_aplicado: 100;
 
     // Convirtiendo
     in property <[Archivo]> cola;
@@ -76,11 +84,19 @@ export component Ventana inherits Window {
         Palette.color_scheme = root.ajustes.tema == 1 ? ColorScheme.light
             : root.ajustes.tema == 2 ? ColorScheme.dark : ColorScheme.unknown;
     }
+    // Tamaño del texto: el del sistema o el porcentaje de Configuración (tamano_texto = 0, el del sistema)
+    function aplicar_tamano() {
+        Estilo.escala_texto = (root.ajustes.tamano_texto > 0 ? root.ajustes.tamano_texto : root.tamano_sistema)
+            / Math.max(1, root.tamano_ya_aplicado);
+    }
     init => {
         root.aplicar_tema();
+        root.aplicar_tamano();
         atajos.focus();   // para que los atajos funcionen desde el principio
     }
-    changed ajustes => { root.aplicar_tema(); }
+    changed ajustes => { root.aplicar_tema(); root.aplicar_tamano(); }
+    changed tamano_sistema => { root.aplicar_tamano(); }
+    changed tamano_ya_aplicado => { root.aplicar_tamano(); }
 
     function ir_a_configuracion() {
         root.anterior = root.pantalla;
@@ -161,6 +177,7 @@ export component Ventana inherits Window {
         }
         if root.pantalla == Pantalla.configuracion : PantallaConfiguracion {
             ajustes <=> root.ajustes;
+            tamano_sistema: root.tamano_sistema;
             version: root.version;
             estado_actualizacion: root.estado_actualizacion;
             en_android: root.en_android;

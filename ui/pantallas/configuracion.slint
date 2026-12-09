@@ -1,7 +1,7 @@
 // Pantalla de Configuración (sección 8 del plan). Todo se guarda al momento.
 // En Fluent, cada opción es una tarjeta como en Configuración de Windows 11; en Material, una lista como en Android.
 
-import { Button, ComboBox, ScrollView, Switch } from "std-widgets.slint";
+import { Button, ComboBox, ScrollView, SpinBox, Switch } from "std-widgets.slint";
 import { Ajustes, Estilo, Iconos } from "../tema.slint";
 import { BarraSuperior, FilaAjuste, GrupoAjustes, TituloSeccion } from "@estilo/estilo.slint";
 
@@ -10,10 +10,16 @@ export component PantallaConfiguracion {
     in property <string> version;
     in property <string> estado_actualizacion;   // «», «Buscando…», «Tienes la última versión»…
     in property <bool> en_android;
+    in property <int> tamano_sistema: 100;   // el tamaño del texto del sistema, en %
     callback cambiados();
     callback atras();
     callback buscar_actualizaciones();
     callback acerca_de();
+
+    // Si cambia el tamaño del texto del sistema con «El del sistema» elegido, el número lo sigue
+    changed tamano_sistema => {
+        if (root.ajustes.tamano_texto == 0) { porcentaje.value = root.tamano_sistema; }
+    }
 
     VerticalLayout {
         BarraSuperior {
@@ -217,6 +223,48 @@ export component PantallaConfiguracion {
                             model: [@tr("El del sistema"), @tr("Claro"), @tr("Oscuro")];
                             current_index: root.ajustes.tema;
                             selected => { root.ajustes.tema = self.current_index; root.cambiados(); }
+                        }
+                    }
+                    FilaAjuste {
+                        icono: Iconos.tamano_texto;
+                        titulo: @tr("Tamaño del texto");
+                        descripcion: @tr("Si lo cambias en el sistema, la app lo sigue");
+                        apilar: true;
+                        HorizontalLayout {
+                            spacing: 8px;
+                            ComboBox {
+                                horizontal_stretch: 1;
+                                accessible_label: @tr("Tamaño del texto");
+                                model: [@tr("El del sistema ({0} %)", root.tamano_sistema), @tr("Personalizado")];
+                                current_index: root.ajustes.tamano_texto > 0 ? 1 : 0;
+                                selected => {
+                                    // Al pasar a Personalizado se empieza por el tamaño que se ve ahora
+                                    root.ajustes.tamano_texto = self.current_index == 1 ? porcentaje.value : 0;
+                                    porcentaje.value = root.ajustes.tamano_texto > 0 ? root.ajustes.tamano_texto
+                                        : root.tamano_sistema;
+                                    root.cambiados();
+                                }
+                            }
+                            porcentaje := SpinBox {
+                                width: 96px * Estilo.escala_texto;
+                                accessible_label: @tr("Tamaño del texto en %");
+                                enabled: root.ajustes.tamano_texto > 0;
+                                minimum: 80;
+                                maximum: 225;
+                                step_size: 5;
+                                value: root.ajustes.tamano_texto > 0 ? root.ajustes.tamano_texto : root.tamano_sistema;
+                                edited(v) => {
+                                    if (root.ajustes.tamano_texto > 0 && v != root.ajustes.tamano_texto) {
+                                        root.ajustes.tamano_texto = v;
+                                        root.cambiados();
+                                    }
+                                }
+                            }
+                            Text {
+                                text: "%";
+                                vertical_alignment: center;
+                                color: Estilo.texto;
+                            }
                         }
                     }
                     FilaAjuste {

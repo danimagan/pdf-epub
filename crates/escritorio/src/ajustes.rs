@@ -43,6 +43,7 @@ pub fn por_defecto() -> Ajustes {
         abrir_carpeta: false,
         idioma_app: 0,
         tema: 0,
+        tamano_texto: 0,
         actualizaciones: true,
     }
 }
@@ -86,6 +87,11 @@ fn desde_texto(texto: &str) -> Ajustes {
             "abrir_carpeta" => a.abrir_carpeta = b.unwrap_or(a.abrir_carpeta),
             "idioma_app" => a.idioma_app = n(4).unwrap_or(a.idioma_app),
             "tema" => a.tema = n(3).unwrap_or(a.tema),
+            // 0, el del sistema; si no, un porcentaje entre 80 y 225
+            "tamano_texto" => {
+                a.tamano_texto =
+                    valor.parse::<i32>().ok().filter(|v| *v == 0 || (80..=225).contains(v)).unwrap_or(a.tamano_texto)
+            }
             "actualizaciones" => a.actualizaciones = b.unwrap_or(a.actualizaciones),
             _ => {}
         }
@@ -99,7 +105,7 @@ fn a_texto(a: &Ajustes) -> String {
          modo = {}\nocr = {}\nidioma_libros = {}\nimagenes = {}\ncalidad = {}\nportada = {}\n\
          quitar_cabeceras = {}\nnotas_emergentes = {}\nestilo = {}\nsi_existe = {}\nsubcarpetas = {}\n\
          menu_contextual = {}\nsegundo_plano = {}\nabrir_carpeta = {}\nidioma_app = {}\ntema = {}\n\
-         actualizaciones = {}\n",
+         tamano_texto = {}\nactualizaciones = {}\n",
         a.modo,
         a.ocr,
         a.idioma_libros,
@@ -116,6 +122,7 @@ fn a_texto(a: &Ajustes) -> String {
         a.abrir_carpeta,
         a.idioma_app,
         a.tema,
+        a.tamano_texto,
         a.actualizaciones,
     )
 }
@@ -180,13 +187,14 @@ mod tests {
         a.imagenes = false;
         a.idioma_app = 3;
         a.tema = 2;
+        a.tamano_texto = 135;
         let b = desde_texto(&a_texto(&a));
         assert_eq!(a_texto(&a), a_texto(&b));
     }
 
     #[test]
     fn valores_raros_dan_los_de_por_defecto() {
-        let a = desde_texto("modo = 7\nimagenes = quizá\ntema = -1\nclave_nueva = 3\n");
+        let a = desde_texto("modo = 7\nimagenes = quizá\ntema = -1\nclave_nueva = 3\ntamano_texto = 500\n");
         assert_eq!(a_texto(&a), a_texto(&por_defecto()));
     }
 

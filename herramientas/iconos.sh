@@ -48,6 +48,7 @@ iconos=(
     "segundo_plano|eye_off|visibility_off"
     "idioma_app|local_language|language"
     "tema|dark_theme|dark_mode"
+    "tamano_texto|text_font_size|format_size"
     "actualizaciones|arrow_sync_circle|update"
 )
 

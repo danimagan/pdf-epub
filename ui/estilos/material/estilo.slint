@@ -42,15 +42,18 @@ export global Estilo {
     out property <color> en_neutro_fondo: oscuro ? #CAC4D0 : #49454F;
     out property <brush> en_acento_suave: Palette.control-foreground;     // on-secondary-container
 
+    // Tamaño del texto (1 = 100 %): el del sistema o el de Configuración. Lo pone la ventana (app.slint). Solo crece la letra
+    // (y lo que depende de ella), no los márgenes ni los iconos, como hace Windows con su «Tamaño del texto».
+    in_out property <float> escala_texto: 1;
     // --- Letra (escala tipográfica de Material 3; Roboto en Android) ---
-    out property <length> letra_titulo: 22px;         // title-large, en la barra superior
+    out property <length> letra_titulo: 22px * escala_texto;         // title-large, en la barra superior
     out property <int> peso_titulo: 400;
-    out property <length> letra_subtitulo: 16px;      // title-medium
-    out property <length> letra_grande: 24px;         // headline-small
-    out property <length> letra_cuerpo: 16px;         // body-large
-    out property <length> letra_secundaria: 14px;     // body-medium
+    out property <length> letra_subtitulo: 16px * escala_texto;      // title-medium
+    out property <length> letra_grande: 24px * escala_texto;         // headline-small
+    out property <length> letra_cuerpo: 16px * escala_texto;         // body-large
+    out property <length> letra_secundaria: 14px * escala_texto;     // body-medium
     out property <int> peso_fuerte: 500;
-    out property <length> letra_cifra: 28px;          // headline-medium
+    out property <length> letra_cifra: 28px * escala_texto;          // headline-medium
 
     // --- Medidas ---
     out property <length> margen: 16px;
@@ -105,6 +108,7 @@ export global Iconos {
     out property <image> segundo_plano: @image-url("iconos/segundo_plano.svg");
     out property <image> idioma_app: @image-url("iconos/idioma_app.svg");
     out property <image> tema: @image-url("iconos/tema.svg");
+    out property <image> tamano_texto: @image-url("iconos/tamano_texto.svg");
     out property <image> actualizaciones: @image-url("iconos/actualizaciones.svg");
 }
 
@@ -208,7 +212,7 @@ export component TituloSeccion {
         padding_bottom: 4px;
         Text {
             text: root.text;
-            font_size: 14px;
+            font_size: 14px * Estilo.escala_texto;
             font_weight: Estilo.peso_fuerte;
             color: Estilo.acento;
         }

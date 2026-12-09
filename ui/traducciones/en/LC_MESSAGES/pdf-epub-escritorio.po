@@ -295,6 +295,26 @@ msgid "Oscuro"
 msgstr "Dark"
 
 #: ui/pantallas/configuracion.slint
+msgid "Tamaño del texto"
+msgstr "Text size"
+
+#: ui/pantallas/configuracion.slint
+msgid "Si lo cambias en el sistema, la app lo sigue"
+msgstr "If you change it in the system, the app follows"
+
+#: ui/pantallas/configuracion.slint
+msgid "El del sistema ({0} %)"
+msgstr "System default ({0}%)"
+
+#: ui/pantallas/configuracion.slint
+msgid "Personalizado"
+msgstr "Custom"
+
+#: ui/pantallas/configuracion.slint
+msgid "Tamaño del texto en %"
+msgstr "Text size in %"
+
+#: ui/pantallas/configuracion.slint
 msgid "Buscar actualizaciones al abrir"
 msgstr "Check for updates on startup"
 
