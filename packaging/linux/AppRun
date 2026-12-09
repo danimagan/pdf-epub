@@ -1,0 +1,9 @@
+#!/bin/sh
+# Punto de entrada del AppImage: abre la app que va dentro (usr/lib/pdf-epub). Con «pdf-epub» como primer
+# argumento, la orden de terminal: ./pdf-epub-X.AppImage pdf-epub libro.pdf
+AQUI="$(dirname "$(readlink -f "$0")")"
+if [ "$1" = pdf-epub ]; then
+    shift
+    exec "$AQUI/usr/lib/pdf-epub/pdf-epub" "$@"
+fi
+exec "$AQUI/usr/lib/pdf-epub/pdf-epub-app" "$@"

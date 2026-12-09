@@ -11,6 +11,7 @@ mod actualizaciones;
 #[cfg(feature = "actualizador")]
 pub mod actualizador;
 pub mod ajustes;
+mod paquete;
 mod comun;
 mod sistema;
 mod trabajo;

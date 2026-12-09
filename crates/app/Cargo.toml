@@ -47,7 +47,7 @@ jni = "0.22"
 # Windows: nombre del programa que abre los .epub (AssocQueryStringW), menú contextual y «Abrir con» (registro del
 # usuario) y aviso al terminar (globo del icono junto al reloj). Ya lo usan winit y rfd: no añade nada nuevo
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_System_Registry"] }
+windows-sys = { version = "0.61", features = ["Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_System_Registry", "Win32_System_Threading", "Win32_Security"] }
 
 # Linux: aviso del sistema al terminar (org.freedesktop.Notifications). Ya lo usa la accesibilidad de Slint
 # (accesskit_unix), con las mismas opciones: no añade nada nuevo

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Valida con EPUBCheck todos los .epub de una carpeta y resume los errores y avisos ("---" y nada más: todo bien).
+# Sale con 1 si hay algún error o aviso (para la CI).
 #
 #   herramientas/validar-epub.sh <carpeta>
 #
@@ -37,3 +38,4 @@ for f in *.epub; do
 done
 echo "---"
 grep -E '^(ERROR|FATAL|WARNING)' "$INFORME" | sed -E 's/\(.*\.epub\/[^)]*\)//; s/[0-9]+//g' | sort | uniq -c | sort -rn | head -20 || true
+if grep -qE '^(ERROR|FATAL|WARNING)' "$INFORME"; then exit 1; fi

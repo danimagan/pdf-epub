@@ -67,6 +67,12 @@ pub fn aplicar(v: &Ventana) {
     });
 }
 
+/// Lo mismo que `aplicar`, sin ventana y esperando a que termine (`pdf-epub-app --integrar`, desde el instalador).
+pub fn integrar_ya(menu: bool, idioma: &'static str) -> std::io::Result<()> {
+    let exe = ejecutable().ok_or_else(|| std::io::Error::other("no se sabe dónde está el ejecutable"))?;
+    escribir(&exe, menu, idioma)
+}
+
 /// Ruta del ejecutable que se ha de abrir (en un AppImage, el propio AppImage y no lo que hay dentro).
 fn ejecutable() -> Option<PathBuf> {
     #[cfg(all(unix, not(target_os = "android")))]
@@ -91,12 +97,12 @@ fn escribir(exe: &std::path::Path, menu: bool, idioma: &str) -> std::io::Result<
     let icono = format!("\"{exe}\",0");
 
     // «Abrir con» en los PDF: como aplicación (con su nombre) y como tipo de archivo que sabe abrir
-    let app = r"Software\Classes\Applications\pdf-epub-app.exe";
+    let app = APP;
     poner(app, "FriendlyAppName", NOMBRE)?;
     poner(&format!(r"{app}\SupportedTypes"), ".pdf", "")?;
     poner(&format!(r"{app}\DefaultIcon"), "", &icono)?;
     poner(&format!(r"{app}\shell\open\command"), "", &orden("", "%1"))?;
-    let progid = r"Software\Classes\pdf-epub.pdf";
+    let progid = PROGID;
     poner(progid, "", "PDF")?;
     poner(&format!(r"{progid}\DefaultIcon"), "", &icono)?;
     poner(&format!(r"{progid}\shell\open"), "FriendlyAppName", NOMBRE)?;
@@ -104,12 +110,6 @@ fn escribir(exe: &std::path::Path, menu: bool, idioma: &str) -> std::io::Result<
     poner(r"Software\Classes\.pdf\OpenWithProgids", "pdf-epub.pdf", "")?;
 
     // Menú contextual
-    const PDF: &str = r"Software\Classes\SystemFileAssociations\.pdf\shell\pdf-epub";
-    const CARPETAS: [(&str, &str); 3] = [
-        (r"Software\Classes\Directory\shell\pdf-epub", "%1"),
-        (r"Software\Classes\Directory\Background\shell\pdf-epub", "%V"),
-        (r"Software\Classes\Drive\shell\pdf-epub", "%1"),
-    ];
     if menu {
         poner(PDF, "MUIVerb", NOMBRE)?;
         poner(PDF, "Icon", &icono)?;
@@ -127,13 +127,42 @@ fn escribir(exe: &std::path::Path, menu: bool, idioma: &str) -> std::io::Result<
             poner(&format!(r"{clave}\shell\2-con\command"), "", &orden(" --subcarpetas", argumento))?;
         }
     } else {
-        quitar(PDF);
-        for (clave, _) in CARPETAS {
-            quitar(clave);
-        }
+        quitar_menu();
     }
     avisar_al_explorador();
     Ok(())
+}
+
+#[cfg(windows)]
+const APP: &str = r"Software\Classes\Applications\pdf-epub-app.exe";
+#[cfg(windows)]
+const PROGID: &str = r"Software\Classes\pdf-epub.pdf";
+#[cfg(windows)]
+const PDF: &str = r"Software\Classes\SystemFileAssociations\.pdf\shell\pdf-epub";
+#[cfg(windows)]
+const CARPETAS: [(&str, &str); 3] = [
+    (r"Software\Classes\Directory\shell\pdf-epub", "%1"),
+    (r"Software\Classes\Directory\Background\shell\pdf-epub", "%V"),
+    (r"Software\Classes\Drive\shell\pdf-epub", "%1"),
+];
+
+#[cfg(windows)]
+fn quitar_menu() {
+    registro::quitar(PDF);
+    for (clave, _) in CARPETAS {
+        registro::quitar(clave);
+    }
+}
+
+/// Quita todo lo que la app ha puesto en el sistema: menú contextual y «Abrir con». Lo usa el desinstalador
+/// (`pdf-epub-app --quitar-integracion`).
+#[cfg(windows)]
+pub fn quitar_todo() {
+    quitar_menu();
+    registro::quitar(APP);
+    registro::quitar(PROGID);
+    registro::quitar_valor(r"Software\Classes\.pdf\OpenWithProgids", "pdf-epub.pdf");
+    registro::avisar_al_explorador();
 }
 
 /// El registro del usuario, con la API de Windows.
@@ -189,6 +218,14 @@ mod registro {
         unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, clave.as_ptr()) };
     }
 
+    /// Borra un valor de una clave (si no existe, no pasa nada).
+    pub fn quitar_valor(clave: &str, nombre: &str) {
+        use windows_sys::Win32::System::Registry::RegDeleteKeyValueW;
+        let (clave, nombre) = (ancho(clave), ancho(nombre));
+        // SAFETY: cadenas acabadas en 0
+        unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, clave.as_ptr(), nombre.as_ptr()) };
+    }
+
     /// El Explorador vuelve a leer las asociaciones (si no, los cambios tardan en verse).
     pub fn avisar_al_explorador() {
         use windows_sys::Win32::UI::Shell::{SHCNE_ASSOCCHANGED, SHCNF_IDLIST, SHChangeNotify};
@@ -222,17 +259,10 @@ fn escribir(exe: &std::path::Path, menu: bool, idioma: &str) -> std::io::Result<
 
     // Menú contextual. Los nombres de los scripts de Nautilus son los textos del menú: al cambiar de idioma se
     // borra la carpeta entera y se escribe de nuevo
+    quitar_menus(&datos);
     let nautilus = datos.join("nautilus/scripts").join(NOMBRE);
-    let _ = std::fs::remove_dir_all(&nautilus);
     let nemo = datos.join("nemo/actions");
     let dolphin = [datos.join("kio/servicemenus"), datos.join("kservices5/ServiceMenus")];
-    for d in &dolphin {
-        let _ = std::fs::remove_file(d.join("pdf-epub.desktop"));
-        let _ = std::fs::remove_file(d.join("pdf-epub-carpetas.desktop"));
-    }
-    for n in ["pdf", "carpeta", "subcarpetas", "fondo", "fondo-subcarpetas"] {
-        let _ = std::fs::remove_file(nemo.join(format!("pdf-epub-{n}.nemo_action")));
-    }
     if !menu {
         return Ok(());
     }
@@ -284,6 +314,39 @@ fn escribir(exe: &std::path::Path, menu: bool, idioma: &str) -> std::io::Result<
         guardar(&d.join("pdf-epub-carpetas.desktop"), &carpetas, true)?;
     }
     Ok(())
+}
+
+/// Quita los menús contextuales de Nautilus, Nemo y Dolphin.
+#[cfg(all(unix, not(target_os = "android")))]
+fn quitar_menus(datos: &std::path::Path) {
+    let _ = std::fs::remove_dir_all(datos.join("nautilus/scripts").join(NOMBRE));
+    for d in [datos.join("kio/servicemenus"), datos.join("kservices5/ServiceMenus")] {
+        let _ = std::fs::remove_file(d.join("pdf-epub.desktop"));
+        let _ = std::fs::remove_file(d.join("pdf-epub-carpetas.desktop"));
+    }
+    for n in ["pdf", "carpeta", "subcarpetas", "fondo", "fondo-subcarpetas"] {
+        let _ = std::fs::remove_file(datos.join("nemo/actions").join(format!("pdf-epub-{n}.nemo_action")));
+    }
+}
+
+/// Quita todo lo que la app ha puesto en la carpeta del usuario: menús, lanzador e iconos
+/// (`pdf-epub-app --quitar-integracion`).
+#[cfg(all(unix, not(target_os = "android")))]
+pub fn quitar_todo() {
+    let Some(datos) = carpeta_de_datos() else { return };
+    quitar_menus(&datos);
+    let _ = std::fs::remove_file(datos.join("applications/pdf-epub.desktop"));
+    for (lado, _) in ICONOS {
+        let _ = std::fs::remove_file(datos.join(format!("icons/hicolor/{lado}x{lado}/apps/pdf-epub.png")));
+    }
+    let _ = std::fs::remove_file(datos.join("icons/hicolor/scalable/apps/pdf-epub.svg"));
+}
+
+/// El lanzador para los paquetes del sistema (.deb y .rpm), con los mismos textos que pone la app:
+/// `pdf-epub-app --lanzador /usr/bin/pdf-epub-app`.
+#[cfg(all(unix, not(target_os = "android")))]
+pub fn lanzador_para(exe: &str) -> String {
+    lanzador(exe)
 }
 
 #[cfg(all(unix, not(target_os = "android")))]

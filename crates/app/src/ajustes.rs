@@ -41,7 +41,8 @@ pub fn por_defecto() -> Ajustes {
         estilo: 0,
         si_existe: 0,
         subcarpetas: true,
-        menu_contextual: true,
+        // Activado en lo que se instala; desactivado en lo portable (paquete.rs)
+        menu_contextual: crate::paquete::Instalacion::detectar().menu_contextual_por_defecto(),
         segundo_plano: false,
         abrir_carpeta: false,
         idioma_app: 0,

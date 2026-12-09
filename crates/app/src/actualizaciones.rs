@@ -364,9 +364,18 @@ mod linux {
         let no = |e: String| (FalloActualizacion::Instalar, e);
         match instalacion {
             Instalacion::Deb | Instalacion::Rpm => {
-                let pkexec = existe("/usr/bin/pkexec")
-                    .or_else(|| existe("/bin/pkexec"))
-                    .ok_or_else(|| no("falta pkexec (polkit) para instalar el paquete".into()))?;
+                // Como root (p. ej., en un contenedor) no hace falta pkexec. /proc/self es del usuario efectivo
+                use std::os::unix::fs::MetadataExt;
+                let root = std::fs::metadata("/proc/self").is_ok_and(|m| m.uid() == 0);
+                let pkexec = if root {
+                    None
+                } else {
+                    Some(
+                        existe("/usr/bin/pkexec")
+                            .or_else(|| existe("/bin/pkexec"))
+                            .ok_or_else(|| no("falta pkexec (polkit) para instalar el paquete".into()))?,
+                    )
+                };
                 // Rutas completas: pkexec no usa el PATH del usuario
                 let (programa, argumentos): (&str, Vec<&std::ffi::OsStr>) = if *instalacion == Instalacion::Deb {
                     match existe("/usr/bin/apt-get") {
@@ -376,8 +385,15 @@ mod linux {
                 } else {
                     ("/usr/bin/rpm", vec!["-U".as_ref(), archivo.as_os_str()])
                 };
-                let salida = Command::new(pkexec)
-                    .arg(programa)
+                let mut orden = match pkexec {
+                    Some(pkexec) => {
+                        let mut o = Command::new(pkexec);
+                        o.arg(programa);
+                        o
+                    }
+                    None => Command::new(programa),
+                };
+                let salida = orden
                     .args(argumentos)
                     .stdin(Stdio::null())
                     .output()

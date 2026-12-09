@@ -1,0 +1,433 @@
+# Conversor PDF a EPUB: compila y empaqueta para Windows, Linux y Android, prueba lo empaquetado en cada sistema
+# y, con una etiqueta vX.Y.Z, publica la Release con todo.
+#
+# - Windows (Windows Server 2025): instalador de Inno Setup y .zip portable, probados en Windows Server 2022 (misma
+#   base que Windows 10) y 2025 (la de Windows 11): instalar, convertir, actualizar como la app, desinstalar.
+# - Linux (compilado en AlmaLinux 9: glibc 2.34): .deb, .rpm, AppImage y .tar.gz, probados en contenedores de
+#   Ubuntu, Debian, AlmaLinux, Fedora, openSUSE y Arch: instalar, convertir, abrir la ventana (X11 y Wayland),
+#   menú contextual y desinstalar sin dejar nada.
+# - Android: APK de arm64 firmado con la clave de la app y, para el emulador (Android 16, x86_64), otro de x86_64:
+#   «Abrir con» dos PDF y esperar a sus EPUB.
+# - Publicar (solo con etiqueta): SHA256SUMS.txt, una firma minisign (.minisig) de cada archivo, comprobada con la
+#   clave pública que lleva la app, y la atestación de procedencia (si el repositorio es público). Mientras el
+#   repositorio es privado, la Release queda como borrador.
+#
+# A mano (Actions › Compilar › Run workflow): todo menos publicar; los archivos quedan como artefactos.
+#
+# Secrets: MINISIGN_SECRET_KEY (el contenido de pdf-epub-minisign.key) y MINISIGN_PASSWORD; ANDROID_KEYSTORE (el
+# keystore en base64) y ANDROID_KEYSTORE_PASSWORD.
+name: Compilar
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  RUST_VERSION: '1.100.1'
+  CARGO_TERM_COLOR: always
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+            recursos/.descargas
+          key: windows-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock', 'herramientas/recursos.sh') }}
+          restore-keys: windows-${{ env.RUST_VERSION }}-
+
+      - name: Rust ${{ env.RUST_VERSION }}
+        run: |
+          rustup toolchain install $env:RUST_VERSION --profile minimal
+          rustup default $env:RUST_VERSION
+
+      - name: Recursos (PDFium, ONNX Runtime y los modelos del OCR)
+        shell: bash
+        run: herramientas/recursos.sh win-x64
+
+      - name: Compilar
+        run: cargo build --locked --release -p pdf-epub-app -p pdf-epub
+
+      - name: Inno Setup
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+
+      - name: Empaquetar
+        run: packaging\windows\empaquetar.ps1
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: dist/pdf-epub-*-windows-x64-*
+          if-no-files-found: error
+
+  windows-pruebas:
+    needs: windows
+    strategy:
+      fail-fast: false
+      matrix:
+        sistema: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.sistema }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Sistema
+        run: |
+          $os = Get-CimInstance Win32_OperatingSystem
+          "$($os.Caption) $($os.Version) (compilación $($os.BuildNumber))"
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: windows
+          path: dist
+
+      - name: Instalar, convertir, actualizar, desinstalar y portable
+        run: packaging\windows\probar.ps1 -Dir "$env:RUNNER_TEMP\instalado"
+
+  linux:
+    runs-on: ubuntu-24.04
+    container: almalinux:9
+    timeout-minutes: 60
+    steps:
+      - name: Lo que necesitan checkout y la caché
+        run: dnf install -y -q git tar gzip zstd
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/cache@v6
+        with:
+          path: |
+            /github/home/.cargo/bin
+            /github/home/.cargo/registry/index
+            /github/home/.cargo/registry/cache
+            /github/home/.cargo/git/db
+            /github/home/.rustup
+            target/almalinux9
+            recursos/.descargas
+          key: almalinux9-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock', 'herramientas/recursos.sh', 'packaging/linux/empaquetar.sh') }}
+          restore-keys: almalinux9-${{ env.RUST_VERSION }}-
+
+      - name: Compilar y empaquetar (.deb, .rpm, AppImage y .tar.gz)
+        run: packaging/linux/compilar-almalinux.sh
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          path: |
+            dist/pdf-epub_*_amd64.deb
+            dist/pdf-epub-*.x86_64.rpm
+            dist/pdf-epub-*-x86_64.AppImage
+            dist/pdf-epub-*-linux-x86_64.tar.gz
+          if-no-files-found: error
+
+  # .deb y .rpm: instalar (el gestor de paquetes pone las dependencias), convertir con la orden y con la app (en X11
+  # con Xvfb y en Wayland con weston, si la distribución los tiene), menú contextual y desinstalar. El AppImage, en
+  # todas (y en Arch, sin paquete); el .tar.gz, en Ubuntu 22.04.
+  linux-pruebas:
+    needs: linux
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - imagen: ubuntu:22.04
+            tipo: deb
+            targz: true
+          - imagen: ubuntu:24.04
+            tipo: deb
+          - imagen: ubuntu:26.04
+            tipo: deb
+          - imagen: debian:12
+            tipo: deb
+          - imagen: debian:13
+            tipo: deb
+          - imagen: almalinux:9
+            tipo: rpm
+          - imagen: almalinux:10       # sin Xorg (RHEL 10 lo quitó): la ventana, solo en Wayland
+            tipo: rpm
+          - imagen: fedora:latest
+            tipo: rpm
+          - imagen: opensuse/tumbleweed
+            tipo: rpm
+          - imagen: archlinux:latest   # sin .deb ni .rpm: solo el AppImage
+            tipo: ''
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.imagen }}
+    timeout-minutes: 25
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Lo mínimo para checkout y las pruebas
+        run: |
+          case "${{ matrix.imagen }}" in
+            ubuntu*|debian*) apt-get update -q && apt-get install -y -q --no-install-recommends bash ;;
+            opensuse*) for i in 1 2 3 4; do zypper -n -q install -y bash findutils gzip tar && break; [ $i != 4 ] || exit 1; sleep 30; done ;;
+            archlinux*) pacman -Sy --noconfirm --needed -q bash tar gzip > /dev/null ;;
+            *) dnf install -y -q bash findutils tar gzip ;;
+          esac
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: linux
+          path: dist
+
+      - name: Preparar (Xvfb, Mesa y weston)
+        shell: bash
+        run: packaging/linux/probar.sh preparar
+
+      - name: Paquete instalado
+        if: matrix.tipo != ''
+        shell: bash
+        run: |
+          packaging/linux/probar.sh paquete ${{ matrix.tipo }}
+          packaging/linux/probar.sh wayland pdf-epub-app
+
+      - name: AppImage
+        shell: bash
+        run: packaging/linux/probar.sh appimage
+
+      - name: .tar.gz
+        if: matrix.targz
+        shell: bash
+        run: packaging/linux/probar.sh targz
+
+      - name: Desinstalar
+        if: matrix.tipo != ''
+        shell: bash
+        run: packaging/linux/probar.sh desinstalar ${{ matrix.tipo }}
+
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/bin/cargo-ndk
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+            recursos/.descargas
+          key: android-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock', 'herramientas/recursos.sh') }}
+          restore-keys: android-${{ env.RUST_VERSION }}-
+
+      - name: Rust ${{ env.RUST_VERSION }} y cargo-ndk
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal -t aarch64-linux-android,x86_64-linux-android
+          rustup default "$RUST_VERSION"
+          command -v cargo-ndk > /dev/null || cargo install cargo-ndk --version 4.1.2 --locked
+
+      - name: Recursos (PDFium, ONNX Runtime y los modelos del OCR)
+        run: |
+          herramientas/recursos.sh android-arm64
+          herramientas/recursos.sh android-x64
+
+      - name: APK de arm64 firmado y APK de x86_64 para el emulador
+        env:
+          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          PDF_EPUB_KEYSTORE_CLAVE: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          v="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+          export PDF_EPUB_KEYSTORE="$RUNNER_TEMP/pdf-epub.keystore"
+          ( umask 077 && echo "$ANDROID_KEYSTORE" | base64 -d > "$PDF_EPUB_KEYSTORE" )
+          trap 'rm -f "$PDF_EPUB_KEYSTORE"' EXIT
+          mkdir -p dist dist-prueba
+          android/construir-apk.sh arm64-v8a
+          mv "android/build/pdf-epub-$v-github.apk" "dist/pdf-epub-$v-android-arm64.apk"
+          android/construir-apk.sh x86_64
+          mv "android/build/pdf-epub-$v-github.apk" "dist-prueba/pdf-epub-$v-android-x86_64.apk"
+          # Firmado con la clave de la app (la de los móviles donde ya está instalada), no con otra
+          bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$bt/apksigner" verify --print-certs "dist/pdf-epub-$v-android-arm64.apk" | tee "$RUNNER_TEMP/certificado.txt"
+          grep -q 'SHA-256 digest: 581333218ea0867811eb9e93c7ca6bdf3f74c6607f8fc9f1153db0377e38ba55' "$RUNNER_TEMP/certificado.txt" \
+            || { echo "El APK no está firmado con la clave de pdf-epub"; exit 1; }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android
+          path: dist/pdf-epub-*-android-arm64.apk
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-prueba
+          path: dist-prueba/
+          if-no-files-found: error
+
+  android-pruebas:
+    needs: android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: android-prueba
+          path: dist-prueba
+
+      - name: KVM para el emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Emulador (Android 16, x86_64)
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager --install emulator platform-tools "system-images;android-36;google_apis;x86_64" > /dev/null
+          echo no | avdmanager create avd -n prueba -k "system-images;android-36;google_apis;x86_64" -d pixel_7
+          nohup "$ANDROID_HOME/emulator/emulator" -avd prueba -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -memory 4096 > "$RUNNER_TEMP/emulador.log" 2>&1 &
+          adb wait-for-device
+          for i in $(seq 120); do
+            [ "$(adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ] && break
+            sleep 5
+          done
+          [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] || { cat "$RUNNER_TEMP/emulador.log"; exit 1; }
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+
+      - name: Instalar y convertir con «Abrir con»
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          android/probar-emulador.sh dist-prueba/*.apk capturas-android
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: capturas-android
+          path: capturas-android/
+          if-no-files-found: ignore
+
+  publicar:
+    needs: [windows-pruebas, linux-pruebas, android-pruebas]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write      # crear la Release
+      id-token: write      # atestación: identidad del workflow ante Sigstore
+      attestations: write  # atestación: guardarla en el repositorio
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: windows
+          path: dist
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: linux
+          path: dist
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: android
+          path: dist
+
+      - name: Están todos los archivos, con la versión de la etiqueta
+        working-directory: dist
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          c="$(sed -n 's/^version = "\(.*\)"/\1/p' ../Cargo.toml | head -1)"
+          [ "$v" = "$c" ] || { echo "La etiqueta $GITHUB_REF_NAME no coincide con la versión de Cargo.toml ($c)"; exit 1; }
+          for f in "pdf-epub-$v-windows-x64-instalador.exe" "pdf-epub-$v-windows-x64-portable.zip" \
+                   "pdf-epub_${v}_amd64.deb" "pdf-epub-$v-1.x86_64.rpm" "pdf-epub-$v-x86_64.AppImage" \
+                   "pdf-epub-$v-linux-x86_64.tar.gz" "pdf-epub-$v-android-arm64.apk"; do
+            [ -f "$f" ] || { echo "Falta $f"; ls -l; exit 1; }
+          done
+          ls -l
+
+      - name: Instrucciones de instalar (INSTALAR-<versión>, en castellano, catalán e inglés)
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          for f in packaging/instalar/INSTALAR*.md; do
+            [ -f "$f" ] || continue
+            n="$(basename "$f" .md)"
+            sed "s/{VERSION}/$v/g" "$f" > "dist/${n/INSTALAR/INSTALAR-$v}.md"
+          done
+          ls dist/INSTALAR-* 2> /dev/null || echo "(sin instrucciones todavía)"
+
+      - name: Sumas SHA-256
+        working-directory: dist
+        run: |
+          shopt -s nullglob
+          sha256sum pdf-epub* INSTALAR-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Atestación de procedencia
+        if: ${{ !github.event.repository.private }}
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            dist/pdf-epub*
+            dist/INSTALAR-*
+            dist/SHA256SUMS.txt
+
+      - name: Firmas minisign (comprobadas con la clave pública que lleva la app)
+        working-directory: dist
+        env:
+          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+          MINISIGN_PASSWORD: ${{ secrets.MINISIGN_PASSWORD }}
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends minisign
+          clave="$RUNNER_TEMP/minisign.key"
+          ( umask 077 && printf '%s\n' "$MINISIGN_SECRET_KEY" > "$clave" )
+          trap 'rm -f "$clave"' EXIT
+          publica="$(sed -n 's/^pub const CLAVE_PUBLICA: &str = "\(.*\)";/\1/p' ../crates/app/src/actualizador.rs)"
+          [ -n "$publica" ] || { echo "No se encuentra la clave pública en actualizador.rs"; exit 1; }
+          # Cada archivo, desde su carpeta: el comentario firmado lleva «file:<nombre>», que la app exige
+          for f in *; do
+            case "$f" in *.minisig) continue ;; esac
+            printf '%s\n' "$MINISIGN_PASSWORD" | minisign -S -s "$clave" -m "$f" > /dev/null
+            minisign -V -m "$f" -P "$publica" -q
+            grep -q "file:$f" "$f.minisig" || { echo "Falta file:$f en el comentario firmado"; exit 1; }
+          done
+          ls -l
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRIVADO: ${{ github.event.repository.private }}
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          seccion() { [ -f "$1" ] && awk -v v="$v" '$0 ~ "^## .*" v {s=1; next} /^## / {s=0} s' "$1"; }
+          notas="$(seccion CHANGELOG.md || true)"
+          a="dist/pdf-epub"
+          archivos=(
+            "$a-$v-windows-x64-instalador.exe#Windows · Instalador (.exe)"
+            "$a-$v-windows-x64-portable.zip#Windows · Portable, sin instalar (.zip)"
+            "${a}_${v}_amd64.deb#Linux · Ubuntu, Debian, Linux Mint… (.deb)"
+            "$a-$v-1.x86_64.rpm#Linux · Fedora, AlmaLinux, openSUSE… (.rpm)"
+            "$a-$v-x86_64.AppImage#Linux · AppImage, cualquier distribución"
+            "$a-$v-linux-x86_64.tar.gz#Linux · Comprimido (.tar.gz)"
+            "$a-$v-android-arm64.apk#Android (.apk)"
+            "dist/SHA256SUMS.txt#Sumas SHA-256 de todos los archivos"
+          )
+          for f in dist/INSTALAR-*; do [ -f "$f" ] && archivos+=("$f"); done
+          for f in dist/*.minisig; do archivos+=("$f"); done
+          borrador=()
+          [ "$PRIVADO" = true ] && borrador=(--draft)
+          gh release create "$GITHUB_REF_NAME" "${archivos[@]}" "${borrador[@]}" \
+            --title "Conversor PDF a EPUB $GITHUB_REF_NAME" --notes "${notas:-Conversor PDF a EPUB $v}"

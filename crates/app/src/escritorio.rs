@@ -20,6 +20,15 @@ use std::rc::Rc;
 pub fn ejecutar() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
     let primero = args.first().map(|a| a.to_string_lossy().into_owned());
+    // Windows: mientras dure el proceso, el mutex «pdf-epub-app» dice que la app está abierta. El instalador (Inno
+    // Setup, AppMutex) lo mira para pedir que se cierre y, al actualizar desde la app, para esperar a que termine
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::System::Threading::CreateMutexW;
+        let nombre: Vec<u16> = "pdf-epub-app".encode_utf16().chain(Some(0)).collect();
+        // SAFETY: nombre acabado en 0; el mutex se queda abierto hasta que termina el proceso (Windows lo cierra)
+        unsafe { CreateMutexW(std::ptr::null(), 0, nombre.as_ptr()) };
+    }
     match primero.as_deref() {
         Some("--capturas") | Some("--demo") => return maqueta(&args),
         Some("-h") | Some("--help") => {
@@ -28,6 +37,36 @@ pub fn ejecutar() -> Result<(), Box<dyn std::error::Error>> {
         }
         Some("-V") | Some("--version") => {
             println!("pdf-epub-app {}", nucleo::VERSION);
+            return Ok(());
+        }
+        // Para el desinstalador: quita el menú contextual, «Abrir con» y (en Linux) el lanzador del usuario
+        Some("--quitar-integracion") => {
+            integracion::quitar_todo();
+            return Ok(());
+        }
+        // Para el instalador de Windows, al terminar: el idioma que se ha elegido en él (si es la primera vez que se
+        // instala: si ya había configuración, se deja como está), y el menú contextual y «Abrir con» apuntando aquí
+        Some("--integrar") => {
+            let nueva = ajustes::carpeta().is_some_and(|c| !c.join("config.toml").exists());
+            let mut a = ajustes::cargar();
+            let idioma = args.get(1).map(|a| a.to_string_lossy().into_owned());
+            if nueva && let Some(n) = match idioma.as_deref() {
+                Some("es") => Some(1),
+                Some("ca") => Some(2),
+                Some("en") => Some(3),
+                _ => None,
+            } {
+                a.idioma_app = n;
+                ajustes::guardar(&a)?;
+            }
+            integracion::integrar_ya(a.menu_contextual, sistema::idioma_elegido(a.idioma_app))?;
+            return Ok(());
+        }
+        // Para los paquetes .deb y .rpm: el lanzador del sistema
+        #[cfg(all(unix, not(target_os = "android")))]
+        Some("--lanzador") => {
+            let exe = args.get(1).map(|a| a.to_string_lossy().into_owned()).unwrap_or("/usr/bin/pdf-epub-app".into());
+            print!("{}", integracion::lanzador_para(&exe));
             return Ok(());
         }
         _ => {}

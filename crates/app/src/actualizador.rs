@@ -23,6 +23,7 @@
 
 use minisign_verify::{PublicKey, Signature};
 use sha2::{Digest, Sha256};
+pub use crate::paquete::Instalacion;
 use std::fmt;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -77,60 +78,7 @@ impl fmt::Display for Version {
     }
 }
 
-/// Cómo está instalada la app: decide qué archivo se descarga y qué hace «Actualizar».
-#[derive(Debug, Clone, PartialEq)]
-pub enum Instalacion {
-    /// Windows, con el instalador: se ejecuta el instalador nuevo en silencio.
-    Instalador,
-    /// Windows, versión portable: solo se avisa.
-    Portable,
-    /// Linux, `.deb` o `.rpm`: el gestor de paquetes, con la contraseña en una ventana del sistema (`pkexec`).
-    Deb,
-    Rpm,
-    /// Linux, AppImage (la ruta del archivo `.AppImage`): se sustituye.
-    AppImage(PathBuf),
-    /// Linux, `.tar.gz`: solo se avisa.
-    TarGz,
-    /// Android: se descarga el APK y se abre el instalador de Android.
-    Apk,
-    /// No se sabe (p. ej., compilada a mano): solo se avisa.
-    Desconocida,
-}
-
 impl Instalacion {
-    /// La de esta app. En Windows y Linux la dice el archivo `instalacion` junto al ejecutable, que escribe cada
-    /// paquete (`instalador`, `portable`, `deb`, `rpm` o `tar.gz`); un AppImage se reconoce por `$APPIMAGE`.
-    pub fn detectar() -> Instalacion {
-        #[cfg(target_os = "android")]
-        return Instalacion::Apk;
-        #[cfg(not(target_os = "android"))]
-        {
-            #[cfg(unix)]
-            if let Some(a) = std::env::var_os("APPIMAGE").map(PathBuf::from).filter(|p| p.is_absolute() && p.is_file()) {
-                return Instalacion::AppImage(a);
-            }
-            let marca = std::env::current_exe()
-                .ok()
-                .and_then(|e| e.parent().map(|d| d.join("instalacion")))
-                .and_then(|m| std::fs::read(m).ok())
-                .map(|b| String::from_utf8_lossy(&b[..b.len().min(64)]).into_owned())
-                .unwrap_or_default();
-            Instalacion::de_marca(&marca)
-        }
-    }
-
-    #[cfg(not(target_os = "android"))]
-    fn de_marca(marca: &str) -> Instalacion {
-        match marca.trim() {
-            "instalador" if cfg!(windows) => Instalacion::Instalador,
-            "portable" if cfg!(windows) => Instalacion::Portable,
-            "deb" if cfg!(unix) => Instalacion::Deb,
-            "rpm" if cfg!(unix) => Instalacion::Rpm,
-            "tar.gz" if cfg!(unix) => Instalacion::TarGz,
-            _ => Instalacion::Desconocida,
-        }
-    }
-
     /// Se actualiza sola con «Actualizar» (si no, «Descargar» abre la página de la versión).
     pub fn se_instala_sola(&self) -> bool {
         matches!(
@@ -539,16 +487,7 @@ mod pruebas {
     }
 
     #[test]
-    fn marcas_de_instalacion() {
-        assert_eq!(Instalacion::de_marca("algo raro"), Instalacion::Desconocida);
-        assert_eq!(Instalacion::de_marca(""), Instalacion::Desconocida);
-        #[cfg(all(unix, not(target_os = "android")))]
-        {
-            assert_eq!(Instalacion::de_marca("deb\n"), Instalacion::Deb);
-            assert_eq!(Instalacion::de_marca("rpm"), Instalacion::Rpm);
-            assert_eq!(Instalacion::de_marca("tar.gz"), Instalacion::TarGz);
-            assert_eq!(Instalacion::de_marca("instalador"), Instalacion::Desconocida);
-        }
+    fn que_se_actualiza_solo() {
         assert!(!Instalacion::TarGz.se_instala_sola());
         assert!(Instalacion::Deb.se_instala_sola());
         assert_eq!(Instalacion::Portable.archivo(Version(1, 0, 0)), None);
