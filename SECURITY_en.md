@@ -2,112 +2,73 @@
 
 # 🔒 Security policy
 
-This policy applies to **Conversor PDF a EPUB** (**pdf->epub**): the Windows, Linux and Android app, the `pdf-epub` command and the packages published in [Releases](https://github.com/danimagan/pdf-epub/releases).
+For **Conversor PDF a EPUB** (**pdf->epub**): the Windows, Linux and Android app, the `pdf-epub` command and the files in the [Releases](https://github.com/danimagan/pdf-epub/releases).
 
 ## 📌 Supported versions
 
 | Version | Support |
 |---|---|
-| The latest one published in Releases (`1.0.x`) | ✅ Fixed |
+| The latest published one | ✅ Gets fixes |
 | Earlier ones | ❌ Update before reporting |
-
-Only the latest version is fixed. The app tells you about new ones and updates from *Settings › Check now* (or on startup, once a day at most).
 
 ## 📣 How to report a vulnerability
 
-Report **privately**, never in a public issue:
+Use **[GitHub private reporting](https://github.com/danimagan/pdf-epub/security/advisories/new)** (*Security › Report a vulnerability* tab). It is the only channel: there is no email for this. Explain what happens, with which version and system, and how to reproduce it. If a PDF is needed, describe how to generate it; don’t attach copyrighted books or personal documents.
 
-1. Open the repository's **Security** tab and click **Report a vulnerability** ([GitHub private report](https://github.com/danimagan/pdf-epub/security/advisories/new)).
-2. Explain what happens, with which version and on which system, and how to reproduce it.
-3. If a PDF is needed to reproduce it, describe it or generate a small one with a script. Do not attach copyrighted books or personal documents.
+> [!CAUTION]
+> Don’t publish the details in an issue, a comment or a discussion until it is fixed.
 
-> [!WARNING]
-> Do not post the details of a security flaw in an issue, a comment or a discussion before it is fixed.
+Once fixed, a new version will be released and, if appropriate, a security advisory on GitHub.
 
-There is no email address for this: GitHub's private report is the only channel. Once the problem is fixed, a new version will be published and, where appropriate, a GitHub security advisory.
+## 🧱 How the app protects you
 
-## 🎯 What is in scope
+- **Converting doesn’t use the network.** The conversion core has no network code. Only the updater uses the network: it queries the GitHub API at most once a day and only downloads when you click “Update”.
+- **PDFs are treated as untrusted input.** They are read with [PDFium](https://pdfium.googlesource.com/pdfium/), in the [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries) build without JavaScript or XFA; the file’s `%PDF-` signature is checked; text that goes into the EPUB is escaped as XML; and a PDF with an open password is not opened.
+- **The PDF is never modified.** The EPUB is written to `<name>.epub.part` and renamed when finished; if it is cancelled or fails, it is deleted.
+- **A single window:** app instances talk over `127.0.0.1` with a random key that only your user can read; a message without it is ignored.
 
-| In scope | Out of scope |
-|---|---|
-| The conversion (`crates/nucleo`), the `pdf-epub` command and the app (`crates/app`) | Flaws in [PDFium](https://pdfium.googlesource.com/pdfium/), [ONNX Runtime](https://github.com/microsoft/onnxruntime), [Slint](https://github.com/slint-ui/slint) and other libraries: report them to their authors (but tell us if they affect this app) |
-| The updater and the checksum and signature check | The Windows SmartScreen warning: it is expected (see below) |
-| The packages of each Release and the GitHub Actions workflow that builds and signs them | The EPUB readers that open the result |
-| System integration: context menu, “Open with” and communication between windows | PDFs that give an ugly result but harm nothing: open a normal issue |
-
-## 🧱 Security model
-
-### Converting does not use the network
-
-The conversion core has no network code: its only dependencies are [pdfium-render](https://github.com/ajrcarey/pdfium-render), [image](https://github.com/image-rs/image), [zip](https://github.com/zip-rs/zip2) and, for OCR, [ort](https://github.com/pykeio/ort) in `load-dynamic` mode (it downloads nothing: [ONNX Runtime](https://github.com/microsoft/onnxruntime) and the models ship inside the package). The network is used only by the updater, to look for new versions (once a day at most) and to download them when you click “Update”. On Android, the internet permission exists only for that.
-
-### Safe writing and an untouched PDF
-
-- The PDF is opened read-only and is **never modified**.
-- The EPUB is first written to `<name>.epub.part` and, when finished, renamed to `<name>.epub`. If the conversion is cancelled or fails, the `.part` is deleted: a half-written EPUB is never left behind.
-- The destination always comes from the PDF's path (same name, different extension), never from its content. If an `.epub` already exists, by default it is left alone (you can choose to replace it or number the new one).
-- Settings are saved the same way: a temporary file, then a rename.
-
-### PDFs are untrusted input
-
-A PDF can be crafted to attack the program that opens it. That is why:
-
-- It is read with [PDFium](https://pdfium.googlesource.com/pdfium/) (Chromium's reader) in the [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries) build **without JavaScript or XFA**; the app only extracts text, images, bookmarks and metadata, and runs nothing found inside.
-- The file's `%PDF-` signature is checked, not just the extension.
-- All PDF text that ends up in the EPUB is XML-escaped, and the control characters XML does not allow are removed.
-- The size of the images that get drawn is bounded (a maximum scale and a maximum side in pixels).
-- A PDF that asks for a password is not opened and nothing is asked.
-
-> [!NOTE]
-> [PDFium](https://pdfium.googlesource.com/pdfium/) does not run in an isolated process (*sandbox*), and the app sets no limit of its own on the number of pages or the size of the PDF: a huge or malicious PDF can use a lot of memory or time. You can cancel the conversion at any moment.
-
-### The updater only installs what is genuine
-
-The app looks for the latest version on the GitHub API and, if there is a new one, tells you. **It installs nothing unless you click “Update”.** After that:
+**The updater only installs what is authentic**, and never without you clicking “Update”:
 
 | Check | What it prevents |
 |---|---|
-| It only accepts files whose address starts with `https://github.com/danimagan/pdf-epub/releases/download/`, with mandatory HTTPS, file names without paths and at most 5 redirects | Downloads from another repository or writing outside the downloads folder |
-| Maximum sizes: 4 MB for GitHub's response, 64 KB for the checksums, 4 KB for the signature and 1 GB for the file | Tampered responses that fill memory or disk |
-| The file's **SHA-256 checksum** must match the one in `SHA256SUMS.txt` | Corrupted or altered downloads |
-| The file's **[minisign](https://github.com/jedisct1/minisign) signature** must be valid with the public key built into the app (checked with [minisign-verify](https://github.com/jedisct1/rust-minisign-verify)) | A tampered Release, even if someone changes the checksums too |
-| The signed comment must name that very file (`file:<name>`) | Passing off a genuine file from another version or another system |
-| If anything fails, the download is deleted and a red notice is shown; only the latest download is kept | Leaving dubious files on disk |
-| It does not install during a conversion: it waits for it to finish | Cutting a conversion short |
+| It only downloads from `https://github.com/danimagan/pdf-epub/releases/download/`, over HTTPS, with file names without paths and at most 5 redirects | Downloads from elsewhere or writing outside its folder |
+| Size limits (GitHub response, checksums, signature and file) | Filling up memory or disk |
+| The SHA-256 checksum must match `SHA256SUMS.txt` | Corrupted or altered downloads |
+| The [minisign](https://github.com/jedisct1/minisign) signature must be valid with the public key built into the app (checked with [minisign-verify](https://github.com/jedisct1/rust-minisign-verify)) | A tampered Release, even if the checksums are changed too |
+| The signed comment must name that file (`file:<name>`) | Passing off an authentic file from another version or system |
 
-Each system then installs in its own way:
+If anything doesn’t match, it deletes the download and installs nothing. On Linux, the `.deb` and `.rpm` are installed with [polkit](https://github.com/polkit-org/polkit) (`pkexec`): the system asks for the password and the app never sees it. The Windows portable version and the `.tar.gz` don’t update themselves.
 
-- **Windows (installer):** runs the [Inno Setup](https://github.com/jrsoftware/issrc) installer silently, which waits for the app to close, installs over it and reopens it. It installs for your user only, with no administrator rights, and it does not let you go back to an older version without asking.
-- **Linux (`.deb` and `.rpm`):** installs with the package manager through [polkit](https://github.com/polkit-org/polkit) (`pkexec`), which asks for your password in a system window; the app never sees it.
-- **Linux ([AppImage](https://github.com/AppImage/appimagetool)):** copies the new file next to the old one and renames it over it: you end up with the old one or the new one, never a half-written one.
-- **Android:** opens the system installer. Android only accepts an APK signed with the same key as the one already installed.
-- The Windows portable version and the Linux `.tar.gz` **do not update themselves**: they only notify you.
+> [!NOTE]
+> [PDFium](https://pdfium.googlesource.com/pdfium/) doesn’t run isolated (*sandbox*) and the app doesn’t limit the number of pages or the size of the PDF: a huge or malicious one can use a lot of memory or time. You can cancel at any moment.
 
-Checking the checksum and the signature does not depend on HTTPS: even if someone intercepted the connection, a file that is not signed with the project's key is not installed.
+## ✅ Verify a download
 
-### Publishing and supply chain
+Each Release carries `SHA256SUMS.txt`, one `<file>.minisig` per file and a build provenance attestation. Better use more than one method:
 
-- Releases are produced by a GitHub Actions workflow ([`compilar.yml`](.github/workflows/compilar.yml)) when a `vX.Y.Z` tag is pushed. It publishes only if the tests of every package first pass on Windows Server 2022 and 2025, on ten Linux distributions and on an Android emulator. Only the job that publishes has the write permissions (`contents`, `id-token`, `attestations`).
-- Each Release includes `SHA256SUMS.txt`, a [minisign](https://github.com/jedisct1/minisign) signature `<file>.minisig` for every file (verified in the workflow itself with the app's public key) and, once the repository is public, a **build provenance attestation** for every file made with [actions/attest-build-provenance](https://github.com/actions/attest-build-provenance), which you check with the [GitHub CLI](https://github.com/cli/cli) (see *Verify the download* in the [README](README_en.md#-verify-the-download)).
-- Everything external that is bundled has a **pinned version and SHA-256 checksum** in the scripts and is rejected if they do not match: [PDFium](https://pdfium.googlesource.com/pdfium/) (built by [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries), whose attestation has been verified), [ONNX Runtime](https://github.com/microsoft/onnxruntime) (Microsoft's official package, not another distributor's), the [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) models, [nfpm](https://github.com/goreleaser/nfpm), the [AppImage](https://github.com/AppImage/appimagetool) runtime and [EPUBCheck](https://github.com/w3c/epubcheck).
-- `Cargo.lock` is in the repository and the workflow builds with `--locked`. [ort](https://github.com/pykeio/ort) is pinned to a reviewed *commit*. New dependencies are reviewed before being added: their build code, their downloads and their access to credentials, without running them.
-- System integration (the Windows registry, scripts and menus of the Linux file managers) is written only in your user's area; it is removed on uninstall and, for the context menu, also when you turn the option off.
-- So that there is a single window, instances of the app talk to each other over `127.0.0.1` with a random key that only your user can read; a message without that key is ignored.
-
-### Keys
-
-| Key | What for | Where it is |
+| Method | What it proves | Command |
 |---|---|---|
-| [minisign](https://github.com/jedisct1/minisign) secret key (Ed25519, password-protected) | Signing every Release file | In a GitHub Actions secret and in a copy held by the author outside the repository |
-| [minisign](https://github.com/jedisct1/minisign) public key | Checking signatures | Inside the app and in the README |
-| APK keystore | Signing the Android APK | In a GitHub Actions secret and in a copy held by the author outside the repository |
+| SHA-256 checksum | That the file arrived whole and unchanged | Windows: `Get-FileHash .\<file> -Algorithm SHA256` · Linux: `sha256sum -c SHA256SUMS.txt --ignore-missing` |
+| [minisign](https://github.com/jedisct1/minisign) signature | That the project key signed it | `minisign -Vm <file> -P RWTIG4cjyItNW6owK+28HE85a0Ej4ZCd+cjgwFufW9L8RUECMRi9ItGk` |
+| Build provenance attestation, with the [GitHub CLI](https://github.com/cli/cli) | That this repository’s GitHub Actions workflow built it | `gh attestation verify <file> -R danimagan/pdf-epub` |
 
-**No secret key is in the repository** (`*.key` and `*.keystore` are in `.gitignore`). The workflow writes the key to a file only its user can read and deletes it when done. Because the public key is built into the app, changing keys would require installing a new version by hand; and without the APK key, phones would not accept updates.
+[minisign](https://github.com/jedisct1/minisign) public key: `RWTIG4cjyItNW6owK+28HE85a0Ej4ZCd+cjgwFufW9L8RUECMRi9ItGk`
 
-### What it does not cover
+**Android APK.** The certificate’s SHA-256 fingerprint, as shown by `apksigner verify --print-certs` ([apksigner](https://android.googlesource.com/platform/tools/apksig)), must be:
 
-- **The Windows installer has no code signature** from a commercial authority: Windows SmartScreen warns that it is “not commonly downloaded”. Check the checksum and the signature before opening it.
-- **The `.rpm` packages carry no `rpm` signature**: their authenticity comes from the checksum, the [minisign](https://github.com/jedisct1/minisign) signature and the attestation. That is why on openSUSE you have to install with `--allow-unsigned-rpm`.
-- **On Android** you need to allow “Install unknown apps” and, to save the EPUB next to the PDF, “All files access”. The app uses that permission only to read the PDFs you give it and to write the EPUBs; without it, it writes to `Download/pdf-epub/`.
+```text
+58:13:33:21:8E:A0:86:78:11:EB:9E:93:C7:CA:6B:DF:3F:74:C6:60:7F:8F:C9:F1:15:3D:B0:37:7E:38:BA:55
+```
 
-Thank you for helping to make the app safer.
+## 🔑 Publishing and keys
+
+- Releases are created by the [`compilar.yml`](.github/workflows/compilar.yml) workflow when a `vX.Y.Z` tag is pushed, and only if the tests of each package pass first on Windows, Linux and an Android emulator. It computes the checksums, makes the attestation with [actions/attest-build-provenance](https://github.com/actions/attest-build-provenance) and signs each file with [minisign](https://github.com/jedisct1/minisign), checking each signature with the app’s public key.
+- The [minisign](https://github.com/jedisct1/minisign) secret key and the APK keystore are in GitHub Actions secrets and in a copy kept by the author outside the repository. **No secret key is in the repository.**
+- Everything external that goes inside the packages or is used to build them has its version and SHA-256 checksum pinned in the scripts, and is rejected if it doesn’t match: [PDFium](https://pdfium.googlesource.com/pdfium/) ([pdfium-binaries](https://github.com/bblanchon/pdfium-binaries)), [ONNX Runtime](https://github.com/microsoft/onnxruntime) (Microsoft’s official package), the [PP-OCRv6](https://github.com/PaddlePaddle/PaddleOCR) models from [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR), [nfpm](https://github.com/goreleaser/nfpm), the [AppImage](https://github.com/AppImage/AppImageSpec) [type2-runtime](https://github.com/AppImage/type2-runtime) and [EPUBCheck](https://github.com/w3c/epubcheck).
+- `Cargo.lock` is in the repository, and Windows and Linux are built with `--locked`; [ort](https://github.com/pykeio/ort) is pinned to a reviewed commit.
+
+## ⚠️ What it doesn’t cover
+
+- **The Windows installer has no commercial code signature:** SmartScreen warns that it is “not commonly downloaded”. Verify the download before opening it.
+- **The `.rpm` files have no `rpm` signature:** their authenticity comes from the checksum, the [minisign](https://github.com/jedisct1/minisign) signature and the attestation. That’s why on openSUSE they are installed with `--allow-unsigned-rpm`.
+- **On Android** you need to allow “Install unknown apps” and, to save the EPUB next to the PDF, “All files access”. The app only uses that permission to read the PDFs you give it and write the EPUBs.

@@ -1,149 +1,116 @@
 [Castellano](INSTALAR-{VERSION}.md) · **Català** · [English](INSTALAR-{VERSION}_en.md)
 
-# 📥 Instal·lar Conversor PDF a EPUB {VERSION}
+# 📥 Instal·lar el Conversor PDF a EPUB {VERSION}
 
-«Conversor PDF a EPUB» (**pdf->epub**) converteix PDF a EPUB sense connexió. Aquesta guia t'explica quin fitxer d'aquesta versió has de baixar, com instal·lar-lo i com comprovar que és l'autèntic.
+El Conversor PDF a EPUB (pdf->epub) converteix PDF a EPUB al teu equip, sense connexió. Aquí tens quin fitxer d'aquesta versió has de baixar, com instal·lar-lo i treure'l, i com comprovar que és l'autèntic.
 
-> [!NOTE]
-> La conversió no fa servir mai internet. La xarxa només s'usa per cercar actualitzacions (com a molt una vegada al dia).
+## 🧭 Quin fitxer has de baixar
 
-## 🧭 Quin fitxer necessito?
-
-| Sistema | Fitxer | S'actualitza sol des de l'aplicació |
+| Sistema | Fitxer | S'actualitza sola |
 |---|---|---|
-| Windows 10/11 (x64), el més còmode | `pdf-epub-{VERSION}-windows-x64-instalador.exe` | ✅ |
-| Windows 10/11 (x64), sense instal·lar | `pdf-epub-{VERSION}-windows-x64-portable.zip` | ❌ (t'avisa que hi ha una versió nova) |
-| Ubuntu 22.04+, Debian 12+, Linux Mint… | `pdf-epub_{VERSION}_amd64.deb` | ✅ |
-| Fedora, AlmaLinux/Rocky/RHEL 9+, openSUSE | `pdf-epub-{VERSION}-1.x86_64.rpm` | ✅ |
-| Qualsevol Linux amb glibc 2.34+ | `pdf-epub-{VERSION}-x86_64.AppImage` | ✅ (substitueix el fitxer) |
-| Linux, sense instal·lar | `pdf-epub-{VERSION}-linux-x86_64.tar.gz` | ❌ |
-| Android 9+ (arm64) | `pdf-epub-{VERSION}-android-arm64.apk` | ✅ |
+| Windows 10 i 11, instal·lador (recomanat) | pdf-epub-{VERSION}-windows-x64-instalador.exe | ✅ Sí |
+| Windows 10 i 11, sense instal·lar | pdf-epub-{VERSION}-windows-x64-portable.zip | ❌ No, avisa |
+| Ubuntu 22.04+, Debian 12+, Linux Mint | pdf-epub_{VERSION}_amd64.deb | ✅ Sí |
+| Fedora, AlmaLinux, Rocky i RHEL 9+, openSUSE | pdf-epub-{VERSION}-1.x86_64.rpm | ✅ Sí |
+| Qualsevol Linux de 64 bits amb glibc 2.34+ | pdf-epub-{VERSION}-x86_64.AppImage | ✅ Sí |
+| Linux de 64 bits, sense instal·lar | pdf-epub-{VERSION}-linux-x86_64.tar.gz | ❌ No, avisa |
+| Android 9 o posterior (arm64) | pdf-epub-{VERSION}-android-arm64.apk | ✅ Sí |
 
 ## 🪟 Windows
 
-### Instal·lador
+**Instal·lador.** Obre pdf-epub-{VERSION}-windows-x64-instalador.exe i segueix els passos.
 
-1. Baixa `pdf-epub-{VERSION}-windows-x64-instalador.exe` i [comprova'l](#-comprovar-que-la-baixada-és-autèntica).
-2. Obre'l. S'instal·la només per al teu usuari, **sense permisos d'administrador**, a `%LOCALAPPDATA%\Programs\pdf-epub`.
-3. Tria l'idioma (castellano, català o English): és també l'idioma de l'aplicació.
-
-Crea l'accés directe «pdf→epub» al menú Inici (el de l'escriptori és opcional) i afegeix «pdf->epub» al menú contextual de l'Explorador (PDF i carpetes, amb «Només aquesta carpeta» i «Amb subcarpetes»; a Windows 11, dins de «Mostra més opcions») i a «Obre amb». També deixa l'eina de línia d'ordres `pdf-epub.exe` a la carpeta d'instal·lació.
+- Fa servir l'idioma de Windows (castellà, català o anglès; amb un altre, anglès) i deixa l'app en aquest idioma. Després es canvia a l'app, a Configuració › Aplicació › Idioma.
+- S'instal·la només per al teu usuari, sense permisos d'administrador, a %LOCALAPPDATA%\Programs\pdf-epub.
+- Crea l'accés «pdf→epub» al menú Inici (el de l'escriptori és opcional) i afegeix «pdf->epub» al menú contextual de l'Explorador i a «Obre amb». A Windows 11, el menú contextual és dins de «Mostra més opcions».
+- L'ordre de terminal pdf-epub.exe queda a la carpeta d'instal·lació.
 
 > [!WARNING]
-> Windows SmartScreen pot avisar que l'instal·lador «no és d'ús comú», perquè no està signat amb un certificat comercial. Comprova abans la baixada amb la suma i la signatura (més avall). Si coincideixen, prem «Més informació › Executa igualment».
+> Windows SmartScreen pot avisar que l'instal·lador «no és d'ús comú», perquè no porta un certificat comercial de signatura. Si vols, comprova'l abans (més avall, «Comprovar la baixada») i prem «Més informació › Executa igualment».
 
-**Desinstal·lar:** Configuració › Aplicacions › «Conversor PDF a EPUB» › Desinstal·la. Treu el menú contextual i «Obre amb». La teva configuració es conserva a `%APPDATA%\pdf-epub`; esborra aquesta carpeta si també vols eliminar-la.
+Desinstal·lar: Configuració de Windows › Aplicacions › «Conversor PDF a EPUB» › Desinstal·la. També treu el menú contextual i «Obre amb». La teva configuració queda a %APPDATA%\pdf-epub; esborra aquesta carpeta si també la vols treure.
 
-### Portàtil
-
-Descomprimeix `pdf-epub-{VERSION}-windows-x64-portable.zip` on vulguis i obre `pdf-epub-app.exe`. El menú contextual ve desactivat (pots activar-lo a Configuració). No s'actualitza sol: l'aplicació t'avisa quan hi ha una versió nova.
-
-**Treure'l:** a Configuració desactiva el menú contextual i esborra la carpeta.
+**Portable.** Descomprimeix pdf-epub-{VERSION}-windows-x64-portable.zip on vulguis i obre pdf-epub-app.exe. El menú contextual ve desactivat (s'activa a Configuració). Per treure-la: si el vas activar, desactiva'l a Configuració i esborra la carpeta.
 
 ## 🐧 Linux
 
-L'eina de línia d'ordres `pdf-epub` també s'instal·la amb el `.deb` i l'`.rpm` (queda al `PATH`).
+Obre un terminal a la carpeta de la baixada.
 
-### Ubuntu, Debian, Linux Mint… (.deb)
+Ubuntu, Debian, Linux Mint (.deb):
 
 ```bash
 sudo apt install ./pdf-epub_{VERSION}_amd64.deb
+sudo apt remove pdf-epub        # per desinstal·lar
 ```
 
-Desinstal·lar: `sudo apt remove pdf-epub`. Per actualitzar des de l'aplicació, et demana la contrasenya del sistema.
-
-### Fedora, AlmaLinux, Rocky, RHEL, openSUSE (.rpm)
+Fedora, AlmaLinux, Rocky, RHEL (.rpm):
 
 ```bash
-# Fedora, AlmaLinux, Rocky, RHEL
 sudo dnf install ./pdf-epub-{VERSION}-1.x86_64.rpm
-
-# openSUSE
-sudo zypper install --allow-unsigned-rpm ./pdf-epub-{VERSION}-1.x86_64.rpm
+sudo dnf remove pdf-epub        # per desinstal·lar
 ```
 
-Desinstal·lar: `sudo dnf remove pdf-epub` o `sudo zypper remove pdf-epub`. S'actualitza des de l'aplicació.
+openSUSE (.rpm):
 
-### AppImage
+```bash
+sudo zypper install --allow-unsigned-rpm ./pdf-epub-{VERSION}-1.x86_64.rpm
+sudo zypper remove pdf-epub     # per desinstal·lar
+```
 
-Serveix en qualsevol distribució amb glibc 2.34 o posterior i no necessita `libfuse2`. El format és [AppImage](https://github.com/AppImage/appimagetool).
+Amb el .deb i el .rpm, l'app apareix al menú d'aplicacions com a «pdf->epub», amb el seu menú contextual, i l'ordre pdf-epub queda instal·lada. Per actualitzar-se, l'app et demana la contrasenya del sistema.
+
+[AppImage](https://github.com/AppImage/AppImageSpec) (no cal libfuse2):
 
 ```bash
 chmod +x pdf-epub-{VERSION}-x86_64.AppImage
-./pdf-epub-{VERSION}-x86_64.AppImage
+./pdf-epub-{VERSION}-x86_64.AppImage                       # l'app
+./pdf-epub-{VERSION}-x86_64.AppImage pdf-epub llibre.pdf   # l'ordre de terminal
 ```
 
-L'eina de línia d'ordres va dins del mateix fitxer:
+S'actualitza substituint el fitxer. El menú contextual ve desactivat; per treure-la, si el vas activar, desactiva'l a Configuració i esborra el fitxer.
 
-```bash
-./pdf-epub-{VERSION}-x86_64.AppImage pdf-epub llibre.pdf
-```
-
-S'actualitza sol substituint el fitxer. El menú contextual ve desactivat. **Treure'l:** si l'has activat, desactiva'l abans a Configuració i esborra el fitxer.
-
-### Comprimit (.tar.gz)
-
-Descomprimeix `pdf-epub-{VERSION}-linux-x86_64.tar.gz` i executa `pdf-epub/pdf-epub-app`. No s'actualitza sol.
+Comprimit (.tar.gz): descomprimeix-lo i obre pdf-epub/pdf-epub-app. L'ordre de terminal és pdf-epub/pdf-epub.
 
 ## 🤖 Android
 
-1. Baixa `pdf-epub-{VERSION}-android-arm64.apk` (Android 9 o posterior, arm64) i [comprova'l](#-comprovar-que-la-baixada-és-autèntica) si vols.
-2. Obre'l. Android et demanarà permetre «Instal·la aplicacions desconegudes» al teu navegador o gestor de fitxers.
-3. La primera vegada, l'aplicació demana «Accés a tots els fitxers» per desar cada EPUB al costat del seu PDF. Sense aquest permís, els EPUB van a `Download/pdf-epub/`.
+1. Obre pdf-epub-{VERSION}-android-arm64.apk des del navegador o el gestor de fitxers.
+2. Android et demanarà que permetis «Instal·la aplicacions desconegudes» a aquesta app.
+3. La primera vegada, l'app demana «Accés a tots els fitxers» per desar cada EPUB al costat del seu PDF. Sense aquest permís, els EPUB van a Download/pdf-epub/.
 
-S'actualitza des de l'aplicació (s'obre l'instal·lador d'Android). Es desinstal·la com qualsevol altra aplicació.
+S'actualitza des de la mateixa app i es desinstal·la com qualsevol altra.
 
-## 🔒 Comprovar que la baixada és autèntica
+## 🔒 Comprovar la baixada
 
-Cada fitxer de la Release es pot comprovar de tres maneres, de menys a més garantia. Millor fer-ne servir més d'una.
+La Release inclou SHA256SUMS.txt (les sumes de tots els fitxers) i una signatura .minisig de cada fitxer. L'app fa aquestes mateixes comprovacions abans d'instal·lar una actualització.
 
-| Mètode | Què demostra |
-|---|---|
-| Suma SHA-256 | Que el fitxer no s'ha corromput ni canviat durant la baixada |
-| Signatura minisign | Que el va signar la clau del projecte (no es pot falsificar encara que algú manipuli la Release) |
-| Atestació de procedència | Que el va compilar el flux de GitHub Actions d'aquest repositori |
-
-> [!IMPORTANT]
-> L'aplicació mateixa comprova la suma i la signatura minisign abans d'instal·lar una actualització. Si no coincideixen, no instal·la res.
-
-### 1. Suma SHA-256
-
-La Release inclou `SHA256SUMS.txt`. Baixa'l juntament amb el fitxer.
+Suma SHA-256. A Windows (PowerShell), compara el resultat amb la línia del fitxer a SHA256SUMS.txt:
 
 ```powershell
-# Windows (PowerShell): compara el resultat amb la línia del fitxer a SHA256SUMS.txt
 Get-FileHash .\pdf-epub-{VERSION}-windows-x64-instalador.exe -Algorithm SHA256
 ```
 
+A Linux, amb SHA256SUMS.txt a la mateixa carpeta:
+
 ```bash
-# Linux: comprova els fitxers que hagis baixat
 sha256sum -c SHA256SUMS.txt --ignore-missing
 ```
 
-### 2. Signatura minisign
-
-Cada fitxer té el seu `<fitxer>.minisig`. Amb [minisign](https://github.com/jedisct1/minisign) i la clau pública del projecte:
+Signatura, amb [minisign](https://github.com/jedisct1/minisign) (clau pública: RWTIG4cjyItNW6owK+28HE85a0Ej4ZCd+cjgwFufW9L8RUECMRi9ItGk):
 
 ```bash
 minisign -Vm <fitxer> -P RWTIG4cjyItNW6owK+28HE85a0Ej4ZCd+cjgwFufW9L8RUECMRi9ItGk
 ```
 
-Clau pública: `RWTIG4cjyItNW6owK+28HE85a0Ej4ZCd+cjgwFufW9L8RUECMRi9ItGk`
-
-### 3. Atestació de procedència
-
-Amb la [CLI de GitHub](https://github.com/cli/cli) (`gh`):
+Atestació de procedència (demostra que el va compilar el flux de GitHub Actions del repositori), amb la [CLI de GitHub](https://github.com/cli/cli):
 
 ```bash
 gh attestation verify <fitxer> -R danimagan/pdf-epub
 ```
 
-Demostra que el fitxer el va compilar el flux de GitHub Actions d'aquest repositori.
-
-### Certificat de signatura de l'APK (per a usuaris avançats)
-
-L'APK està signat amb la clau de l'aplicació. Pots veure'n l'empremta amb `apksigner verify --print-certs` (d'[apksigner](https://android.googlesource.com/platform/tools/apksig), inclòs a les build-tools de l'SDK d'Android). L'empremta SHA-256 del certificat ha de ser:
+APK: l'empremta SHA-256 del certificat, que mostra `apksigner verify --print-certs` ([apksigner](https://android.googlesource.com/platform/tools/apksig)), ha de ser:
 
 ```text
 58:13:33:21:8E:A0:86:78:11:EB:9E:93:C7:CA:6B:DF:3F:74:C6:60:7F:8F:C9:F1:15:3D:B0:37:7E:38:BA:55
 ```
+
+Més informació: https://github.com/danimagan/pdf-epub
