@@ -60,6 +60,8 @@ esac
 
 compilar() {  # compilar <versión> <destino>
   poner_version "$1"
+  # Cargo.lock con la versión nueva de la app (y nada más): el APK se compila con --locked. Al acabar, se restaura
+  cargo update --workspace --offline -q
   case "$MODO" in
     linux)
       cargo build --release -q -p pdf-epub-app --features pruebas-actualizacion

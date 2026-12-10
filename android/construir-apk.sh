@@ -57,7 +57,8 @@ for abi in "${ABIS[@]}"; do
   [ "$VARIANTE" = play ] && CARACTERISTICAS=(--no-default-features --features play)
   # Solo para pruebas (herramientas/probar-actualizacion.sh): PDF_EPUB_FEATURES=pruebas-actualizacion
   [ -n "${PDF_EPUB_FEATURES:-}" ] && CARACTERISTICAS+=(--features "$PDF_EPUB_FEATURES")
-  cargo ndk -t "$abi" --platform "$MIN_SDK" rustc -p pdf-epub-app --lib --profile android --crate-type cdylib \
+  # --locked: con las versiones exactas de Cargo.lock, como Windows y Linux; si no cuadra, error en vez de cambiarlas
+  cargo ndk -t "$abi" --platform "$MIN_SDK" rustc --locked -p pdf-epub-app --lib --profile android --crate-type cdylib \
     "${CARACTERISTICAS[@]}"
   mkdir -p "$OUT/lib/$abi"
   cp "target/$triple/android/libpdf_epub_app.so" "$OUT/lib/$abi/libpdfepub.so"
