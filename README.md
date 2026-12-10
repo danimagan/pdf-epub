@@ -15,21 +15,22 @@ Convierte tus PDF en libros electrónicos **EPUB** en tu propio equipo, **sin co
 ## 📥 Descargar
 
 <!--
-  MANTENIMIENTO: los enlaces de descarga de esta tabla llevan la versión (v1.0.1 en la carpeta y 1.0.1 en el
+  MANTENIMIENTO: los enlaces de descarga de esta tabla llevan la versión (v1.0.2 en la carpeta y 1.0.2 en el
   nombre de cada archivo). Al publicar cada versión nueva hay que cambiarlos aquí y en README_ca.md y README_en.md.
 -->
 
 | Sistema | Descarga | Para quién | Se actualiza sola |
 |---|---|---|---|
-| 🪟 **Windows** 10 y 11 | [![Descargar el instalador para Windows](https://img.shields.io/badge/Descargar-Instalador%20%28.exe%29-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.1/pdf-epub-1.0.1-windows-x64-instalador.exe) | Lo recomendado. Sin permisos de administrador | ✅ |
-| | [![Descargar la versión portable para Windows](https://img.shields.io/badge/Descargar-Portable%20%28.zip%29-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.1/pdf-epub-1.0.1-windows-x64-portable.zip) | Sin instalar: descomprimir y abrir | ❌ Avisa |
-| 🐧 **Linux** (64 bits) | [![Descargar el paquete .deb](https://img.shields.io/badge/Descargar-.deb-A81D33?logo=debian&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.1/pdf-epub_1.0.1_amd64.deb) | Ubuntu 22.04+, Debian 12+, Linux Mint… | ✅ |
-| | [![Descargar el paquete .rpm](https://img.shields.io/badge/Descargar-.rpm-51A2DA?logo=fedora&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.1/pdf-epub-1.0.1-1.x86_64.rpm) | Fedora, AlmaLinux, Rocky y RHEL 9+, openSUSE | ✅ |
-| | [![Descargar el AppImage](https://img.shields.io/badge/Descargar-AppImage-2E7EBF?logo=appimage&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.1/pdf-epub-1.0.1-x86_64.AppImage) | Cualquier distribución con glibc 2.34+, sin instalar | ✅ |
-| | [![Descargar el comprimido .tar.gz](https://img.shields.io/badge/Descargar-.tar.gz-FCC624?logo=linux&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.1/pdf-epub-1.0.1-linux-x86_64.tar.gz) | Sin instalar: descomprimir y abrir | ❌ Avisa |
-| 🤖 **Android** 9 o posterior | [![Descargar el APK para Android](https://img.shields.io/badge/Descargar-APK-3DDC84?logo=android&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.1/pdf-epub-1.0.1-android-arm64.apk) | Móviles y tabletas (arm64) | ✅ |
+| 🪟 **Windows**<br>10 y 11 | [![Descargar el instalador para Windows](https://img.shields.io/badge/Descargar-.exe-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.2/pdf-epub-1.0.2-windows-x64-instalador.exe) | **Instalador** (lo recomendado).<br>Sin permisos de administrador | ✅ |
+| | [![Descargar la versión portable para Windows](https://img.shields.io/badge/Descargar-.zip-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.2/pdf-epub-1.0.2-windows-x64-portable.zip) | **Portable**: sin instalar,<br>descomprimir y abrir | ❌ Avisa |
+| 🐧 **Linux**<br>64 bits | [![Descargar el paquete .deb](https://img.shields.io/badge/Descargar-.deb-A81D33?logo=debian&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.2/pdf-epub_1.0.2_amd64.deb) | Ubuntu 22.04+,<br>Debian 12+, Linux Mint… | ✅ |
+| | [![Descargar el paquete .rpm](https://img.shields.io/badge/Descargar-.rpm-51A2DA?logo=fedora&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.2/pdf-epub-1.0.2-1.x86_64.rpm) | Fedora, AlmaLinux,<br>Rocky y RHEL 9+, openSUSE | ✅ |
+| | [![Descargar el AppImage](https://img.shields.io/badge/Descargar-AppImage-2E7EBF?logo=appimage&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.2/pdf-epub-1.0.2-x86_64.AppImage) | Cualquier distribución<br>con glibc 2.34+, sin instalar | ✅ |
+| | [![Descargar el comprimido .tar.gz](https://img.shields.io/badge/Descargar-.tar.gz-FCC624?logo=linux&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.2/pdf-epub-1.0.2-linux-x86_64.tar.gz) | Sin instalar:<br>descomprimir y abrir | ❌ Avisa |
+| 🤖 **Android**<br>9 o posterior | [![Descargar el APK para Android](https://img.shields.io/badge/Descargar-APK-3DDC84?logo=android&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.2/pdf-epub-1.0.2-android-arm64.apk) | Móviles y tabletas<br>(arm64) | ✅ |
 
-> [!TIP]
+> 💡 **Consejo**
+>
 > ¿No sabes cuál elegir? En Windows, el **instalador**; en Ubuntu o Linux Mint, el **.deb**; en el móvil, el **APK**.
 
 Todos los archivos, con sus sumas, sus firmas y las instrucciones de instalación (`INSTALAR-<versión>.txt`), están en la [página de la última versión](https://github.com/danimagan/pdf-epub/releases/latest).
@@ -38,7 +39,8 @@ Todos los archivos, con sus sumas, sus firmas y las instrucciones de instalació
 
 **🪟 Windows.** Abre el instalador y sigue los pasos. Usa el idioma de Windows y no pide permisos de administrador. Después, la app está en el menú Inicio como **«pdf→epub»**. La versión portable no se instala: descomprime el `.zip` y abre `pdf-epub-app.exe`.
 
-> [!WARNING]
+> ⚠️ **Aviso**
+>
 > Windows SmartScreen puede avisar de que el instalador «no es de uso común», porque no lleva un certificado comercial de firma. Pulsa «Más información › Ejecutar de todas formas». Si quieres asegurarte antes, [comprueba la descarga](#-seguridad-y-privacidad).
 
 **🐧 Linux.** En una terminal, en la carpeta donde está la descarga:
@@ -87,7 +89,8 @@ Atajos en Windows y Linux: `Ctrl+O` elegir PDF, `Ctrl+Mayús+O` elegir carpeta, 
 - **Libros en castellano, catalán e inglés:** detecta el idioma y lo usa para unir las palabras partidas y para los textos que añade al libro («Índice», «Portada»…).
 - **Se actualiza sola** y solo instala una versión nueva si comprueba que es auténtica.
 
-> [!NOTE]
+> ℹ️ **Nota**
+>
 > La app no traduce: el EPUB sale en el idioma del PDF. Tampoco abre los PDF que piden contraseña para abrirse; los que solo impiden imprimir o copiar sí se convierten.
 
 ## ⚙️ Configuración
@@ -148,6 +151,10 @@ gh attestation verify <archivo> -R danimagan/pdf-epub
 ```
 
 Para avisar de un problema de seguridad, mira [SECURITY.md](SECURITY.md).
+
+## 🔭 Mejoras previstas
+
+- **Detectar las columnas.** Hoy la app sigue el orden en que el PDF guarda el texto, que casi siempre es el orden de lectura. Pero en algunos PDF a dos o más columnas (artículos científicos, revistas, algunos ensayos), las líneas de una columna pueden salir mezcladas con las de otra. La app reconocerá las columnas de cada página y leerá cada una entera, una detrás de otra.
 
 ## 🛠️ Desarrollo
 

@@ -25,7 +25,8 @@ El Conversor PDF a EPUB (pdf->epub) converteix PDF a EPUB al teu equip, sense co
 - Crea l'accés «pdf→epub» al menú Inici (el de l'escriptori és opcional) i afegeix «pdf->epub» al menú contextual de l'Explorador i a «Obre amb». A Windows 11, el menú contextual és dins de «Mostra més opcions».
 - L'ordre de terminal pdf-epub.exe queda a la carpeta d'instal·lació.
 
-> [!WARNING]
+> ⚠️ **Avís**
+>
 > Windows SmartScreen pot avisar que l'instal·lador «no és d'ús comú», perquè no porta un certificat comercial de signatura. Si vols, comprova'l abans (més avall, «Comprovar la baixada») i prem «Més informació › Executa igualment».
 
 Desinstal·lar: Configuració de Windows › Aplicacions › «Conversor PDF a EPUB» › Desinstal·la. També treu el menú contextual i «Obre amb». La teva configuració queda a %APPDATA%\pdf-epub; esborra aquesta carpeta si també la vols treure.

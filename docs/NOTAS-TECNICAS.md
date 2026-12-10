@@ -80,7 +80,7 @@ cargo build --release -p pdf-epub-app -p pdf-epub
 ## 🚀 Publicar una versión
 
 1. Sube la versión en `Cargo.toml` (`[workspace.package] version`). Es el único sitio: el instalador, el APK (`versionCode`) y la app la toman de ahí.
-2. Añade arriba en `CHANGELOG.md` (y en `_ca` y `_en`) una sección `## [x.y.z] - AAAA-MM-DD`, con títulos `###` dentro, y su enlace al final. La CI toma de `CHANGELOG.md` las notas de la Release: desde la línea `## ` que contiene la versión hasta la siguiente `## `.
+2. Añade arriba en `CHANGELOG.md` una sección `## [x.y.z] - AAAA-MM-DD`, con títulos `###` dentro, y su enlace al final. El CHANGELOG solo se escribe en castellano (no hay `_ca` ni `_en`). La CI toma de él las notas de la Release: desde la línea `## ` que contiene la versión hasta la siguiente `## `. [`herramientas/notas-release.sh`](../herramientas/notas-release.sh) les añade debajo las tablas de descargas, las instrucciones de instalar y las firmas.
 3. En `README.md`, `README_ca.md` y `README_en.md`, cambia la versión de los siete enlaces de la tabla de descargas: `v<versión>` en la carpeta y `<versión>` en el nombre de cada archivo.
 4. Sube la etiqueta `vx.y.z`. [`compilar.yml`](../.github/workflows/compilar.yml) compila, prueba cada paquete, comprueba que la etiqueta coincide con `Cargo.toml`, genera `INSTALAR-<versión>` (`.md` y `.txt`, tres idiomas), `SHA256SUMS.txt`, la atestación y las firmas [minisign](https://github.com/jedisct1/minisign), y publica la Release.
 

@@ -15,7 +15,8 @@ Para **Conversor PDF a EPUB** (**pdf->epub**): la app de Windows, Linux y Androi
 
 Usa el **[informe privado de GitHub](https://github.com/danimagan/pdf-epub/security/advisories/new)** (pestaña *Security › Report a vulnerability*). Es el único canal: no hay correo para esto. Cuenta qué pasa, con qué versión y sistema, y cómo reproducirlo. Si hace falta un PDF, describe cómo generarlo; no adjuntes libros con derechos de autor ni documentos personales.
 
-> [!CAUTION]
+> 🛑 **Cuidado**
+>
 > No publiques los detalles en una *issue*, un comentario o una discusión hasta que esté corregido.
 
 Cuando se corrija, saldrá una versión nueva y, si procede, un aviso de seguridad en GitHub.
@@ -39,7 +40,8 @@ Cuando se corrija, saldrá una versión nueva y, si procede, un aviso de segurid
 
 Si algo no coincide, borra la descarga y no instala nada. En Linux, el `.deb` y el `.rpm` se instalan con [polkit](https://github.com/polkit-org/polkit) (`pkexec`): la contraseña la pide el sistema y la app no la ve. La versión portable de Windows y el `.tar.gz` no se actualizan solos.
 
-> [!NOTE]
+> ℹ️ **Nota**
+>
 > [PDFium](https://pdfium.googlesource.com/pdfium/) no se ejecuta aislado (*sandbox*) y la app no limita el número de páginas ni el tamaño del PDF: uno enorme o malicioso puede gastar mucha memoria o tiempo. Puedes cancelar en cualquier momento.
 
 ## ✅ Comprobar una descarga

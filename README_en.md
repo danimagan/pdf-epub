@@ -15,19 +15,19 @@ Turns your PDFs into **EPUB** e-books on your own computer, **offline** and with
 ## 📥 Download
 
 <!--
-  MAINTENANCE: the download links in this table carry the version (v1.0.1 in the folder and 1.0.1 in each file
+  MAINTENANCE: the download links in this table carry the version (v1.0.2 in the folder and 1.0.2 in each file
   name). When publishing each new version, change them here and in README.md and README_ca.md.
 -->
 
 | System | Download | For whom | Updates itself |
 |---|---|---|---|
-| 🪟 **Windows** 10 and 11 | [![Download the installer for Windows](https://img.shields.io/badge/Download-Installer%20%28.exe%29-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.1/pdf-epub-1.0.1-windows-x64-instalador.exe) | Recommended. No administrator rights needed | ✅ |
-| | [![Download the portable version for Windows](https://img.shields.io/badge/Download-Portable%20%28.zip%29-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.1/pdf-epub-1.0.1-windows-x64-portable.zip) | No install: unzip and open | ❌ Notifies |
-| 🐧 **Linux** (64-bit) | [![Download the .deb package](https://img.shields.io/badge/Download-.deb-A81D33?logo=debian&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.1/pdf-epub_1.0.1_amd64.deb) | Ubuntu 22.04+, Debian 12+, Linux Mint… | ✅ |
-| | [![Download the .rpm package](https://img.shields.io/badge/Download-.rpm-51A2DA?logo=fedora&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.1/pdf-epub-1.0.1-1.x86_64.rpm) | Fedora, AlmaLinux, Rocky and RHEL 9+, openSUSE | ✅ |
-| | [![Download the AppImage](https://img.shields.io/badge/Download-AppImage-2E7EBF?logo=appimage&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.1/pdf-epub-1.0.1-x86_64.AppImage) | Any distribution with glibc 2.34+, no install | ✅ |
-| | [![Download the .tar.gz archive](https://img.shields.io/badge/Download-.tar.gz-FCC624?logo=linux&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.1/pdf-epub-1.0.1-linux-x86_64.tar.gz) | No install: extract and open | ❌ Notifies |
-| 🤖 **Android** 9 or later | [![Download the APK for Android](https://img.shields.io/badge/Download-APK-3DDC84?logo=android&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.1/pdf-epub-1.0.1-android-arm64.apk) | Phones and tablets (arm64) | ✅ |
+| 🪟 **Windows**<br>10 and 11 | [![Download the installer for Windows](https://img.shields.io/badge/Download-.exe-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.2/pdf-epub-1.0.2-windows-x64-instalador.exe) | **Installer** (recommended).<br>No administrator rights needed | ✅ |
+| | [![Download the portable version for Windows](https://img.shields.io/badge/Download-.zip-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.2/pdf-epub-1.0.2-windows-x64-portable.zip) | **Portable**: no install,<br>unzip and open | ❌ Notifies |
+| 🐧 **Linux**<br>64-bit | [![Download the .deb package](https://img.shields.io/badge/Download-.deb-A81D33?logo=debian&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.2/pdf-epub_1.0.2_amd64.deb) | Ubuntu 22.04+,<br>Debian 12+, Linux Mint… | ✅ |
+| | [![Download the .rpm package](https://img.shields.io/badge/Download-.rpm-51A2DA?logo=fedora&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.2/pdf-epub-1.0.2-1.x86_64.rpm) | Fedora, AlmaLinux,<br>Rocky and RHEL 9+, openSUSE | ✅ |
+| | [![Download the AppImage](https://img.shields.io/badge/Download-AppImage-2E7EBF?logo=appimage&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.2/pdf-epub-1.0.2-x86_64.AppImage) | Any distribution<br>with glibc 2.34+, no install | ✅ |
+| | [![Download the .tar.gz archive](https://img.shields.io/badge/Download-.tar.gz-FCC624?logo=linux&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.2/pdf-epub-1.0.2-linux-x86_64.tar.gz) | No install:<br>extract and open | ❌ Notifies |
+| 🤖 **Android**<br>9 or later | [![Download the APK for Android](https://img.shields.io/badge/Download-APK-3DDC84?logo=android&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.2/pdf-epub-1.0.2-android-arm64.apk) | Phones and tablets<br>(arm64) | ✅ |
 
 > [!TIP]
 > Not sure which one? On Windows, the **installer**; on Ubuntu or Linux Mint, the **.deb**; on your phone, the **APK**.
@@ -149,9 +149,13 @@ gh attestation verify <file> -R danimagan/pdf-epub
 
 To report a security issue, see [SECURITY_en.md](SECURITY_en.md).
 
+## 🔭 Planned improvements
+
+- **Detect columns.** Today the app follows the order in which the PDF stores its text, which is almost always the reading order. But in some PDFs with two or more columns (scientific papers, magazines, some essays), the lines of one column can come out mixed with those of another. The app will recognize the columns on each page and read each one in full, one after the other.
+
 ## 🛠️ Development
 
-Written in [Rust](https://github.com/rust-lang/rust), with the interface in [Slint](https://github.com/slint-ui/slint). It includes the `pdf-epub` terminal command, for use in scripts. How to build, the command, the architecture and the tests: [technical notes](docs/NOTAS-TECNICAS_en.md). The changes in each version: [CHANGELOG_en.md](CHANGELOG_en.md).
+Written in [Rust](https://github.com/rust-lang/rust), with the interface in [Slint](https://github.com/slint-ui/slint). It includes the `pdf-epub` terminal command, for use in scripts. How to build, the command, the architecture and the tests: [technical notes](docs/NOTAS-TECNICAS_en.md). The changes in each version, in Spanish: [CHANGELOG.md](CHANGELOG.md).
 
 ## 🙏 Credits
 

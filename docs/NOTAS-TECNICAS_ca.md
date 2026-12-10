@@ -80,7 +80,7 @@ cargo build --release -p pdf-epub-app -p pdf-epub
 ## 🚀 Publicar una versió
 
 1. Puja la versió a `Cargo.toml` (`[workspace.package] version`). És l'únic lloc: l'instal·lador, l'APK (`versionCode`) i l'app la prenen d'allà.
-2. Afegeix a dalt de `CHANGELOG.md` (i de `_ca` i `_en`) una secció `## [x.y.z] - AAAA-MM-DD`, amb títols `###` a dins, i el seu enllaç al final. La CI pren de `CHANGELOG.md` les notes de la Release: des de la línia `## ` que conté la versió fins a la següent `## `.
+2. Afegeix a dalt de `CHANGELOG.md` una secció `## [x.y.z] - AAAA-MM-DD`, amb títols `###` a dins, i el seu enllaç al final. El CHANGELOG només s'escriu en castellà (no hi ha `_ca` ni `_en`). La CI en pren les notes de la Release: des de la línia `## ` que conté la versió fins a la següent `## `. [`herramientas/notas-release.sh`](../herramientas/notas-release.sh) hi afegeix a sota les taules de baixades, les instruccions d'instal·lació i les signatures.
 3. A `README.md`, `README_ca.md` i `README_en.md`, canvia la versió dels set enllaços de la taula de baixades: `v<versió>` a la carpeta i `<versió>` al nom de cada fitxer.
 4. Puja l'etiqueta `vx.y.z`. [`compilar.yml`](../.github/workflows/compilar.yml) compila, prova cada paquet, comprova que l'etiqueta coincideix amb `Cargo.toml`, genera `INSTALAR-<versió>` (`.md` i `.txt`, tres idiomes), `SHA256SUMS.txt`, l'atestació i les signatures [minisign](https://github.com/jedisct1/minisign), i publica la Release.
 

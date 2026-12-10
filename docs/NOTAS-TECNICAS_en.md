@@ -80,7 +80,7 @@ cargo build --release -p pdf-epub-app -p pdf-epub
 ## 🚀 Releasing a version
 
 1. Bump the version in `Cargo.toml` (`[workspace.package] version`). It is the only place: the installer, the APK (`versionCode`) and the app take it from there.
-2. Add at the top of `CHANGELOG.md` (and `_ca` and `_en`) a `## [x.y.z] - YYYY-MM-DD` section, with `###` headings inside, and its link at the end. CI takes the Release notes from `CHANGELOG.md`: from the `## ` line containing the version to the next `## `.
+2. Add at the top of `CHANGELOG.md` a `## [x.y.z] - YYYY-MM-DD` section, with `###` headings inside, and its link at the end. The CHANGELOG is written only in Spanish (there is no `_ca` or `_en`). CI takes the Release notes from it: from the `## ` line containing the version to the next `## `. [`herramientas/notas-release.sh`](../herramientas/notas-release.sh) adds the download tables, the installation instructions and the signatures below.
 3. In `README.md`, `README_ca.md` and `README_en.md`, change the version in the seven links of the download table: `v<version>` in the folder and `<version>` in each file name.
 4. Push the `vx.y.z` tag. [`compilar.yml`](../.github/workflows/compilar.yml) builds, tests each package, checks that the tag matches `Cargo.toml`, generates `INSTALAR-<version>` (`.md` and `.txt`, three languages), `SHA256SUMS.txt`, the attestation and the [minisign](https://github.com/jedisct1/minisign) signatures, and publishes the Release.
 

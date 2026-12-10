@@ -15,21 +15,22 @@ Converteix els teus PDF en llibres electrònics **EPUB** al teu propi equip, **s
 ## 📥 Baixades
 
 <!--
-  MANTENIMENT: els enllaços de baixada d'aquesta taula porten la versió (v1.0.1 a la carpeta i 1.0.1 al nom de
+  MANTENIMENT: els enllaços de baixada d'aquesta taula porten la versió (v1.0.2 a la carpeta i 1.0.2 al nom de
   cada fitxer). En publicar cada versió nova cal canviar-los aquí i a README.md i README_en.md.
 -->
 
 | Sistema | Baixada | Per a qui | S'actualitza sola |
 |---|---|---|---|
-| 🪟 **Windows** 10 i 11 | [![Baixa l'instal·lador per a Windows](https://img.shields.io/badge/Baixa-Instal%C2%B7lador%20%28.exe%29-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.1/pdf-epub-1.0.1-windows-x64-instalador.exe) | El recomanat. Sense permisos d'administrador | ✅ |
-| | [![Baixa la versió portable per a Windows](https://img.shields.io/badge/Baixa-Portable%20%28.zip%29-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.1/pdf-epub-1.0.1-windows-x64-portable.zip) | Sense instal·lar: descomprimir i obrir | ❌ Avisa |
-| 🐧 **Linux** (64 bits) | [![Baixa el paquet .deb](https://img.shields.io/badge/Baixa-.deb-A81D33?logo=debian&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.1/pdf-epub_1.0.1_amd64.deb) | Ubuntu 22.04+, Debian 12+, Linux Mint… | ✅ |
-| | [![Baixa el paquet .rpm](https://img.shields.io/badge/Baixa-.rpm-51A2DA?logo=fedora&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.1/pdf-epub-1.0.1-1.x86_64.rpm) | Fedora, AlmaLinux, Rocky i RHEL 9+, openSUSE | ✅ |
-| | [![Baixa l'AppImage](https://img.shields.io/badge/Baixa-AppImage-2E7EBF?logo=appimage&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.1/pdf-epub-1.0.1-x86_64.AppImage) | Qualsevol distribució amb glibc 2.34+, sense instal·lar | ✅ |
-| | [![Baixa el comprimit .tar.gz](https://img.shields.io/badge/Baixa-.tar.gz-FCC624?logo=linux&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.1/pdf-epub-1.0.1-linux-x86_64.tar.gz) | Sense instal·lar: descomprimir i obrir | ❌ Avisa |
-| 🤖 **Android** 9 o posterior | [![Baixa l'APK per a Android](https://img.shields.io/badge/Baixa-APK-3DDC84?logo=android&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.1/pdf-epub-1.0.1-android-arm64.apk) | Mòbils i tauletes (arm64) | ✅ |
+| 🪟 **Windows**<br>10 i 11 | [![Baixa l'instal·lador per a Windows](https://img.shields.io/badge/Baixa-.exe-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.2/pdf-epub-1.0.2-windows-x64-instalador.exe) | **Instal·lador** (el recomanat).<br>Sense permisos d'administrador | ✅ |
+| | [![Baixa la versió portable per a Windows](https://img.shields.io/badge/Baixa-.zip-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.2/pdf-epub-1.0.2-windows-x64-portable.zip) | **Portable**: sense instal·lar,<br>descomprimir i obrir | ❌ Avisa |
+| 🐧 **Linux**<br>64 bits | [![Baixa el paquet .deb](https://img.shields.io/badge/Baixa-.deb-A81D33?logo=debian&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.2/pdf-epub_1.0.2_amd64.deb) | Ubuntu 22.04+,<br>Debian 12+, Linux Mint… | ✅ |
+| | [![Baixa el paquet .rpm](https://img.shields.io/badge/Baixa-.rpm-51A2DA?logo=fedora&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.2/pdf-epub-1.0.2-1.x86_64.rpm) | Fedora, AlmaLinux,<br>Rocky i RHEL 9+, openSUSE | ✅ |
+| | [![Baixa l'AppImage](https://img.shields.io/badge/Baixa-AppImage-2E7EBF?logo=appimage&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.2/pdf-epub-1.0.2-x86_64.AppImage) | Qualsevol distribució amb<br>glibc 2.34+, sense instal·lar | ✅ |
+| | [![Baixa el comprimit .tar.gz](https://img.shields.io/badge/Baixa-.tar.gz-FCC624?logo=linux&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.2/pdf-epub-1.0.2-linux-x86_64.tar.gz) | Sense instal·lar:<br>descomprimir i obrir | ❌ Avisa |
+| 🤖 **Android**<br>9 o posterior | [![Baixa l'APK per a Android](https://img.shields.io/badge/Baixa-APK-3DDC84?logo=android&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.2/pdf-epub-1.0.2-android-arm64.apk) | Mòbils i tauletes<br>(arm64) | ✅ |
 
-> [!TIP]
+> 💡 **Consell**
+>
 > No saps quin triar? A Windows, l'**instal·lador**; a Ubuntu o Linux Mint, el **.deb**; al mòbil, l'**APK**.
 
 Tots els fitxers, amb les seves sumes, les seves signatures i les instruccions d'instal·lació (`INSTALAR-<versió>_ca.txt`), són a la [pàgina de l'última versió](https://github.com/danimagan/pdf-epub/releases/latest).
@@ -38,7 +39,8 @@ Tots els fitxers, amb les seves sumes, les seves signatures i les instruccions d
 
 **🪟 Windows.** Obre l'instal·lador i segueix els passos. Fa servir l'idioma de Windows i no demana permisos d'administrador. Després, l'app és al menú Inici com a **«pdf→epub»**. La versió portable no s'instal·la: descomprimeix el `.zip` i obre `pdf-epub-app.exe`.
 
-> [!WARNING]
+> ⚠️ **Avís**
+>
 > Windows SmartScreen pot avisar que l'instal·lador «no és d'ús comú», perquè no porta un certificat comercial de signatura. Prem «Més informació › Executa igualment». Si abans vols assegurar-te'n, [comprova la baixada](#-seguretat-i-privadesa).
 
 **🐧 Linux.** En un terminal, a la carpeta on hi ha la baixada:
@@ -87,7 +89,8 @@ Dreceres a Windows i Linux: `Ctrl+O` tria PDF, `Ctrl+Majús+O` tria carpeta, `Ct
 - **Llibres en castellà, català i anglès:** detecta l'idioma i el fa servir per unir les paraules partides i per als textos que afegeix al llibre («Índex», «Portada»…).
 - **S'actualitza sola** i només instal·la una versió nova si comprova que és autèntica.
 
-> [!NOTE]
+> ℹ️ **Nota**
+>
 > L'app no tradueix: l'EPUB surt en l'idioma del PDF. Tampoc no obre els PDF que demanen contrasenya per obrir-se; els que només impedeixen imprimir o copiar sí que es converteixen.
 
 ## ⚙️ Configuració
@@ -149,9 +152,13 @@ gh attestation verify <fitxer> -R danimagan/pdf-epub
 
 Per avisar d'un problema de seguretat, mira [SECURITY_ca.md](SECURITY_ca.md).
 
+## 🔭 Millores previstes
+
+- **Detectar les columnes.** Ara l'app segueix l'ordre en què el PDF desa el text, que gairebé sempre és l'ordre de lectura. Però en alguns PDF a dues o més columnes (articles científics, revistes, alguns assajos), les línies d'una columna poden sortir barrejades amb les d'una altra. L'app reconeixerà les columnes de cada pàgina i llegirà cada una sencera, l'una darrere l'altra.
+
 ## 🛠️ Desenvolupament
 
-Escrit en [Rust](https://github.com/rust-lang/rust), amb la interfície en [Slint](https://github.com/slint-ui/slint). Inclou l'ordre de terminal `pdf-epub`, per fer-la servir en scripts. Com compilar, l'ordre, l'arquitectura i les proves: [notes tècniques](docs/NOTAS-TECNICAS_ca.md). Els canvis de cada versió: [CHANGELOG_ca.md](CHANGELOG_ca.md).
+Escrit en [Rust](https://github.com/rust-lang/rust), amb la interfície en [Slint](https://github.com/slint-ui/slint). Inclou l'ordre de terminal `pdf-epub`, per fer-la servir en scripts. Com compilar, l'ordre, l'arquitectura i les proves: [notes tècniques](docs/NOTAS-TECNICAS_ca.md). Els canvis de cada versió, en castellà: [CHANGELOG.md](CHANGELOG.md).
 
 ## 🙏 Crèdits
 

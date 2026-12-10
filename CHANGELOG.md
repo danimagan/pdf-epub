@@ -1,8 +1,17 @@
-**Castellano** · [Català](CHANGELOG_ca.md) · [English](CHANGELOG_en.md)
-
 # 📝 Registro de cambios
 
 Los cambios de cada versión de **Conversor PDF a EPUB** (**pdf->epub**). El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [Versionado Semántico](https://semver.org/lang/es/).
+
+## [1.0.2] - 2026-12-10
+
+### 🔄 Cambios
+
+- **Notas de cada versión en GitHub:** llevan tablas de descargas ordenadas por sistema, como las del [README](README.md), con las instrucciones de instalar y las firmas de cada archivo. Así es más fácil encontrar cada archivo, porque GitHub muestra la lista de archivos por orden alfabético.
+- **Documentación:** los avisos llevan el título en castellano y en catalán; en el [README](README.md), los botones de descarga salen todos del mismo tamaño y hay una sección nueva, [«Mejoras previstas»](README.md#-mejoras-previstas). Este registro de cambios se escribe solo en castellano.
+
+### ✨ Novedades
+
+- **Actualizar desde Configuración** (Windows, Linux y Android): cuando «Buscar ahora» encuentra una versión nueva, el botón «Actualizar» aparece a la izquierda de «Buscar ahora», en la misma fila «Versión», sin tener que volver a la pantalla de inicio. Si la instalación no se actualiza sola (la portable y el `.tar.gz`), el botón es «Descargar». Si la actualización falla, en el mismo sitio sale «Reintentar» (o «Descargar», si lo que falla es la instalación). En el móvil, los botones van debajo del texto.
 
 ## [1.0.1] - 2026-12-10
 
@@ -35,5 +44,6 @@ Primera versión pública: convierte PDF a EPUB 3 sin conexión en Windows, Linu
 - **Actualizaciones:** la app busca versiones nuevas como mucho una vez al día y solo instala una si coinciden su suma SHA-256 y su firma [minisign](https://github.com/jedisct1/minisign).
 - **Paquetes:** instalador de Windows ([Inno Setup](https://github.com/jrsoftware/issrc), sin administrador) y `.zip` portable; `.deb`, `.rpm`, [AppImage](https://github.com/AppImage/AppImageSpec) y `.tar.gz` para Linux con glibc 2.34+; APK para Android 9+ (arm64). Cada Release lleva `SHA256SUMS.txt`, una firma [minisign](https://github.com/jedisct1/minisign) de cada archivo y la atestación de procedencia.
 
+[1.0.2]: https://github.com/danimagan/pdf-epub/releases/tag/v1.0.2
 [1.0.1]: https://github.com/danimagan/pdf-epub/releases/tag/v1.0.1
 [1.0.0]: https://github.com/danimagan/pdf-epub/releases/tag/v1.0.0
