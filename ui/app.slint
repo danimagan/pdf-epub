@@ -230,6 +230,8 @@ export component Ventana inherits Window {
             cambiados => { root.ajustes_cambiados(); }
             atras => { root.pantalla = root.anterior; }
             buscar_actualizaciones => { root.buscar_actualizaciones(); }
+            actualizar => { root.actualizar(); }
+            novedades => { root.novedades(); }
             acerca_de => { root.pantalla = Pantalla.acerca; }
             salir => { root.salir(); }
         }

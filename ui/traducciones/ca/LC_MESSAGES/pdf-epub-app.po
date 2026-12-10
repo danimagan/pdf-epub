@@ -331,6 +331,18 @@ msgid "Versión {0}"
 msgstr "Versió {0}"
 
 #: ui/pantallas/configuracion.slint
+msgid "Descargar"
+msgstr "Baixa"
+
+#: ui/pantallas/configuracion.slint
+msgid "Actualizar"
+msgstr "Actualitza"
+
+#: ui/pantallas/configuracion.slint
+msgid "Reintentar"
+msgstr "Torna-ho a provar"
+
+#: ui/pantallas/configuracion.slint
 msgid "Buscar ahora"
 msgstr "Busca ara"
 
@@ -373,18 +385,6 @@ msgstr "Si deixes anar més PDF, s'afegeixen a la cua."
 #: ui/pantallas/inicio.slint
 msgid "Novedades"
 msgstr "Novetats"
-
-#: ui/pantallas/inicio.slint
-msgid "Descargar"
-msgstr "Baixa"
-
-#: ui/pantallas/inicio.slint
-msgid "Actualizar"
-msgstr "Actualitza"
-
-#: ui/pantallas/inicio.slint
-msgid "Reintentar"
-msgstr "Torna-ho a provar"
 
 #: ui/pantallas/inicio.slint
 msgid "Ahora no"

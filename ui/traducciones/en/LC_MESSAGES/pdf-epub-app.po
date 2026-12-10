@@ -331,6 +331,18 @@ msgid "Versión {0}"
 msgstr "Version {0}"
 
 #: ui/pantallas/configuracion.slint
+msgid "Descargar"
+msgstr "Download"
+
+#: ui/pantallas/configuracion.slint
+msgid "Actualizar"
+msgstr "Update"
+
+#: ui/pantallas/configuracion.slint
+msgid "Reintentar"
+msgstr "Try again"
+
+#: ui/pantallas/configuracion.slint
 msgid "Buscar ahora"
 msgstr "Check now"
 
@@ -373,18 +385,6 @@ msgstr "If you drop more PDFs, they are added to the queue."
 #: ui/pantallas/inicio.slint
 msgid "Novedades"
 msgstr "What's new"
-
-#: ui/pantallas/inicio.slint
-msgid "Descargar"
-msgstr "Download"
-
-#: ui/pantallas/inicio.slint
-msgid "Actualizar"
-msgstr "Update"
-
-#: ui/pantallas/inicio.slint
-msgid "Reintentar"
-msgstr "Try again"
 
 #: ui/pantallas/inicio.slint
 msgid "Ahora no"

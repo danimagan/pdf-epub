@@ -2,7 +2,7 @@
 // En Fluent, cada opción es una tarjeta como en Configuración de Windows 11; en Material, una lista como en Android.
 
 import { Button, ComboBox, ScrollView, SpinBox, Switch } from "std-widgets.slint";
-import { Actualizacion, Ajustes, Estilo, FaseActualizacion, Iconos, Textos, Desplazar } from "../tema.slint";
+import { Actualizacion, Ajustes, Estilo, FalloActualizacion, FaseActualizacion, Iconos, Textos, Desplazar } from "../tema.slint";
 import { BarraSuperior, FilaAjuste, GrupoAjustes, TituloSeccion } from "@estilo/estilo.slint";
 
 export component PantallaConfiguracion {
@@ -21,7 +21,14 @@ export component PantallaConfiguracion {
     callback atras();
     callback salir();
     callback buscar_actualizaciones();
+    callback actualizar();
+    callback novedades();
     callback acerca_de();
+
+    // En la fila «Versión», «Actualizar» (o «Reintentar») junto a «Buscar ahora»
+    property <bool> dos_botones: root.actualizacion.fase == FaseActualizacion.disponible
+        || root.actualizacion.fase == FaseActualizacion.permiso
+        || (root.actualizacion.fase == FaseActualizacion.error && root.actualizacion.fallo != FalloActualizacion.firma);
 
     // Si cambia el tamaño del texto del sistema con «El del sistema» elegido, el número lo sigue
     changed tamano_sistema => {
@@ -290,16 +297,40 @@ export component PantallaConfiguracion {
                         icono: Iconos.actualizar;
                         titulo: @tr("Versión {0}", root.version);
                         descripcion: Textos.actualizacion(root.actualizacion);
-                        Button {
-                            accessible_label: @tr("Versión {0}", root.version);
-                            text: @tr("Buscar ahora");
-                            // No mientras busca, descarga o instala
-                            enabled: root.actualizacion.fase != FaseActualizacion.buscando
-                                && root.actualizacion.fase != FaseActualizacion.descargando
-                                && root.actualizacion.fase != FaseActualizacion.comprobando
-                                && root.actualizacion.fase != FaseActualizacion.esperando
-                                && root.actualizacion.fase != FaseActualizacion.instalando;
-                            clicked => { root.buscar_actualizaciones(); }
+                        // Con dos botones no caben junto al texto en un móvil: van debajo
+                        apilar: root.dos_botones;
+                        HorizontalLayout {
+                            // A la derecha, como los demás controles; debajo del texto en el móvil, a la izquierda
+                            alignment: Estilo.compacto ? LayoutAlignment.start : LayoutAlignment.end;
+                            spacing: 8px;
+                            // Si hay una versión nueva, se puede actualizar desde aquí sin volver a Inicio (como en
+                            // el aviso de Inicio: «Descargar» si esta instalación no se actualiza sola)
+                            if root.actualizacion.fase == FaseActualizacion.disponible
+                                || root.actualizacion.fase == FaseActualizacion.permiso : Button {
+                                text: root.actualizacion.solo_descargar ? @tr("Descargar") : @tr("Actualizar");
+                                primary: true;
+                                clicked => { root.actualizar(); }
+                            }
+                            // Tras un fallo, volver a intentarlo (si la firma no coincide, no: volvería a fallar)
+                            if root.actualizacion.fase == FaseActualizacion.error
+                                && root.actualizacion.fallo != FalloActualizacion.firma : Button {
+                                text: root.actualizacion.fallo == FalloActualizacion.instalar ? @tr("Descargar") : @tr("Reintentar");
+                                primary: true;
+                                clicked => {
+                                    root.actualizacion.fallo == FalloActualizacion.instalar ? root.novedades() : root.actualizar();
+                                }
+                            }
+                            Button {
+                                accessible_label: @tr("Versión {0}", root.version);
+                                text: @tr("Buscar ahora");
+                                // No mientras busca, descarga o instala
+                                enabled: root.actualizacion.fase != FaseActualizacion.buscando
+                                    && root.actualizacion.fase != FaseActualizacion.descargando
+                                    && root.actualizacion.fase != FaseActualizacion.comprobando
+                                    && root.actualizacion.fase != FaseActualizacion.esperando
+                                    && root.actualizacion.fase != FaseActualizacion.instalando;
+                                clicked => { root.buscar_actualizaciones(); }
+                            }
                         }
                     }
                     if !root.con_actualizador : FilaAjuste {

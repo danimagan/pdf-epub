@@ -155,6 +155,17 @@ pub fn preparar(v: &Ventana, escena: &str) {
             v.window().set_size(tamano_completo());
             v.set_pantalla(Pantalla::Configuracion);
         }
+        // «Buscar ahora» ha encontrado una versión nueva: «Actualizar» junto a «Buscar ahora»
+        "configuracion-actualizacion" => {
+            v.set_actualizacion(Actualizacion {
+                fase: FaseActualizacion::Disponible,
+                version: "1.1.0".into(),
+                visible: true,
+                ..Default::default()
+            });
+            v.window().set_size(tamano_completo());
+            v.set_pantalla(Pantalla::Configuracion);
+        }
         "acerca" => v.set_pantalla(Pantalla::Acerca),
         otra => eprintln!("pantalla desconocida: {otra}"),
     }
@@ -188,6 +199,7 @@ const ESCENAS: &[&str] = &[
     "configuracion",
     "acerca",
     "configuracion-completa",
+    "configuracion-actualizacion",
 ];
 
 /// Recorre todas las pantallas en claro y en oscuro y guarda una captura de cada una en `<carpeta>/<estilo>/`, y
@@ -221,7 +233,7 @@ pub fn capturas(v: &Ventana, carpeta: PathBuf) {
         }
         let (escena, tema) = pasos[i];
         if !preparada.get() {
-            if escena != "configuracion-completa" {
+            if !escena.starts_with("configuracion-") {
                 v.window().set_size(tamano());
             }
             let mut a = v.get_ajustes();
@@ -255,7 +267,7 @@ pub fn capturas(v: &Ventana, carpeta: PathBuf) {
 
 /// Junta las capturas de tamaño normal en una hoja: una fila por pantalla, claro y oscuro lado a lado.
 fn hoja(capturas: &[(String, i32, image::RgbaImage)], ruta: &std::path::Path) {
-    let normales: Vec<_> = capturas.iter().filter(|(e, _, _)| e != "configuracion-completa").collect();
+    let normales: Vec<_> = capturas.iter().filter(|(e, _, _)| !e.starts_with("configuracion-")).collect();
     let Some((_, _, primera)) = normales.first() else { return };
     let (an, al, margen) = (primera.width(), primera.height(), 16u32);
     let filas = normales.len().div_ceil(2) as u32;

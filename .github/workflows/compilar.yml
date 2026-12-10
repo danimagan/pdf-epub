@@ -418,10 +418,8 @@ jobs:
           PRIVADO: ${{ github.event.repository.private }}
         run: |
           v="${GITHUB_REF_NAME#v}"
-          seccion() { [ -f "$1" ] && awk -v v="$v" '$0 ~ "^## .*" v {s=1; next} /^## / {s=0} s' "$1"; }
-          # Los enlaces relativos del CHANGELOG (README.md, SECURITY.md…) no funcionan en la página de la Release
-          raiz="https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/"
-          notas="$(seccion CHANGELOG.md | sed -E "s#\]\(([^):]+\.md)#](${raiz}\1#g" || true)"
+          # Los cambios de CHANGELOG.md y las descargas en tablas, por sistema (GitHub ordena los archivos por nombre)
+          herramientas/notas-release.sh "$v" "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/notas.md"
           a="dist/pdf-epub"
           archivos=(
             "$a-$v-windows-x64-instalador.exe#Windows · Instalador (.exe)"
@@ -439,4 +437,4 @@ jobs:
           tipo=(--latest)
           [ "$PRIVADO" = true ] && tipo=(--draft)
           gh release create "$GITHUB_REF_NAME" "${archivos[@]}" "${tipo[@]}" \
-            --title "Conversor PDF a EPUB $GITHUB_REF_NAME" --notes "${notas:-Conversor PDF a EPUB $v}"
+            --title "Conversor PDF a EPUB $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notas.md"

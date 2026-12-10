@@ -20,9 +20,10 @@ en la tabla de estado de ese plan.
    OCR). Los textos que la app añade al EPUB (Índice, Portada, Notas, Página…) van en el idioma **del libro**,
    no en el de la interfaz.
 3. **Documentación:** cada documento existe en tres archivos: `NOMBRE.md` (castellano), `NOMBRE_ca.md` y
-   `NOMBRE_en.md` (p. ej. `README.md`, `README_ca.md`, `README_en.md`; también `SECURITY`, `CHANGELOG`,
+   `NOMBRE_en.md` (p. ej. `README.md`, `README_ca.md`, `README_en.md`; también `SECURITY`,
    `docs/NOTAS-TECNICAS`, `INSTALAR-<versión>`). Arriba de cada uno, enlaces a los otros dos. Un cambio de
-   documentación no está terminado hasta que está en los tres.
+   documentación no está terminado hasta que está en los tres. **Excepción:** el `CHANGELOG.md` va solo en
+   castellano (de él salen las notas de cada Release, con `herramientas/notas-release.sh`).
 4. **Enlaces:** cada biblioteca, herramienta o modelo externo nombrado en la documentación enlaza a su
    repositorio oficial, siempre (regla global de `~/.claude/CLAUDE.md`).
 
