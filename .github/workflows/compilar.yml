@@ -370,8 +370,9 @@ jobs:
             [ -f "$f" ] || continue
             n="$(basename "$f" .md)"
             sed "s/{VERSION}/$v/g" "$f" > "dist/${n/INSTALAR/INSTALAR-$v}.md"
-            # También en .txt, para abrirlo con el Bloc de notas
-            cp "dist/${n/INSTALAR/INSTALAR-$v}.md" "dist/${n/INSTALAR/INSTALAR-$v}.txt"
+            # También en .txt, para abrirlo con el Bloc de notas. Empieza con la marca UTF-8 (BOM): sin ella, algunos
+            # programas adivinan otra codificación (p. ej. GBK) y las tildes y los símbolos salen como caracteres chinos
+            { printf '\xEF\xBB\xBF'; cat "dist/${n/INSTALAR/INSTALAR-$v}.md"; } > "dist/${n/INSTALAR/INSTALAR-$v}.txt"
           done
           ls dist/INSTALAR-* 2> /dev/null || echo "(sin instrucciones todavía)"
 

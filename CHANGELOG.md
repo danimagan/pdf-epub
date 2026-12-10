@@ -2,6 +2,12 @@
 
 Los cambios de cada versión de **Conversor PDF a EPUB** (**pdf->epub**). El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [Versionado Semántico](https://semver.org/lang/es/).
 
+## [1.0.4] - 2026-12-10
+
+### 🐛 Correcciones
+
+- **Instrucciones de instalar en `.txt`:** en castellano y en catalán, algunos programas las abrían con otra codificación (la china GBK) y las letras con tilde y los símbolos salían como caracteres chinos (`路`, `脿`, `馃摜`…). Ahora los `.txt` empiezan con la marca UTF-8 (BOM), así que el Bloc de notas, los navegadores y los editores los leen bien. Los `.md` no cambian.
+
 ## [1.0.3] - 2026-12-10
 
 ### 🔒 Seguridad
