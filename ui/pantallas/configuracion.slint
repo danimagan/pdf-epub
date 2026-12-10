@@ -2,7 +2,7 @@
 // En Fluent, cada opción es una tarjeta como en Configuración de Windows 11; en Material, una lista como en Android.
 
 import { Button, ComboBox, ScrollView, SpinBox, Switch } from "std-widgets.slint";
-import { Actualizacion, Ajustes, Estilo, FaseActualizacion, Iconos, Textos } from "../tema.slint";
+import { Actualizacion, Ajustes, Estilo, FaseActualizacion, Iconos, Textos, Desplazar } from "../tema.slint";
 import { BarraSuperior, FilaAjuste, GrupoAjustes, TituloSeccion } from "@estilo/estilo.slint";
 
 export component PantallaConfiguracion {
@@ -11,6 +11,11 @@ export component PantallaConfiguracion {
     in property <Actualizacion> actualizacion;
     in property <bool> con_actualizador: true;   // la variante de Google Play no lleva actualizador
     in property <bool> en_android;
+    // RePág y AvPág (lo manda app.slint): una página arriba (negativo) o abajo (positivo)
+    in property <int> paso_pagina;
+    changed paso_pagina => {
+        desplazable.content_y = Desplazar.pagina(desplazable.content_y, desplazable.visible_height, desplazable.content_height, root.paso_pagina > 0);
+    }
     in property <int> tamano_sistema: 100;   // el tamaño del texto del sistema, en %
     callback cambiados();
     callback atras();
@@ -32,7 +37,7 @@ export component PantallaConfiguracion {
             salir => { root.salir(); }
         }
 
-        ScrollView {
+        desplazable := ScrollView {
             vertical_stretch: 1;
             VerticalLayout {
                 padding_bottom: 24px;

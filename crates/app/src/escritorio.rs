@@ -44,19 +44,13 @@ pub fn ejecutar() -> Result<(), Box<dyn std::error::Error>> {
             integracion::quitar_todo();
             return Ok(());
         }
-        // Para el instalador de Windows, al terminar: el idioma que se ha elegido en él (si es la primera vez que se
-        // instala: si ya había configuración, se deja como está), y el menú contextual y «Abrir con» apuntando aquí
+        // Para el instalador de Windows, al terminar: el menú contextual y «Abrir con» apuntando aquí y, con «sistema»
+        // (al instalar o reinstalar, no al actualizar desde la app), la app en el idioma del sistema, aunque antes se
+        // hubiera elegido otro en Configuración
         Some("--integrar") => {
-            let nueva = ajustes::carpeta().is_some_and(|c| !c.join("config.toml").exists());
             let mut a = ajustes::cargar();
-            let idioma = args.get(1).map(|a| a.to_string_lossy().into_owned());
-            if nueva && let Some(n) = match idioma.as_deref() {
-                Some("es") => Some(1),
-                Some("ca") => Some(2),
-                Some("en") => Some(3),
-                _ => None,
-            } {
-                a.idioma_app = n;
+            if args.get(1).is_some_and(|i| i == "sistema") && a.idioma_app != 0 {
+                a.idioma_app = 0;
                 ajustes::guardar(&a)?;
             }
             integracion::integrar_ya(a.menu_contextual, sistema::idioma_elegido(a.idioma_app))?;
@@ -78,11 +72,13 @@ pub fn ejecutar() -> Result<(), Box<dyn std::error::Error>> {
 
     // En Linux, el nombre de la app en Wayland y X11 es el de su .desktop: así el escritorio le pone su icono
     #[cfg(all(unix, not(target_os = "android")))]
-    let _ = slint::BackendSelector::new().with_winit_window_attributes_hook(|a| {
+    if let Err(e) = slint::BackendSelector::new().with_winit_window_attributes_hook(|a| {
         use slint::winit_030::winit::platform::{wayland::WindowAttributesExtWayland, x11::WindowAttributesExtX11};
         let a = WindowAttributesExtWayland::with_name(a, "pdf-epub", "pdf-epub");
         WindowAttributesExtX11::with_name(a, "pdf-epub", "pdf-epub")
-    }).select();
+    }).select() {
+        eprintln!("no se puede preparar la ventana: {e}");
+    }
 
     let ventana = Ventana::new()?;
     let a = ajustes::cargar();
@@ -213,6 +209,9 @@ fn leer_tamano_texto(v: &Ventana) {
 /// Archivos y carpetas que se arrastran desde el explorador. La DropArea de Slint 1.19 no los recibe con winit, así
 /// que se escuchan los eventos de winit: `HoveredFile` mientras pasan por encima (la zona de Inicio se resalta) y un
 /// `DroppedFile` por cada archivo soltado. Los que llegan seguidos se juntan en una sola conversión.
+///
+/// winit solo da esos eventos en Windows y X11: en Linux con Wayland, el arrastre se escucha aparte
+/// (`soltar_wayland`), en cuanto la ventana existe.
 fn arrastrar_y_soltar(v: &Ventana, trabajo: &Rc<trabajo::Trabajo>) {
     use slint::winit_030::winit::event::WindowEvent;
     use slint::winit_030::{EventResult, WinitWindowAccessor};
@@ -220,8 +219,14 @@ fn arrastrar_y_soltar(v: &Ventana, trabajo: &Rc<trabajo::Trabajo>) {
 
     let soltados: Rc<RefCell<Vec<PathBuf>>> = Rc::default();
     let (t, d) = (trabajo.clone(), v.as_weak());
+    #[cfg(all(unix, not(target_os = "android")))]
+    let wayland_pendiente = std::cell::Cell::new(true);
     v.window().on_winit_window_event(move |_, evento| {
         let Some(v) = d.upgrade() else { return EventResult::Propagate };
+        #[cfg(all(unix, not(target_os = "android")))]
+        if wayland_pendiente.replace(false) {
+            soltar_en_wayland(&v);
+        }
         match evento {
             WindowEvent::Focused(true) => leer_tamano_texto(&v),
             WindowEvent::HoveredFile(_) => v.set_arrastrando_archivos(v.get_admite_soltar()),
@@ -247,6 +252,33 @@ fn arrastrar_y_soltar(v: &Ventana, trabajo: &Rc<trabajo::Trabajo>) {
         }
         EventResult::Propagate
     });
+}
+
+/// En Linux con Wayland: arrastrar y soltar con el protocolo de Wayland (en X11 no hace nada: ya lo hace winit).
+#[cfg(all(unix, not(target_os = "android")))]
+fn soltar_en_wayland(v: &Ventana) {
+    use slint::winit_030::WinitWindowAccessor;
+    use slint::winit_030::winit::raw_window_handle::{HasDisplayHandle, RawDisplayHandle};
+    let Some(display) = v.window().with_winit_window(|w| match w.display_handle().map(|h| h.as_raw()) {
+        Ok(RawDisplayHandle::Wayland(h)) => Some(h.display.as_ptr()),
+        _ => None,
+    }).flatten() else {
+        return;
+    };
+    let d = v.as_weak();
+    let aviso = move |suceso| {
+        let _ = d.upgrade_in_event_loop(move |v| match suceso {
+            soltar_wayland::Suceso::Encima(archivos) => v.set_arrastrando_archivos(archivos && v.get_admite_soltar()),
+            soltar_wayland::Suceso::Soltados(rutas) => {
+                v.set_arrastrando_archivos(false);
+                if v.get_admite_soltar() {
+                    v.invoke_soltar_rutas(rutas_a_modelo(&rutas), -1);
+                }
+            }
+        });
+    };
+    // SAFETY: el wl_display es el del bucle de eventos de winit, que dura lo que la app
+    unsafe { soltar_wayland::empezar(display, aviso) };
 }
 
 /// Conecta los botones y avisos de la ventana con el trabajo de verdad.
@@ -444,5 +476,47 @@ mod pruebas {
         slint::platform::update_timers_and_animations();
         assert!(!hay_ayuda(&v), "la ayuda no se va");
 
+    }
+
+    /// RePág y AvPág desplazan una página la pantalla que tiene desplazamiento (aquí, Configuración), sin pasarse
+    /// de arriba ni de abajo.
+    #[test]
+    #[ignore = "necesita SLINT_EMIT_DEBUG_INFO=1 al compilar"]
+    fn repag_y_avpag() {
+        use slint::platform::Key;
+        i_slint_backend_testing::init_no_event_loop();
+        let v = Ventana::new().unwrap();
+        sistema::aplicar_idioma(1);
+        v.window().set_size(slint::LogicalSize::new(800.0, 500.0));
+        v.show().unwrap();
+        clic(&v, "Configuración");
+        assert_eq!(v.get_pantalla(), Pantalla::Configuracion);
+
+        // Altura en la ventana del primer control con esa etiqueta, si se ve (lo que queda fuera no se encuentra)
+        let altura = |v: &Ventana, etiqueta: &str| {
+            ElementHandle::find_by_accessible_label(v, etiqueta).next().map(|e| e.absolute_position().y)
+        };
+        let tecla = |v: &Ventana, k: Key| {
+            v.window().dispatch_event(WindowEvent::KeyPressed { text: k.into() });
+            v.window().dispatch_event(WindowEvent::KeyReleased { text: k.into() });
+        };
+        let arriba = altura(&v, "Conversión").expect("no se ve el principio");
+        assert!(altura(&v, "Acerca de").is_none(), "la ventana de prueba es tan alta que no hay nada que desplazar");
+        tecla(&v, Key::PageUp);
+        assert_eq!(altura(&v, "Conversión"), Some(arriba), "RePág arriba del todo no debe mover nada");
+        tecla(&v, Key::PageDown);
+        assert!(altura(&v, "Conversión").is_none(), "AvPág no ha bajado una página");
+        // Muchas veces: llega al final («Acerca de») y se queda ahí, sin pasarse
+        for _ in 0..20 {
+            tecla(&v, Key::PageDown);
+        }
+        let fin = altura(&v, "Acerca de").expect("AvPág no llega al final");
+        tecla(&v, Key::PageDown);
+        assert_eq!(altura(&v, "Acerca de"), Some(fin), "AvPág se pasa del final");
+        // Y vuelve arriba del todo
+        for _ in 0..20 {
+            tecla(&v, Key::PageUp);
+        }
+        assert_eq!(altura(&v, "Conversión"), Some(arriba), "RePág no vuelve arriba del todo");
     }
 }

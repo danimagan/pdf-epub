@@ -1,7 +1,7 @@
 // Pantalla «Convirtiendo»: progreso total, cola de archivos y Cancelar.
 
 import { Button, ListView, ProgressIndicator } from "std-widgets.slint";
-import { Archivo, Estilo, Iconos } from "../tema.slint";
+import { Archivo, Estilo, Iconos, Desplazar } from "../tema.slint";
 import { FilaArchivo } from "../componentes.slint";
 import { BarraSuperior, Capa } from "@estilo/estilo.slint";
 
@@ -13,6 +13,11 @@ export component PantallaConvirtiendo {
     in property <string> actual;       // nombre del archivo que se convierte
     in property <bool> cancelando;
     in property <bool> en_android;
+    // RePág y AvPág (lo manda app.slint): una página arriba (negativo) o abajo (positivo)
+    in property <int> paso_pagina;
+    changed paso_pagina => {
+        lista.content_y = Desplazar.pagina(lista.content_y, lista.visible_height, lista.content_height, root.paso_pagina > 0);
+    }
     callback cancelar();
 
     VerticalLayout {
@@ -58,7 +63,7 @@ export component PantallaConvirtiendo {
             padding_right: Estilo.margen;
             vertical_stretch: 1;
             Capa {
-                ListView {
+                lista := ListView {
                     for archivo[i] in root.archivos : FilaArchivo {
                         archivo: archivo;
                         ultima: i == root.archivos.length - 1;

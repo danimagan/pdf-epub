@@ -4,7 +4,7 @@
 ;
 ; La app lo usa para actualizarse (crates\app\src\actualizaciones.rs): lo descarga, comprueba su suma y su firma, lo
 ; lanza con /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /REABRIR=1 /LANG=<es|ca|en> y se cierra. El instalador
-; espera a que termine, instala encima y, con /REABRIR=1, la vuelve a abrir.
+; espera a que termine, instala encima y, con /REABRIR=1, la vuelve a abrir (y la app conserva su idioma).
 ; Este archivo va en UTF-8 con BOM (por las tildes y la flecha de «pdf→epub»).
 
 #ifndef Version
@@ -55,20 +55,19 @@ WizardStyle=modern
 AppMutex={#Mutex}
 CloseApplications=yes
 LicenseFile=..\..\LICENSE
-; Idioma: se pregunta en la primera instalación (propone el de Windows) y vale también para la app. Al actualizar
-; se usa el de la vez anterior sin preguntar (la app pasa el suyo con /LANG); en la app se cambia en Configuración.
-ShowLanguageDialog=yes
-UsePreviousLanguage=yes
+; Idioma: no se pregunta. El instalador usa el de Windows (castellano, catalán o inglés; con cualquier otro, inglés, que
+; es el primero de [Languages]) y la app queda con «El del sistema», también al reinstalar encima: el idioma elegido
+; antes en la app no se conserva. Solo al actualizar desde la app (/REABRIR=1) se conserva el suyo. En la app, el
+; idioma se cambia en Configuración.
+ShowLanguageDialog=no
+UsePreviousLanguage=no
+LanguageDetectionMethod=uilanguage
 
 [Languages]
+; El primero es el que se usa si Windows está en un idioma que no es ninguno de estos
+Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "ca"; MessagesFile: "compiler:Languages\Catalan.isl"
-Name: "en"; MessagesFile: "compiler:Default.isl"
-
-[Messages]
-es.SelectLanguageLabel=Elige el idioma de la instalación y de la app:
-ca.SelectLanguageLabel=Tria l'idioma de la instal·lació i de l'aplicació:
-en.SelectLanguageLabel=Select the language for the installation and for the app:
 
 [CustomMessages]
 es.VersionMasNueva=Ya tienes instalada la versión %1, más nueva que esta (%2).%n%n¿Quieres sustituirla por esta versión anterior? Tu configuración se conserva.
@@ -87,9 +86,9 @@ Name: "{autodesktop}\{#Corto}"; Filename: "{app}\{#Exe}"; Comment: "{#Nombre}"; 
 
 [Run]
 ; Menú contextual del Explorador y «Abrir con»: los pone la propia app en el registro del usuario
-; (crates\app\src\integracion.rs), salvo que se hayan quitado en Configuración, apuntando a esta instalación. La
-; primera vez apunta también el idioma elegido en el instalador.
-Filename: "{app}\{#Exe}"; Parameters: "--integrar {language}"; Flags: runasoriginaluser waituntilterminated
+; (crates\app\src\integracion.rs), salvo que se hayan quitado en Configuración, apuntando a esta instalación. Al
+; instalar (o reinstalar), además, deja la app en el idioma del sistema; al actualizar desde la app, no lo toca.
+Filename: "{app}\{#Exe}"; Parameters: "--integrar {code:IdiomaApp}"; Flags: runasoriginaluser waituntilterminated
 Filename: "{app}\{#Exe}"; Description: "{cm:LaunchProgram,{#Corto}}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 ; Actualización desde la propia app (/REABRIR=1): se vuelve a abrir sola al terminar.
 Filename: "{app}\{#Exe}"; Flags: nowait runasoriginaluser; Check: Reabrir
@@ -103,6 +102,12 @@ Filename: "{app}\{#Exe}"; Parameters: "--quitar-integracion"; Flags: waituntilte
 function Reabrir(): Boolean;
 begin
   Result := ExpandConstant('{param:REABRIR|0}') = '1';
+end;
+
+// Idioma de la app tras instalar: «sistema» (el de Windows) o, al actualizar desde la app, «conservar» el que tenga.
+function IdiomaApp(Param: String): String;
+begin
+  if Reabrir() then Result := 'conservar' else Result := 'sistema';
 end;
 
 var
@@ -178,4 +183,12 @@ end;
 function ShouldSkipPage(PageID: Integer): Boolean;
 begin
   Result := (PageID = wpLicense) and (VersionAnterior <> '');
+end;
+
+// Última página: Windows oculta «Cancelar» y «Finalizar» se quedaba en el sitio de «Siguiente», con un hueco a su
+// derecha. Se pone donde estaba «Cancelar», en la esquina, como en el resto de instaladores.
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if CurPageID = wpFinished then
+    WizardForm.NextButton.Left := WizardForm.CancelButton.Left;
 end;

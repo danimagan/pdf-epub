@@ -28,3 +28,5 @@ pub mod escritorio;
 mod instancia;
 #[cfg(not(target_os = "android"))]
 mod integracion;
+#[cfg(all(unix, not(target_os = "android")))]
+mod soltar_wayland;

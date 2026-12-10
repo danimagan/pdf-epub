@@ -53,6 +53,10 @@ windows-sys = { version = "0.61", features = ["Win32_UI_Shell", "Win32_UI_Window
 # (accesskit_unix), con las mismas opciones: no añade nada nuevo
 [target.'cfg(all(unix, not(target_os = "android")))'.dependencies]
 zbus = { version = "5", default-features = false, features = ["async-io"] }
+# Arrastrar y soltar archivos en Wayland (winit solo lo hace en X11): el protocolo de Wayland sobre la conexión de la
+# ventana. Ya los usan winit y el portapapeles de Slint, con las mismas opciones: no añaden nada nuevo
+wayland-client = "0.31"
+wayland-backend = { version = "0.3", features = ["client_system"] }
 
 [features]
 default = ["actualizador"]

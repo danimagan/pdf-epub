@@ -144,15 +144,18 @@ pub fn copiar(texto: &str) {
     });
 }
 
-/// Idioma de la interfaz según el sistema: «ca», «en» o «es». Si el sistema usa otro idioma, castellano.
+/// Idioma de la interfaz según el sistema: «es», «ca» o «en». Si el sistema usa otro idioma, inglés (como el
+/// instalador de Windows).
 pub fn idioma_sistema() -> &'static str {
-    let locale = sys_locale::get_locale().unwrap_or_default().to_lowercase();
-    if locale.starts_with("ca") {
-        "ca"
-    } else if locale.starts_with("en") {
-        "en"
-    } else {
-        "es"
+    idioma_de_locale(&sys_locale::get_locale().unwrap_or_default())
+}
+
+fn idioma_de_locale(locale: &str) -> &'static str {
+    let idioma = locale.split(['-', '_', '.', '@']).next().unwrap_or_default().to_ascii_lowercase();
+    match idioma.as_str() {
+        "es" => "es",
+        "ca" => "ca",
+        _ => "en",
     }
 }
 
@@ -285,5 +288,28 @@ mod tests {
         assert_eq!(letra_kde(kde), Some(120));
         assert_eq!(letra_kde("[General]\nfont=Noto Sans,10.5,-1,5,50,0,0,0,0,0\n"), Some(105));
         assert_eq!(letra_kde("[General]\nColorScheme=Breeze\n"), None);
+    }
+}
+
+#[cfg(test)]
+mod tests_idioma {
+    use super::idioma_de_locale;
+
+    #[test]
+    fn idioma_del_sistema() {
+        for (locale, idioma) in [
+            ("es-ES", "es"),
+            ("es_MX.UTF-8", "es"),
+            ("ca-ES-valencia", "ca"),
+            ("ca_ES.UTF-8@valencia", "ca"),
+            ("en-GB", "en"),
+            ("fr-FR", "en"),
+            ("de_DE.UTF-8", "en"),
+            ("eu-ES", "en"),
+            ("C", "en"),
+            ("", "en"),
+        ] {
+            assert_eq!(idioma_de_locale(locale), idioma, "{locale}");
+        }
     }
 }

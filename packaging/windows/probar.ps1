@@ -115,15 +115,20 @@ function Instalar($argumentos) {
     $p.ExitCode
 }
 
-# --- Instalar (en inglés)
+# --- Instalar encima de una configuración de antes con otro idioma elegido (inglés): el instalador no pregunta el
+# idioma y deja la app en el del sistema
+New-Item -ItemType Directory -Force (Split-Path $Config) | Out-Null
+Set-Content -Path $Config -Value 'idioma_app = 3'
 $codigo = Instalar '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER', "/DIR=`"$Dir`"", '/LANG=en'
 if ($codigo -ne 0) { throw "El instalador ha fallado: código $codigo" }
 if ((Get-Content -Raw "$Dir\instalacion").Trim() -ne 'instalador') { throw 'La marca de instalación no es «instalador»' }
 if (-not (Test-Path "$Dir\ocr\onnxruntime.dll") -or -not (Test-Path "$Dir\pdfium.dll")) { throw 'Faltan bibliotecas' }
 $acceso = Join-Path ([Environment]::GetFolderPath('Programs')) 'pdf→epub.lnk'
 if (-not (Test-Path $acceso)) { throw "Falta el acceso del menú Inicio ($acceso)" }
-if (-not (Select-String -Path $Config -Pattern '^idioma_app = 3$' -Quiet)) { throw 'No se ha guardado el idioma del instalador (inglés)' }
-Bien 'Instalado: marca, bibliotecas, acceso «pdf→epub» e idioma inglés en la configuración'
+if (-not (Select-String -Path $Config -Pattern '^idioma_app = 0$' -Quiet)) { throw 'La app no ha quedado en el idioma del sistema' }
+Bien 'Instalado: marca, bibliotecas, acceso «pdf→epub» y la app en el idioma del sistema (aunque antes tuviera otro)'
+# El idioma que se elija después en Configuración (catalán) se conserva al actualizar desde la app
+(Get-Content $Config) -replace '^idioma_app = 0$', 'idioma_app = 2' | Set-Content $Config
 Menu $true $Exe
 $abrir = (Get-ItemProperty 'HKCU:\Software\Classes\Applications\pdf-epub-app.exe\shell\open\command').'(default)'
 if ($abrir -ne "`"$Exe`" --menu `"%1`"") { throw "«Abrir con» inesperado: $abrir" }
@@ -149,8 +154,8 @@ while (-not ($reabierta = Get-Process pdf-epub-app -ErrorAction SilentlyContinue
 }
 Bien 'Actualización: el instalador espera a la app, instala encima y la vuelve a abrir'
 Cerrar $reabierta
-if (-not (Select-String -Path $Config -Pattern '^idioma_app = 3$' -Quiet)) { throw 'La actualización ha cambiado el idioma elegido' }
-Bien 'Configuración conservada (inglés)'
+if (-not (Select-String -Path $Config -Pattern '^idioma_app = 2$' -Quiet)) { throw 'La actualización ha cambiado el idioma elegido' }
+Bien 'Configuración conservada (catalán)'
 
 # --- Una versión anterior encima de una más nueva: en silencio, no se instala
 $actual = (Get-ItemProperty $ClaveDesinstalar).DisplayVersion

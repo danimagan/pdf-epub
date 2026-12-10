@@ -103,6 +103,18 @@ export struct Ajustes {
 }
 
 /// Color, fondo, nombre e icono de cada estado, tomados del estilo del sistema.
+// RePág y AvPág en las pantallas con desplazamiento (en el escritorio): a dónde va la vista. `y` es el desplazamiento
+// actual (0 o negativo), `visible` la altura que se ve y `contenido` la de todo. Se avanza casi una pantalla, para
+// que la última línea siga a la vista y no se pierda el hilo.
+export global Desplazar {
+    pure public function pagina(y: length, visible: length, contenido: length, abajo: bool) -> length {
+        if (abajo) {
+            return max(y - visible * 0.9, min(0px, visible - contenido));
+        }
+        return min(0px, y + visible * 0.9);
+    }
+}
+
 export global Estados {
     /// Color del icono del estado (en Fluent, el icono va solo con este color).
     public pure function color(e: EstadoArchivo) -> brush {

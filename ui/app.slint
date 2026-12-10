@@ -108,6 +108,9 @@ export component Ventana inherits Window {
     // sigan funcionando (si no, en Android «Atrás» cerraría la app desde Configuración)
     changed pantalla => { atajos.focus(); }
     property <bool> atras_atendido;   // el último «Atrás» (o Esc) lo ha atendido la app
+    // RePág (negativo) y AvPág (positivo): cambia en cada pulsación (el valor absoluto crece) y la pantalla visible
+    // desplaza su lista una página
+    property <int> paso_pagina;
 
     function ir_a_configuracion() {
         root.anterior = root.pantalla;
@@ -137,6 +140,11 @@ export component Ventana inherits Window {
                 if (root.pantalla != Pantalla.convirtiendo && root.pantalla != Pantalla.configuracion) {
                     root.ir_a_configuracion();
                 }
+                return accept;
+            }
+            // RePág y AvPág (escritorio): una página arriba o abajo en la lista o la pantalla que se desplace
+            if (!root.en_android && (e.text == Key.PageUp || e.text == Key.PageDown)) {
+                root.paso_pagina = (e.text == Key.PageDown ? 1 : -1) * (abs(root.paso_pagina) + 1);
                 return accept;
             }
             // Esc y, en Android, «Atrás». En Inicio no se atiende: Android cierra la app, como en cualquier otra
@@ -190,6 +198,7 @@ export component Ventana inherits Window {
             actual: root.actual;
             cancelando: root.cancelando;
             en_android: root.en_android;
+            paso_pagina: root.paso_pagina;
             cancelar => { root.cancelar(); }
         }
         if root.pantalla == Pantalla.resumen : PantallaResumen {
@@ -201,6 +210,7 @@ export component Ventana inherits Window {
             filtro: root.filtro;
             filtrando: root.filtrando;
             en_android: root.en_android;
+            paso_pagina: root.paso_pagina;
             filtrar(e) => { root.filtrar(e); }
             abrir_epub(i) => { root.abrir_epub(i); }
             abrir_carpeta => { root.abrir_carpeta(); }
@@ -216,6 +226,7 @@ export component Ventana inherits Window {
             actualizacion: root.actualizacion;
             con_actualizador: root.con_actualizador;
             en_android: root.en_android;
+            paso_pagina: root.paso_pagina;
             cambiados => { root.ajustes_cambiados(); }
             atras => { root.pantalla = root.anterior; }
             buscar_actualizaciones => { root.buscar_actualizaciones(); }
@@ -225,6 +236,7 @@ export component Ventana inherits Window {
         if root.pantalla == Pantalla.acerca : PantallaAcerca {
             version: root.version;
             en_android: root.en_android;
+            paso_pagina: root.paso_pagina;
             atras => { root.pantalla = Pantalla.configuracion; }
             salir => { root.salir(); }
             abrir_enlace(e) => { root.abrir_enlace(e); }

@@ -1,7 +1,7 @@
 // «Acerca de»: versión, licencia y las bibliotecas que usa la app (con AboutSlint, que exige la licencia de Slint).
 
 import { AboutSlint, Button, ScrollView } from "std-widgets.slint";
-import { Estilo, Iconos } from "../tema.slint";
+import { Estilo, Iconos, Desplazar } from "../tema.slint";
 import { BarraSuperior, Capa, Separador } from "@estilo/estilo.slint";
 
 component Credito {
@@ -48,6 +48,11 @@ component Credito {
 export component PantallaAcerca {
     in property <string> version;
     in property <bool> en_android;
+    // RePág y AvPág (lo manda app.slint): una página arriba (negativo) o abajo (positivo)
+    in property <int> paso_pagina;
+    changed paso_pagina => {
+        desplazable.content_y = Desplazar.pagina(desplazable.content_y, desplazable.visible_height, desplazable.content_height, root.paso_pagina > 0);
+    }
     callback atras();
     callback salir();
     callback abrir_enlace(string);
@@ -60,7 +65,7 @@ export component PantallaAcerca {
             con_salir: root.en_android;
             salir => { root.salir(); }
         }
-        ScrollView {
+        desplazable := ScrollView {
             vertical_stretch: 1;
             VerticalLayout {
                 padding_left: Estilo.margen;

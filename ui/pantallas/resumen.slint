@@ -1,7 +1,7 @@
 // Pantalla «Resumen»: tarjetas por estado, lista de archivos y acciones finales.
 
 import { Button, ListView } from "std-widgets.slint";
-import { Archivo, EstadoArchivo, Recuento, Estilo, Iconos, Textos } from "../tema.slint";
+import { Archivo, EstadoArchivo, Recuento, Estilo, Iconos, Textos, Desplazar } from "../tema.slint";
 import { FilaArchivo, TarjetaEstado } from "../componentes.slint";
 import { BarraSuperior, Capa } from "@estilo/estilo.slint";
 
@@ -24,6 +24,11 @@ export component PantallaResumen {
     property <int> correctos: root.recuento.convertidos + root.recuento.ya_existian
         + root.recuento.revisar_ocr + root.recuento.como_imagenes;
     in property <bool> en_android;
+    // RePág y AvPág (lo manda app.slint): una página arriba (negativo) o abajo (positivo)
+    in property <int> paso_pagina;
+    changed paso_pagina => {
+        lista.content_y = Desplazar.pagina(lista.content_y, lista.visible_height, lista.content_height, root.paso_pagina > 0);
+    }
     property <bool> estrecha: root.en_android;   // en el móvil, los botones de abajo más compactos
 
     VerticalLayout {
@@ -105,7 +110,7 @@ export component PantallaResumen {
             padding_right: Estilo.margen;
             vertical_stretch: 1;
             Capa {
-                ListView {
+                lista := ListView {
                     for archivo[i] in root.archivos : FilaArchivo {
                         archivo: archivo;
                         en_resumen: true;
