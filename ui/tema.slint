@@ -22,7 +22,8 @@ export enum EstadoArchivo {
 export enum Fase { leyendo, ocr, escribiendo }
 
 /// Motivo de un error (el texto se traduce aquí, no en Rust).
-export enum Motivo { ninguno, no_es_pdf, danado, sin_permiso, sin_espacio, lectura, escritura, ocr, sin_pdfium, otro }
+export enum Motivo { ninguno, no_es_pdf, danado, sin_permiso, sin_espacio, lectura, escritura, ocr, sin_pdfium, limite_tamano,
+    limite_paginas, limite_tiempo, otro }
 
 export struct Archivo {
     nombre: string,
@@ -100,6 +101,7 @@ export struct Ajustes {
     tema: int,             // 0 sistema · 1 claro · 2 oscuro
     tamano_texto: int,     // 0 el del sistema · si no, el porcentaje (80-225)
     actualizaciones: bool,
+    limites: int,          // 0 normales · 1 estrictos · 2 sin límites
 }
 
 /// Color, fondo, nombre e icono de cada estado, tomados del estilo del sistema.
@@ -182,6 +184,9 @@ export global Estados {
         if (m == Motivo.escritura) { return @tr("No se ha podido guardar el EPUB"); }
         if (m == Motivo.ocr) { return @tr("Ha fallado el OCR (reconocimiento de texto)"); }
         if (m == Motivo.sin_pdfium) { return @tr("Falta la biblioteca PDFium: vuelve a instalar la app"); }
+        if (m == Motivo.limite_tamano) { return @tr("El PDF supera el límite de tamaño (Configuración › Límites de cada PDF)"); }
+        if (m == Motivo.limite_paginas) { return @tr("El PDF supera el límite de páginas (Configuración › Límites de cada PDF)"); }
+        if (m == Motivo.limite_tiempo) { return @tr("La conversión ha superado el límite de tiempo (Configuración › Límites de cada PDF)"); }
         return detalle;
     }
 }

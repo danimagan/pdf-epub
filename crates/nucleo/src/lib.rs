@@ -16,6 +16,7 @@ pub use epub::Estilo;
 pub use pdfium_render::prelude::Pdfium;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
 
 /// Versión del programa (la misma en todas las plataformas).
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -53,6 +54,16 @@ pub enum Error {
     Cancelado,
     /// El OCR no se ha podido cargar o ha fallado.
     Ocr(String),
+    /// El PDF supera uno de los límites de la configuración.
+    Limite(Limite),
+}
+
+/// Qué límite supera un PDF.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Limite {
+    Tamano,
+    Paginas,
+    Tiempo,
 }
 
 impl std::fmt::Display for Error {
@@ -66,6 +77,9 @@ impl std::fmt::Display for Error {
             Error::Escritura(e) => write!(f, "no se puede escribir: {e}"),
             Error::Cancelado => write!(f, "cancelado"),
             Error::Ocr(e) => write!(f, "OCR: {e}"),
+            Error::Limite(Limite::Tamano) => write!(f, "el PDF supera el límite de tamaño"),
+            Error::Limite(Limite::Paginas) => write!(f, "el PDF supera el límite de páginas"),
+            Error::Limite(Limite::Tiempo) => write!(f, "la conversión supera el límite de tiempo"),
         }
     }
 }
@@ -95,6 +109,26 @@ pub enum SiExiste {
     Numerar,
 }
 
+/// Límites de cada PDF, para que uno enorme o hecho a propósito no se quede con el ordenador: el tamaño del
+/// archivo y las páginas se miran antes de leerlo; el tiempo, entre página y página (una sola página que no acaba
+/// nunca no se puede cortar sin aislar PDFium en otro proceso).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Limites {
+    pub bytes: Option<u64>,
+    pub paginas: Option<usize>,
+    pub tiempo: Option<Duration>,
+}
+
+impl Limites {
+    /// Los de por defecto: de sobra para cualquier libro, incluso escaneado y con OCR en un móvil.
+    pub const NORMALES: Limites =
+        Limites { bytes: Some(2 << 30), paginas: Some(10_000), tiempo: Some(Duration::from_secs(2 * 3600)) };
+    /// Para PDF de fuera de confianza: 200 MB, 2.000 páginas y 20 minutos.
+    pub const ESTRICTOS: Limites =
+        Limites { bytes: Some(200 << 20), paginas: Some(2_000), tiempo: Some(Duration::from_secs(20 * 60)) };
+    pub const NINGUNO: Limites = Limites { bytes: None, paginas: None, tiempo: None };
+}
+
 #[derive(Debug, Clone)]
 pub struct Opciones {
     pub modo: Modo,
@@ -119,6 +153,7 @@ pub struct Opciones {
     pub notas_emergentes: bool,
     /// Carpeta del OCR (`None`: la variable `PDF_EPUB_OCR` o `ocr/` junto al ejecutable).
     pub carpeta_ocr: Option<PathBuf>,
+    pub limites: Limites,
 }
 
 impl Default for Opciones {
@@ -139,6 +174,7 @@ impl Default for Opciones {
             ocr_todas: false,
             notas_emergentes: true,
             carpeta_ocr: None,
+            limites: Limites::NORMALES,
         }
     }
 }
@@ -337,7 +373,28 @@ pub fn convertir(
     progreso: &mut dyn FnMut(Evento),
     cancelado: &AtomicBool,
 ) -> Estado {
-    let inicio = std::time::Instant::now();
+    let inicio = Instant::now();
+    // Pasado el límite de tiempo, se para como si se hubiera cancelado (entre página y página)
+    let plazo = op.limites.tiempo.map(|t| inicio + t);
+    let fuera_de_plazo = || plazo.is_some_and(|p| Instant::now() >= p);
+    let parar = || cancelado.load(Ordering::Relaxed) || fuera_de_plazo();
+    match convertir_hasta(pdfium, ruta, op, progreso, &parar, inicio) {
+        Estado::Fallo(Error::Cancelado) if !cancelado.load(Ordering::Relaxed) && fuera_de_plazo() => {
+            Estado::Fallo(Error::Limite(Limite::Tiempo))
+        }
+        estado => estado,
+    }
+}
+
+/// `convertir`, parando en cuanto `parar` diga que sí (cancelado o fuera de plazo).
+fn convertir_hasta(
+    pdfium: &Pdfium,
+    ruta: &Path,
+    op: &Opciones,
+    progreso: &mut dyn FnMut(Evento),
+    parar: &(dyn Fn() -> bool + Sync),
+    inicio: Instant,
+) -> Estado {
     let mut destino = ruta_epub(ruta);
     match es_pdf(ruta) {
         Ok(true) => {}
@@ -360,6 +417,21 @@ pub fn convertir(
     }
     if op.simulacion {
         return Estado::Simulado { destino };
+    }
+    // Límites de tamaño y de páginas, antes de leerlo
+    if let Some(max) = op.limites.bytes {
+        match std::fs::metadata(ruta) {
+            Ok(m) if m.len() > max => return Estado::Fallo(Error::Limite(Limite::Tamano)),
+            Ok(_) => {}
+            Err(e) => return Estado::Fallo(Error::Lectura(e.to_string())),
+        }
+    }
+    if let Some(max) = op.limites.paginas {
+        match pdf::contar_paginas(pdfium, ruta) {
+            Ok(n) if n > max => return Estado::Fallo(Error::Limite(Limite::Paginas)),
+            Ok(_) => {}
+            Err(e) => return Estado::Fallo(e),
+        }
     }
 
     let carpeta_ocr = op.carpeta_ocr.clone();
@@ -387,7 +459,7 @@ pub fn convertir(
         },
     };
     if fijo {
-        return convertir_fijo(pdfium, ruta, &destino, op, progreso, cancelado, inicio);
+        return convertir_fijo(pdfium, ruta, &destino, op, progreso, parar, inicio);
     }
 
     let img = pdf::OpcionesImagen {
@@ -396,12 +468,11 @@ pub fn convertir(
         calidad_jpeg: op.calidad_jpeg,
         portada: op.portada,
     };
-    let esta_cancelado = || cancelado.load(Ordering::Relaxed);
     let lector = op.ocr.then_some(lector_ocr);
     let paso = |p, de, ocr: bool| {
         progreso(if ocr { Evento::Ocr { pagina: p, de } } else { Evento::Pagina { pagina: p, de } })
     };
-    let doc = match pdf::leer(pdfium, ruta, img, paso, &esta_cancelado, lector) {
+    let doc = match pdf::leer(pdfium, ruta, img, paso, parar, lector) {
         Ok(d) => d,
         Err(e) => return Estado::Fallo(e),
     };
@@ -439,12 +510,12 @@ pub fn convertir(
         notas: maq.notas,
         paginas_pdf: doc.paginas.len(),
     };
-    if esta_cancelado() {
+    if parar() {
         return Estado::Fallo(Error::Cancelado);
     }
 
     progreso(Evento::Escribiendo);
-    let bytes = match escribir_seguro(&destino, cancelado, |p| epub::escribir(&libro, p, op.estilo, op.notas_emergentes)) {
+    let bytes = match escribir_seguro(&destino, parar, |p| epub::escribir(&libro, p, op.estilo, op.notas_emergentes)) {
         Ok(b) => b,
         Err(e) => return Estado::Fallo(e),
     };
@@ -465,10 +536,10 @@ pub fn convertir(
 }
 
 /// Escribe el EPUB en `.epub.part` y lo renombra a `destino` (borra el parcial si algo falla o se cancela).
-fn escribir_seguro(destino: &Path, cancelado: &AtomicBool, escribir: impl FnOnce(&Path) -> Result<(), Error>) -> Result<u64, Error> {
+fn escribir_seguro(destino: &Path, parar: &dyn Fn() -> bool, escribir: impl FnOnce(&Path) -> Result<(), Error>) -> Result<u64, Error> {
     let parcial = destino.with_extension("epub.part");
     let r = escribir(&parcial).and_then(|()| {
-        if cancelado.load(Ordering::Relaxed) {
+        if parar() {
             return Err(Error::Cancelado);
         }
         std::fs::rename(&parcial, destino).map_err(|e| Error::Escritura(e.to_string()))
@@ -487,13 +558,12 @@ fn convertir_fijo(
     destino: &Path,
     op: &Opciones,
     progreso: &mut dyn FnMut(Evento),
-    cancelado: &AtomicBool,
-    inicio: std::time::Instant,
+    parar: &(dyn Fn() -> bool + Sync),
+    inicio: Instant,
 ) -> Estado {
-    let esta_cancelado = || cancelado.load(Ordering::Relaxed);
     // Metadatos, marcadores y el poco texto que haya (para el idioma), sin imágenes
     let sin_imagenes = pdf::OpcionesImagen { incluir: false, lado_max: 0, calidad_jpeg: op.calidad_jpeg, portada: false };
-    let doc = match pdf::leer(pdfium, ruta, sin_imagenes, |_, _, _| {}, &esta_cancelado, None) {
+    let doc = match pdf::leer(pdfium, ruta, sin_imagenes, |_, _, _| {}, parar, None) {
         Ok(d) => d,
         Err(e) => return Estado::Fallo(e),
     };
@@ -505,7 +575,7 @@ fn convertir_fijo(
         lado,
         op.calidad_jpeg,
         |p, de| progreso(Evento::Pagina { pagina: p, de }),
-        &esta_cancelado,
+        parar,
     ) {
         Ok(p) => p,
         Err(e) => return Estado::Fallo(e),
@@ -521,7 +591,7 @@ fn convertir_fijo(
         paginas,
         marcadores: doc.marcadores,
     };
-    match escribir_seguro(destino, cancelado, |p| fijo::escribir(&libro, p)) {
+    match escribir_seguro(destino, parar, |p| fijo::escribir(&libro, p)) {
         Ok(bytes) => Estado::Convertido {
             destino: destino.to_path_buf(),
             detalles: Detalles {

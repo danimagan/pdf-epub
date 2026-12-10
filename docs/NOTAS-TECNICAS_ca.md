@@ -27,7 +27,7 @@ Característiques de [Cargo](https://github.com/rust-lang/cargo): `ocr` a `nucle
 
 ## 🔄 Com es converteix un PDF
 
-1. **Validar:** signatura `%PDF-` al començament del fitxer; si el `.epub` ja existeix, es deixa, se substitueix o es numera.
+1. **Validar:** signatura `%PDF-` al començament del fitxer; si el `.epub` ja existeix, es deixa, se substitueix o es numera; límits de mida i de pàgines (`Limites`, a `Opciones`: normals, estrictes o cap). El límit de temps es mira entre pàgina i pàgina, com la cancel·lació; superar qualsevol dels tres dona `Error::Limite`.
 2. **Triar el mode:** amb 50 caràcters o més per pàgina (en una mostra), text fluid. Amb menys, es passen unes pàgines per l'OCR: si en surt prosa (unes 600 lletres per pàgina), és un llibre escanejat; si no, pàgines com a imatge.
 3. **Llegir** amb [PDFium](https://pdfium.googlesource.com/pdfium/): línies amb mida, negreta i cursiva; imatges renderitzades de la seva zona (respecten girs i transparències); dibuixos vectorials com a imatge; marcadors i metadades.
 4. **Maquetar** (heurístiques): cos i títols per la mida de lletra; fora capçaleres, peus i números de pàgina; paràgrafs per sagnat i espais, també entre pàgines; unió de paraules amb guionet (i la ela geminada); notes al peu; índexs impresos enllaçats.
@@ -49,6 +49,8 @@ El mateix nucli, sense finestra: `pdf-epub [opcions] <fitxer.pdf | carpeta>...`.
 | `--estilo <clasico\|moderno>` · `--idioma <es\|ca\|en>` | Estil del text i idioma dels llibres (per defecte es detecta) |
 | `--sin-ocr` · `--ocr-todas` | Sense OCR, o OCR a totes les pàgines |
 | `--notas-al-final` | Notes com a enllaços normals, sense finestreta |
+| `--limites <normal\|estricto\|ninguno>` | Límits de cada PDF: normal (2 GB, 10.000 pàgines i 2 hores; per defecte), estricte (200 MB, 2.000 pàgines i 20 minuts) o cap |
+| `--max-mb <n>` · `--max-paginas <n>` · `--max-minutos <n>` | Canvia un sol límit (`0` = sense límit). S'apliquen en ordre: `--limites estricto --max-paginas 500` deixa 200 MB, 500 pàgines i 20 minuts |
 | `--ocr <carpeta>` · `--pdfium <carpeta>` | On són l'OCR i [PDFium](https://pdfium.googlesource.com/pdfium/) (per defecte, al costat de l'executable) |
 | `--simulacion` | Diu què faria, sense escriure res |
 | `-h` · `-V` | Ajuda i versió |
@@ -57,13 +59,15 @@ Surt amb 0 si tot va bé, 1 si falla algun fitxer i 2 si les opcions no són và
 
 ## 🔨 Compilar
 
-`herramientas/recursos.sh <linux-x64|win-x64|android-arm64|android-x64>` baixa el que l'app porta a dins i en comprova la SHA-256, fixada a l'script:
+`herramientas/recursos.sh <linux-x64|win-x64|android-arm64|android-x64>` baixa el que l'app porta a dins i en comprova la SHA-256, fixada a l'script (si un fitxer de la memòria cau, `recursos/.descargas`, no coincideix perquè és d'una altra versió, el torna a baixar):
 
 | Què | D'on | Versió |
 |---|---|---|
-| [PDFium](https://pdfium.googlesource.com/pdfium/) | Compilacions de [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries), sense [V8](https://github.com/v8/v8) ni XFA | `chromium/8193` |
+| [PDFium](https://pdfium.googlesource.com/pdfium/) | Compilacions de [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries), sense [V8](https://github.com/v8/v8) ni XFA | `chromium/8206` |
 | [ONNX Runtime](https://github.com/microsoft/onnxruntime) | Paquet oficial de Microsoft publicat a nuget.org | 1.32.0 |
 | Models de l'OCR | [PP-OCRv6](https://github.com/PaddlePaddle/PaddleOCR) tiny oficials (`det.onnx`, `rec.onnx`); el diccionari és a `recursos/ocr/` | — |
+
+Per no quedar-se enrere, [`pdfium.yml`](../.github/workflows/pdfium.yml) («PDFium al día») mira cada dilluns si [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries) ha publicat un [PDFium](https://pdfium.googlesource.com/pdfium/) més nou que el de `recursos.sh` i, si n'hi ha, obre una *issue* (una per versió) amb els passos per actualitzar-lo.
 
 ```bash
 herramientas/recursos.sh linux-x64
@@ -99,6 +103,7 @@ Necessita els *secrets* `MINISIGN_SECRET_KEY`, `MINISIGN_PASSWORD`, `ANDROID_KEY
 - **Arrossegar i deixar anar:** [winit](https://github.com/rust-windowing/winit) només lliura els fitxers deixats anar a Windows i a [X11](https://gitlab.freedesktop.org/xorg/lib/libx11). A [Wayland](https://gitlab.freedesktop.org/wayland/wayland), `soltar_wayland.rs` escolta `wl_data_device` amb [wayland-client](https://github.com/Smithay/wayland-rs), en una cua pròpia sobre la connexió de la finestra i en un altre fil; accepta `text/uri-list` i passa els camins `file://` a la finestra.
 - **WSL:** no es pot arrossegar des de l'Explorador de Windows a una app de Linux a WSL. És una limitació de WSL, no de l'app; fes servir «Tria PDF…» o la versió de Windows.
 - **`RePàg` i `AvPàg`** (escriptori): `app.slint` les recull i cada pantalla amb desplaçament mou la vista amb `Desplazar.pagina` (`tema.slint`), un 90 % del que es veu, sense passar-se dels extrems.
+- **On busca [PDFium](https://pdfium.googlesource.com/pdfium/)** (`pdf.rs`, `cargar_pdfium`): per aquest ordre, la carpeta de `--pdfium` (només a l'ordre), la variable `PDF_EPUB_PDFIUM`, i la `lib/` i la carpeta de l'executable. A Windows i Linux mai no fa servir la del sistema, que podria ser antiga i sense correccions de seguretat; si no la troba, dona `Error::SinPdfium`. A Android sí, perquè allà «la del sistema» és la que va dins de l'APK.
 - **Una sola finestra:** la primera instància escolta a `127.0.0.1` amb una clau aleatòria; les altres li passen els seus fitxers i es tanquen.
 
 ## 🧪 Proves

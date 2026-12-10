@@ -188,6 +188,26 @@ export component PantallaConfiguracion {
                     }
                 }
 
+                // --- Seguridad ---
+                TituloSeccion { text: @tr("Seguridad"); }
+                GrupoAjustes {
+                    FilaAjuste {
+                        icono: Iconos.candado;
+                        titulo: @tr("Límites de cada PDF");
+                        // Un PDF que los supera no se convierte; las cifras, según lo elegido
+                        descripcion: root.ajustes.limites == 1 ? @tr("Hasta 200 MB, 2.000 páginas y 20 minutos. Para PDF de origen dudoso")
+                            : root.ajustes.limites == 2 ? @tr("No se comprueba el tamaño, las páginas ni el tiempo")
+                            : @tr("Hasta 2 GB, 10.000 páginas y 2 horas. El PDF que los supera no se convierte");
+                        apilar: true;
+                        ComboBox {
+                            accessible_label: @tr("Límites de cada PDF");
+                            model: [@tr("Normales"), @tr("Estrictos"), @tr("Sin límites")];
+                            current_index: root.ajustes.limites;
+                            selected => { root.ajustes.limites = self.current_index; root.cambiados(); }
+                        }
+                    }
+                }
+
                 // --- Integración con el sistema ---
                 TituloSeccion { text: @tr("Integración con el sistema"); }
                 GrupoAjustes {

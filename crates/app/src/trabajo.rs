@@ -233,7 +233,7 @@ fn archivo_en_espera(ruta: &Path) -> Archivo {
 
 /// Lo que ha salido de un archivo, en los términos de la ventana. Devuelve también el EPUB que se puede abrir.
 fn resultado(a: &mut Archivo, estado: nucleo::Estado) -> Option<PathBuf> {
-    use nucleo::{Error, Estado};
+    use nucleo::{Error, Estado, Limite};
     match estado {
         Estado::Convertido { destino, detalles: d } => {
             a.estado = if d.fijo {
@@ -279,6 +279,9 @@ fn resultado(a: &mut Archivo, estado: nucleo::Estado) -> Option<PathBuf> {
                 Error::Lectura(_) => Motivo::Lectura,
                 Error::Ocr(_) => Motivo::Ocr,
                 Error::SinPdfium => Motivo::SinPdfium,
+                Error::Limite(Limite::Tamano) => Motivo::LimiteTamano,
+                Error::Limite(Limite::Paginas) => Motivo::LimitePaginas,
+                Error::Limite(Limite::Tiempo) => Motivo::LimiteTiempo,
                 _ => Motivo::Otro,
             };
             a.detalle_error = texto.into();

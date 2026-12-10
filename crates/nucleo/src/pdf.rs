@@ -317,8 +317,10 @@ pub struct OpcionesImagen {
     pub portada: bool,
 }
 
-/// Carga PDFium buscando la biblioteca en este orden: la carpeta indicada, la variable `PDF_EPUB_PDFIUM`,
-/// la carpeta del ejecutable (y su `lib/`), y por último la del sistema.
+/// Carga PDFium buscando la biblioteca en este orden: la carpeta indicada, la variable `PDF_EPUB_PDFIUM` y la
+/// carpeta del ejecutable (y su `lib/`). En Windows y Linux nunca se usa la del sistema: podría ser una versión
+/// antigua, sin los arreglos de seguridad de la que lleva la app. En Android sí, porque allí «la del sistema» es la
+/// que va dentro del APK (la carpeta de bibliotecas de la app).
 pub fn cargar_pdfium(carpeta: Option<&Path>) -> Result<Pdfium, Error> {
     let mut candidatas: Vec<PathBuf> = Vec::new();
     if let Some(c) = carpeta {
@@ -341,13 +343,29 @@ pub fn cargar_pdfium(carpeta: Option<&Path>) -> Result<Pdfium, Error> {
             }
         }
     }
+    #[cfg(target_os = "android")]
     match Pdfium::bind_to_system_library() {
         Ok(b) => Ok(Pdfium::new(b)),
-        // Ya cargada en este proceso (en Android, si la actividad se cierra y se vuelve a abrir sin que acabe el
-        // proceso): solo se puede enlazar una vez, así que se reutiliza la que hay
+        // Ya cargada en este proceso (si la actividad se cierra y se vuelve a abrir sin que acabe el proceso): solo
+        // se puede enlazar una vez, así que se reutiliza la que hay
         Err(PdfiumError::PdfiumLibraryBindingsAlreadyInitialized) => Ok(Pdfium::default()),
         Err(_) => Err(Error::SinPdfium),
     }
+    #[cfg(not(target_os = "android"))]
+    Err(Error::SinPdfium)
+}
+
+/// Abre el PDF con PDFium (un PDF con contraseña de apertura da `Error::Protegido`).
+fn abrir<'a>(pdfium: &'a Pdfium, ruta: &Path) -> Result<PdfDocument<'a>, Error> {
+    pdfium.load_pdf_from_file(ruta, None).map_err(|e| match e {
+        PdfiumError::PdfiumLibraryInternalError(PdfiumInternalError::PasswordError) => Error::Protegido,
+        _ => Error::PdfDanado(format!("{e:?}")),
+    })
+}
+
+/// Número de páginas del PDF (para el límite de páginas, antes de leerlo).
+pub fn contar_paginas(pdfium: &Pdfium, ruta: &Path) -> Result<usize, Error> {
+    Ok(abrir(pdfium, ruta)?.pages().len() as usize)
 }
 
 pub fn leer(
@@ -358,10 +376,7 @@ pub fn leer(
     cancelado: &(dyn Fn() -> bool + Sync),
     ocr: Option<LectorOcr>,
 ) -> Result<Documento, Error> {
-    let doc = pdfium.load_pdf_from_file(ruta, None).map_err(|e| match e {
-        PdfiumError::PdfiumLibraryInternalError(PdfiumInternalError::PasswordError) => Error::Protegido,
-        _ => Error::PdfDanado(format!("{e:?}")),
-    })?;
+    let doc = abrir(pdfium, ruta)?;
 
     let meta = doc.metadata();
     let valor = |t| meta.get(t).map(|v| v.value().trim().to_string()).filter(|v| !v.is_empty());
@@ -1092,10 +1107,7 @@ pub fn renderizar_paginas(
 /// Caracteres de texto por página, de media, en una muestra de hasta 40 páginas repartidas por el documento.
 /// Sirve para decidir si un PDF es de texto o de imágenes (cómic, escaneado) sin leerlo entero.
 pub fn texto_por_pagina(pdfium: &Pdfium, ruta: &Path) -> Result<f32, Error> {
-    let doc = pdfium.load_pdf_from_file(ruta, None).map_err(|e| match e {
-        PdfiumError::PdfiumLibraryInternalError(PdfiumInternalError::PasswordError) => Error::Protegido,
-        _ => Error::PdfDanado(format!("{e:?}")),
-    })?;
+    let doc = abrir(pdfium, ruta)?;
     let paginas = doc.pages();
     let total = paginas.len() as usize;
     if total == 0 {

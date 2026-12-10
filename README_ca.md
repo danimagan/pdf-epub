@@ -15,19 +15,19 @@ Converteix els teus PDF en llibres electrònics **EPUB** al teu propi equip, **s
 ## 📥 Baixades
 
 <!--
-  MANTENIMENT: els enllaços de baixada d'aquesta taula porten la versió (v1.0.2 a la carpeta i 1.0.2 al nom de
+  MANTENIMENT: els enllaços de baixada d'aquesta taula porten la versió (v1.0.3 a la carpeta i 1.0.3 al nom de
   cada fitxer). En publicar cada versió nova cal canviar-los aquí i a README.md i README_en.md.
 -->
 
 | Sistema | Baixada | Per a qui | S'actualitza sola |
 |---|---|---|---|
-| 🪟 **Windows**<br>10 i 11 | [![Baixa l'instal·lador per a Windows](https://img.shields.io/badge/Baixa-.exe-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.2/pdf-epub-1.0.2-windows-x64-instalador.exe) | **Instal·lador** (el recomanat).<br>Sense permisos d'administrador | ✅ |
-| | [![Baixa la versió portable per a Windows](https://img.shields.io/badge/Baixa-.zip-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.2/pdf-epub-1.0.2-windows-x64-portable.zip) | **Portable**: sense instal·lar,<br>descomprimir i obrir | ❌ Avisa |
-| 🐧 **Linux**<br>64 bits | [![Baixa el paquet .deb](https://img.shields.io/badge/Baixa-.deb-A81D33?logo=debian&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.2/pdf-epub_1.0.2_amd64.deb) | Ubuntu 22.04+,<br>Debian 12+, Linux Mint… | ✅ |
-| | [![Baixa el paquet .rpm](https://img.shields.io/badge/Baixa-.rpm-51A2DA?logo=fedora&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.2/pdf-epub-1.0.2-1.x86_64.rpm) | Fedora, AlmaLinux,<br>Rocky i RHEL 9+, openSUSE | ✅ |
-| | [![Baixa l'AppImage](https://img.shields.io/badge/Baixa-AppImage-2E7EBF?logo=appimage&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.2/pdf-epub-1.0.2-x86_64.AppImage) | Qualsevol distribució amb<br>glibc 2.34+, sense instal·lar | ✅ |
-| | [![Baixa el comprimit .tar.gz](https://img.shields.io/badge/Baixa-.tar.gz-FCC624?logo=linux&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.2/pdf-epub-1.0.2-linux-x86_64.tar.gz) | Sense instal·lar:<br>descomprimir i obrir | ❌ Avisa |
-| 🤖 **Android**<br>9 o posterior | [![Baixa l'APK per a Android](https://img.shields.io/badge/Baixa-APK-3DDC84?logo=android&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.2/pdf-epub-1.0.2-android-arm64.apk) | Mòbils i tauletes<br>(arm64) | ✅ |
+| 🪟 **Windows**<br>10 i 11 | [![Baixa l'instal·lador per a Windows](https://img.shields.io/badge/Baixa-.exe-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.3/pdf-epub-1.0.3-windows-x64-instalador.exe) | **Instal·lador** (el recomanat).<br>Sense permisos d'administrador | ✅ |
+| | [![Baixa la versió portable per a Windows](https://img.shields.io/badge/Baixa-.zip-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.3/pdf-epub-1.0.3-windows-x64-portable.zip) | **Portable**: sense instal·lar,<br>descomprimir i obrir | ❌ Avisa |
+| 🐧 **Linux**<br>64 bits | [![Baixa el paquet .deb](https://img.shields.io/badge/Baixa-.deb-A81D33?logo=debian&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.3/pdf-epub_1.0.3_amd64.deb) | Ubuntu 22.04+,<br>Debian 12+, Linux Mint… | ✅ |
+| | [![Baixa el paquet .rpm](https://img.shields.io/badge/Baixa-.rpm-51A2DA?logo=fedora&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.3/pdf-epub-1.0.3-1.x86_64.rpm) | Fedora, AlmaLinux,<br>Rocky i RHEL 9+, openSUSE | ✅ |
+| | [![Baixa l'AppImage](https://img.shields.io/badge/Baixa-AppImage-2E7EBF?logo=appimage&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.3/pdf-epub-1.0.3-x86_64.AppImage) | Qualsevol distribució amb<br>glibc 2.34+, sense instal·lar | ✅ |
+| | [![Baixa el comprimit .tar.gz](https://img.shields.io/badge/Baixa-.tar.gz-FCC624?logo=linux&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.3/pdf-epub-1.0.3-linux-x86_64.tar.gz) | Sense instal·lar:<br>descomprimir i obrir | ❌ Avisa |
+| 🤖 **Android**<br>9 o posterior | [![Baixa l'APK per a Android](https://img.shields.io/badge/Baixa-APK-3DDC84?logo=android&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.3/pdf-epub-1.0.3-android-arm64.apk) | Mòbils i tauletes<br>(arm64) | ✅ |
 
 > 💡 **Consell**
 >
@@ -77,7 +77,7 @@ El que pot sortir al resum:
 | 🟠 Amb OCR, cal revisar | Era un escanejat i el reconeixement de text té dubtes: el text pot tenir errors |
 | 🟠 Com a imatges | Cada pàgina va com una imatge (còmics, revistes, mapes) |
 | 🔴 Protegit | El PDF demana contrasenya per obrir-se: no es converteix |
-| 🔴 Error | El fitxer està malmès, no és un PDF o no es pot escriure a la carpeta (el motiu surt a la fila) |
+| 🔴 Error | El fitxer està malmès, no és un PDF, supera els límits de cada PDF o no es pot escriure a la carpeta (el motiu surt a la fila) |
 
 Dreceres a Windows i Linux: `Ctrl+O` tria PDF, `Ctrl+Majús+O` tria carpeta, `Ctrl+,` Configuració, `Esc` tornar enrere, `RePàg` i `AvPàg` desplaçar-se.
 
@@ -114,6 +114,7 @@ S'obre amb l'engranatge de dalt a la dreta. Els canvis es desen a l'instant i l'
 | Si l'EPUB ja existeix | Deixa'l com està · Substitueix-lo · Crea «Llibre (2).epub» |
 | Inclou les subcarpetes | Sí · No |
 | En acabar, obre la carpeta | No · Sí |
+| Límits de cada PDF (secció Seguretat) | Normals (fins a 2 GB, 10.000 pàgines i 2 hores) · Estrictes (200 MB, 2.000 pàgines i 20 minuts; per a PDF d'origen dubtós) · Sense límits |
 | «pdf->epub» al menú contextual | Sí amb l'instal·lador, el `.deb` i el `.rpm`; No a la portable, l'[AppImage](https://github.com/AppImage/AppImageSpec) i el `.tar.gz` |
 | En fer servir «pdf->epub» des de fora de l'app | Mostra la finestra · En segon pla (només una icona al costat del rellotge i un avís en acabar) |
 | Idioma (de l'app) | El del sistema · Español · Català · English |
@@ -137,6 +138,7 @@ S'obre amb l'engranatge de dalt a la dreta. Els canvis es desen a l'instant i l'
 
 - **Els teus llibres no surten del teu equip.** La xarxa només es fa servir per cercar actualitzacions, sense enviar res teu. Sense telemetria, comptes ni anuncis.
 - **L'actualitzador només instal·la** si coincideixen la suma SHA-256 i la signatura [minisign](https://github.com/jedisct1/minisign) de la baixada.
+- **Un PDF maliciós gairebé no pot fer res:** l'app no executa JavaScript, no obre els adjunts, no copia els enllaços externs i l'EPUB surt net (text i imatges nous). L'únic risc real és un PDF fet per a una fallada de [PDFium](https://pdfium.googlesource.com/pdfium/) encara sense corregir: mantén l'app al dia i, amb PDF d'origen dubtós, tria *Configuració › Seguretat › Límits de cada PDF › Estrictes*. Més detalls a [SECURITY_ca.md](SECURITY_ca.md#-pdf-maliciosos).
 
 Per comprovar tu mateix una baixada, amb [minisign](https://github.com/jedisct1/minisign) i la [CLI de GitHub](https://github.com/cli/cli) (`SHA256SUMS.txt` i els `.minisig` són a la [Release](https://github.com/danimagan/pdf-epub/releases/latest)):
 
@@ -151,10 +153,6 @@ gh attestation verify <fitxer> -R danimagan/pdf-epub
 ```
 
 Per avisar d'un problema de seguretat, mira [SECURITY_ca.md](SECURITY_ca.md).
-
-## 🔭 Millores previstes
-
-- **Detectar les columnes.** Ara l'app segueix l'ordre en què el PDF desa el text, que gairebé sempre és l'ordre de lectura. Però en alguns PDF a dues o més columnes (articles científics, revistes, alguns assajos), les línies d'una columna poden sortir barrejades amb les d'una altra. L'app reconeixerà les columnes de cada pàgina i llegirà cada una sencera, l'una darrere l'altra.
 
 ## 🛠️ Desenvolupament
 

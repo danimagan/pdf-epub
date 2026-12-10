@@ -247,6 +247,38 @@ msgid "Al terminar, abrir la carpeta"
 msgstr "Open the folder when finished"
 
 #: ui/pantallas/configuracion.slint
+msgid "Seguridad"
+msgstr "Security"
+
+#: ui/pantallas/configuracion.slint
+msgid "Límites de cada PDF"
+msgstr "Limits for each PDF"
+
+#: ui/pantallas/configuracion.slint
+msgid "Hasta 200 MB, 2.000 páginas y 20 minutos. Para PDF de origen dudoso"
+msgstr "Up to 200 MB, 2,000 pages and 20 minutes. For PDFs of doubtful origin"
+
+#: ui/pantallas/configuracion.slint
+msgid "No se comprueba el tamaño, las páginas ni el tiempo"
+msgstr "Size, pages and time are not checked"
+
+#: ui/pantallas/configuracion.slint
+msgid "Hasta 2 GB, 10.000 páginas y 2 horas. El PDF que los supera no se convierte"
+msgstr "Up to 2 GB, 10,000 pages and 2 hours. A PDF that exceeds them is not converted"
+
+#: ui/pantallas/configuracion.slint
+msgid "Normales"
+msgstr "Normal"
+
+#: ui/pantallas/configuracion.slint
+msgid "Estrictos"
+msgstr "Strict"
+
+#: ui/pantallas/configuracion.slint
+msgid "Sin límites"
+msgstr "No limits"
+
+#: ui/pantallas/configuracion.slint
 msgid "Integración con el sistema"
 msgstr "System integration"
 
@@ -593,6 +625,18 @@ msgstr "OCR (text recognition) failed"
 #: ui/tema.slint
 msgid "Falta la biblioteca PDFium: vuelve a instalar la app"
 msgstr "The PDFium library is missing: reinstall the app"
+
+#: ui/tema.slint
+msgid "El PDF supera el límite de tamaño (Configuración › Límites de cada PDF)"
+msgstr "The PDF exceeds the size limit (Settings › Limits for each PDF)"
+
+#: ui/tema.slint
+msgid "El PDF supera el límite de páginas (Configuración › Límites de cada PDF)"
+msgstr "The PDF exceeds the page limit (Settings › Limits for each PDF)"
+
+#: ui/tema.slint
+msgid "La conversión ha superado el límite de tiempo (Configuración › Límites de cada PDF)"
+msgstr "The conversion exceeded the time limit (Settings › Limits for each PDF)"
 
 #: ui/tema.slint
 msgid "Elegir carpeta"

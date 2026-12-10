@@ -23,7 +23,7 @@ Once fixed, a new version will be released and, if appropriate, a security advis
 ## 🧱 How the app protects you
 
 - **Converting doesn’t use the network.** The conversion core has no network code. Only the updater uses the network: it queries the GitHub API at most once a day and only downloads when you click “Update”.
-- **PDFs are treated as untrusted input.** They are read with [PDFium](https://pdfium.googlesource.com/pdfium/), in the [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries) build without JavaScript or XFA; the file’s `%PDF-` signature is checked; text that goes into the EPUB is escaped as XML; and a PDF with an open password is not opened.
+- **PDFs are treated as untrusted input.** They are read with [PDFium](https://pdfium.googlesource.com/pdfium/), in the [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries) build without JavaScript or XFA; the file’s `%PDF-` signature is checked; text that goes into the EPUB is escaped as XML; a PDF with an open password is not opened; and each PDF has size, page and time limits. Further down: [what happens with a malicious PDF](#-malicious-pdfs).
 - **The PDF is never modified.** The EPUB is written to `<name>.epub.part` and renamed when finished; if it is cancelled or fails, it is deleted.
 - **A single window:** app instances talk over `127.0.0.1` with a random key that only your user can read; a message without it is ignored.
 
@@ -39,8 +39,31 @@ Once fixed, a new version will be released and, if appropriate, a security advis
 
 If anything doesn’t match, it deletes the download and installs nothing. On Linux, the `.deb` and `.rpm` are installed with [polkit](https://github.com/polkit-org/polkit) (`pkexec`): the system asks for the password and the app never sees it. The Windows portable version and the `.tar.gz` don’t update themselves.
 
+## 🦠 Malicious PDFs
+
+A PDF is not a program and doesn’t “infect” other files. A malicious PDF can attack in four ways:
+
+| Way | What the app does |
+|---|---|
+| JavaScript or XFA forms | 🟢 Doesn’t work: the app’s [PDFium](https://pdfium.googlesource.com/pdfium/) is built without JavaScript ([V8](https://github.com/v8/v8)) or XFA |
+| Attachments (`.exe`, documents with macros) or actions that open programs (`/Launch`) | 🟢 The app never extracts or opens attachments |
+| Trap links (phishing, downloads) | 🟢 They don’t reach the EPUB: the app only creates internal links (contents, notes); the PDF’s external links are not copied |
+| A PDF crafted for a [PDFium](https://pdfium.googlesource.com/pdfium/) bug (when reading fonts or images) | 🟠 The only real risk |
+
+**The remaining risk.** Converting means reading the whole PDF with [PDFium](https://pdfium.googlesource.com/pdfium/), just like opening it in a reader, even if you don’t see it. If a PDF exploited a [PDFium](https://pdfium.googlesource.com/pdfium/) bug not yet fixed in the version the app carries, it could run code with your permissions, because [PDFium](https://pdfium.googlesource.com/pdfium/) doesn’t run isolated (*sandbox*). It is unlikely: almost all PDF malware targets Adobe Acrobat or Foxit, or tricks you with attachments and links; attacks on [PDFium](https://pdfium.googlesource.com/pdfium/) target Chrome and nearly always need JavaScript, which isn’t there. The most likely outcome with such a PDF is that the conversion ends in an error (“The PDF is damaged and cannot be opened”) or that the app closes.
+
+**The EPUB comes out clean.** Text is copied as text (escaped as XML) and images are not copied as they are: they are redrawn and saved as new JPEG or PNG files. Nothing from the original PDF goes into the EPUB.
+
+**What the app does to reduce the risk:**
+
+- **It carries its own [PDFium](https://pdfium.googlesource.com/pdfium/) and keeps it up to date.** The [`pdfium.yml`](.github/workflows/pdfium.yml) workflow warns every week if [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries) publishes a new version. On Windows and Linux the app never uses a system [PDFium](https://pdfium.googlesource.com/pdfium/), which could be old and unpatched.
+- **Limits for each PDF** (*Settings › Security*): size, pages and time. “Normal” (default): 2 GB, 10,000 pages and 2 hours; “Strict”: 200 MB, 2,000 pages and 20 minutes; or “No limits”. A PDF that exceeds a limit is not converted and shows as an error with the reason.
+
+> [!TIP]
+> Keep the app up to date and, with PDFs of doubtful origin, choose the **Strict** limits.
+
 > [!NOTE]
-> [PDFium](https://pdfium.googlesource.com/pdfium/) doesn’t run isolated (*sandbox*) and the app doesn’t limit the number of pages or the size of the PDF: a huge or malicious one can use a lot of memory or time. You can cancel at any moment.
+> Size and pages are checked before converting; time, between one page and the next, so a single page that never ends is not cut off. Memory is not limited: that would require isolating [PDFium](https://pdfium.googlesource.com/pdfium/) in another process, and today it isn’t.
 
 ## ✅ Verify a download
 

@@ -27,7 +27,7 @@ A [Cargo](https://github.com/rust-lang/cargo) workspace in [Rust](https://github
 
 ## 🔄 How a PDF is converted
 
-1. **Validate:** `%PDF-` signature at the start of the file; if the `.epub` already exists, it is kept, replaced or numbered.
+1. **Validate:** `%PDF-` signature at the start of the file; if the `.epub` already exists, it is kept, replaced or numbered; size and page limits (`Limites`, in `Opciones`: normal, strict or none). The time limit is checked between pages, like cancelling; exceeding any of the three gives `Error::Limite`.
 2. **Choose the mode:** with 50 or more characters per page (in a sample), reflowable text. With fewer, a few pages go through OCR: if prose comes out (about 600 letters per page), it is a scanned book; if not, pages as images.
 3. **Read** with [PDFium](https://pdfium.googlesource.com/pdfium/): lines with size, bold and italic; images rendered from their area (respecting rotations and transparency); vector drawings as images; bookmarks and metadata.
 4. **Lay out** (heuristics): body and headings by font size; headers, footers and page numbers removed; paragraphs by indent and gaps, also across pages; hyphenated words joined (and the Catalan *ela geminada*); footnotes; printed indexes linked.
@@ -49,6 +49,8 @@ The same core, without a window: `pdf-epub [options] <file.pdf | folder>...`. Ea
 | `--estilo <clasico\|moderno>` · `--idioma <es\|ca\|en>` | Text style and language of the books (detected by default) |
 | `--sin-ocr` · `--ocr-todas` | No OCR, or OCR on every page |
 | `--notas-al-final` | Notes as plain links, without a pop-up |
+| `--limites <normal\|estricto\|ninguno>` | Limits for each PDF: normal (2 GB, 10,000 pages and 2 hours; default), strict (200 MB, 2,000 pages and 20 minutes) or none |
+| `--max-mb <n>` · `--max-paginas <n>` · `--max-minutos <n>` | Changes a single limit (`0` = no limit). They apply in order: `--limites estricto --max-paginas 500` leaves 200 MB, 500 pages and 20 minutes |
 | `--ocr <folder>` · `--pdfium <folder>` | Where the OCR and [PDFium](https://pdfium.googlesource.com/pdfium/) are (default: next to the executable) |
 | `--simulacion` | Says what it would do, without writing anything |
 | `-h` · `-V` | Help and version |
@@ -57,13 +59,15 @@ Exits with 0 if all goes well, 1 if any file fails and 2 if the options are inva
 
 ## 🔨 Build
 
-`herramientas/recursos.sh <linux-x64|win-x64|android-arm64|android-x64>` downloads what the app carries inside and checks its SHA-256, pinned in the script:
+`herramientas/recursos.sh <linux-x64|win-x64|android-arm64|android-x64>` downloads what the app carries inside and checks its SHA-256, pinned in the script (if a cached file, in `recursos/.descargas`, doesn’t match because it is from another version, it downloads it again):
 
 | What | From | Version |
 |---|---|---|
-| [PDFium](https://pdfium.googlesource.com/pdfium/) | [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries) builds, without [V8](https://github.com/v8/v8) or XFA | `chromium/8193` |
+| [PDFium](https://pdfium.googlesource.com/pdfium/) | [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries) builds, without [V8](https://github.com/v8/v8) or XFA | `chromium/8206` |
 | [ONNX Runtime](https://github.com/microsoft/onnxruntime) | Microsoft’s official package published on nuget.org | 1.32.0 |
 | OCR models | Official [PP-OCRv6](https://github.com/PaddlePaddle/PaddleOCR) tiny (`det.onnx`, `rec.onnx`); the dictionary is in `recursos/ocr/` | — |
+
+To keep up, [`pdfium.yml`](../.github/workflows/pdfium.yml) (“PDFium al día”, PDFium up to date) checks every Monday whether [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries) has published a newer [PDFium](https://pdfium.googlesource.com/pdfium/) than the one in `recursos.sh` and, if so, opens an issue (one per version) with the steps to update it.
 
 ```bash
 herramientas/recursos.sh linux-x64
@@ -99,6 +103,7 @@ It needs the `MINISIGN_SECRET_KEY`, `MINISIGN_PASSWORD`, `ANDROID_KEYSTORE` and 
 - **Drag and drop:** [winit](https://github.com/rust-windowing/winit) only delivers dropped files on Windows and [X11](https://gitlab.freedesktop.org/xorg/lib/libx11). On [Wayland](https://gitlab.freedesktop.org/wayland/wayland), `soltar_wayland.rs` listens to `wl_data_device` with [wayland-client](https://github.com/Smithay/wayland-rs), on its own queue over the window’s connection and in another thread; it accepts `text/uri-list` and passes the `file://` paths to the window.
 - **WSL:** you can’t drag from Windows File Explorer onto a Linux app in WSL. That is a WSL limitation, not the app’s; use “Choose PDF…” or the Windows version.
 - **`Page Up` and `Page Down`** (desktop): `app.slint` picks them up and each scrolling screen moves its view with `Desplazar.pagina` (`tema.slint`), by 90% of what is visible, without going past either end.
+- **Where it looks for [PDFium](https://pdfium.googlesource.com/pdfium/)** (`pdf.rs`, `cargar_pdfium`): in this order, the `--pdfium` folder (command only), the `PDF_EPUB_PDFIUM` variable, and the executable’s `lib/` and folder. On Windows and Linux it never uses the system one, which could be old and lack security fixes; if it can’t find it, it gives `Error::SinPdfium`. On Android it does, because there “the system one” is the one inside the APK.
 - **Single window:** the first instance listens on `127.0.0.1` with a random key; the others hand it their files and exit.
 
 ## 🧪 Tests

@@ -1,10 +1,11 @@
 //! `pdf-epub`: línea de comandos de «Conversor PDF a EPUB».
 
-use nucleo::{Estado, Estilo, Evento, Idioma, Modo, Opciones, SiExiste};
+use nucleo::{Estado, Estilo, Evento, Idioma, Limites, Modo, Opciones, SiExiste};
 use std::io::Write;
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::atomic::AtomicBool;
+use std::time::Duration;
 
 const AYUDA: &str = "\
 pdf-epub — Conversor PDF a EPUB
@@ -32,6 +33,12 @@ Opciones:
   --notas-al-final     notas al pie como enlaces normales, sin ventanita emergente
   --ocr <carpeta>      carpeta del OCR (por defecto: ocr/ junto al ejecutable)
   --simulacion         dice qué haría, sin escribir nada
+  --limites <normal|estricto|ninguno>
+                       límites de cada PDF: normal (2 GB, 10.000 páginas y 2 horas, por
+                       defecto), estricto (200 MB, 2.000 páginas y 20 minutos) o ninguno
+  --max-mb <n>         tamaño máximo del PDF en MB (0 = sin límite)
+  --max-paginas <n>    páginas como mucho (0 = sin límite)
+  --max-minutos <n>    minutos como mucho para cada PDF (0 = sin límite)
   --pdfium <carpeta>   carpeta donde está la biblioteca PDFium
   -h, --help           esta ayuda
   -V, --version        versión
@@ -94,6 +101,24 @@ fn main() -> ExitCode {
                 Some("ca") => op.idioma = Some(Idioma::Catalan),
                 Some("en") => op.idioma = Some(Idioma::Ingles),
                 _ => return ExitCode::from(2),
+            },
+            "--limites" | "--límites" => match valor(&s).as_deref() {
+                Some("normal") => op.limites = Limites::NORMALES,
+                Some("estricto") => op.limites = Limites::ESTRICTOS,
+                Some("ninguno") => op.limites = Limites::NINGUNO,
+                _ => return ExitCode::from(2),
+            },
+            "--max-mb" => match valor(&s).and_then(|v| v.parse::<u64>().ok()) {
+                Some(n) => op.limites.bytes = (n > 0).then_some(n.saturating_mul(1 << 20)),
+                None => return ExitCode::from(2),
+            },
+            "--max-paginas" | "--max-páginas" => match valor(&s).and_then(|v| v.parse::<usize>().ok()) {
+                Some(n) => op.limites.paginas = (n > 0).then_some(n),
+                None => return ExitCode::from(2),
+            },
+            "--max-minutos" => match valor(&s).and_then(|v| v.parse::<u64>().ok()) {
+                Some(n) => op.limites.tiempo = (n > 0).then_some(Duration::from_secs(n.saturating_mul(60))),
+                None => return ExitCode::from(2),
             },
             "--pdfium" => match valor(&s) {
                 Some(v) => carpeta_pdfium = Some(PathBuf::from(v)),

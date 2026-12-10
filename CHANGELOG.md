@@ -2,12 +2,31 @@
 
 Los cambios de cada versión de **Conversor PDF a EPUB** (**pdf->epub**). El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [Versionado Semántico](https://semver.org/lang/es/).
 
+## [1.0.3] - 2026-12-10
+
+### 🔒 Seguridad
+
+- **[PDFium](https://pdfium.googlesource.com/pdfium/) actualizado** a `chromium/8206` (compilaciones de [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries), con su atestación comprobada).
+- **Windows y Linux ya no usan nunca un [PDFium](https://pdfium.googlesource.com/pdfium/) del sistema:** la app solo carga el que lleva dentro (o el de la carpeta indicada con `--pdfium` o `PDF_EPUB_PDFIUM`). Antes, si no lo encontraba, cargaba el del sistema, que podía ser una versión antigua sin arreglos de seguridad. En Android no cambia nada: allí el «del sistema» es el que va dentro del APK.
+- **Aviso semanal de [PDFium](https://pdfium.googlesource.com/pdfium/) nuevo:** un flujo de GitHub Actions mira cada lunes si [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries) ha publicado una versión más nueva y, si la hay, abre una *issue* para actualizarla.
+- **[SECURITY](SECURITY.md#-pdf-maliciosos), sección nueva «PDF maliciosos»:** explica, en resumen, qué puede pasar si se convierte un PDF infectado y qué hace la app en cada caso.
+
+### ✨ Novedades
+
+- **Límites de cada PDF** (*Configuración › Seguridad*, en Windows, Linux y Android): «Normales» (por defecto: hasta 2 GB, 10.000 páginas y 2 horas), «Estrictos» (200 MB, 2.000 páginas y 20 minutos, para PDF de origen dudoso) o «Sin límites». Un PDF que supera un límite no se convierte y sale como error con el motivo. El tamaño y las páginas se comprueban antes de convertir; el tiempo, entre página y página.
+- **Orden `pdf-epub`:** las mismas opciones con `--limites <normal|estricto|ninguno>`, y cada límite por separado con `--max-mb`, `--max-paginas` y `--max-minutos` (`0` = sin límite). Detalles en las [notas técnicas](docs/NOTAS-TECNICAS.md).
+
+### 🔄 Cambios
+
+- **Windows y Linux:** la tuerca de Configuración y la flecha de Volver de la barra superior son más grandes (24 px en vez de 18) y crecen con el tamaño del texto.
+- **README:** sale la sección «Mejoras previstas».
+
 ## [1.0.2] - 2026-12-10
 
 ### 🔄 Cambios
 
 - **Notas de cada versión en GitHub:** llevan tablas de descargas ordenadas por sistema, como las del [README](README.md), con las instrucciones de instalar y las firmas de cada archivo. Así es más fácil encontrar cada archivo, porque GitHub muestra la lista de archivos por orden alfabético.
-- **Documentación:** los avisos llevan el título en castellano y en catalán; en el [README](README.md), los botones de descarga salen todos del mismo tamaño y hay una sección nueva, [«Mejoras previstas»](README.md#-mejoras-previstas). Este registro de cambios se escribe solo en castellano.
+- **Documentación:** los avisos llevan el título en castellano y en catalán; en el [README](README.md), los botones de descarga salen todos del mismo tamaño y hay una sección nueva, «Mejoras previstas» (retirada en la 1.0.3). Este registro de cambios se escribe solo en castellano.
 
 ### ✨ Novedades
 
@@ -44,6 +63,7 @@ Primera versión pública: convierte PDF a EPUB 3 sin conexión en Windows, Linu
 - **Actualizaciones:** la app busca versiones nuevas como mucho una vez al día y solo instala una si coinciden su suma SHA-256 y su firma [minisign](https://github.com/jedisct1/minisign).
 - **Paquetes:** instalador de Windows ([Inno Setup](https://github.com/jrsoftware/issrc), sin administrador) y `.zip` portable; `.deb`, `.rpm`, [AppImage](https://github.com/AppImage/AppImageSpec) y `.tar.gz` para Linux con glibc 2.34+; APK para Android 9+ (arm64). Cada Release lleva `SHA256SUMS.txt`, una firma [minisign](https://github.com/jedisct1/minisign) de cada archivo y la atestación de procedencia.
 
+[1.0.3]: https://github.com/danimagan/pdf-epub/releases/tag/v1.0.3
 [1.0.2]: https://github.com/danimagan/pdf-epub/releases/tag/v1.0.2
 [1.0.1]: https://github.com/danimagan/pdf-epub/releases/tag/v1.0.1
 [1.0.0]: https://github.com/danimagan/pdf-epub/releases/tag/v1.0.0

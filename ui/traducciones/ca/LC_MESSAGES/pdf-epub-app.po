@@ -247,6 +247,38 @@ msgid "Al terminar, abrir la carpeta"
 msgstr "En acabar, obre la carpeta"
 
 #: ui/pantallas/configuracion.slint
+msgid "Seguridad"
+msgstr "Seguretat"
+
+#: ui/pantallas/configuracion.slint
+msgid "Límites de cada PDF"
+msgstr "Límits de cada PDF"
+
+#: ui/pantallas/configuracion.slint
+msgid "Hasta 200 MB, 2.000 páginas y 20 minutos. Para PDF de origen dudoso"
+msgstr "Fins a 200 MB, 2.000 pàgines i 20 minuts. Per a PDF d'origen dubtós"
+
+#: ui/pantallas/configuracion.slint
+msgid "No se comprueba el tamaño, las páginas ni el tiempo"
+msgstr "No es comprova la mida, les pàgines ni el temps"
+
+#: ui/pantallas/configuracion.slint
+msgid "Hasta 2 GB, 10.000 páginas y 2 horas. El PDF que los supera no se convierte"
+msgstr "Fins a 2 GB, 10.000 pàgines i 2 hores. El PDF que els supera no es converteix"
+
+#: ui/pantallas/configuracion.slint
+msgid "Normales"
+msgstr "Normals"
+
+#: ui/pantallas/configuracion.slint
+msgid "Estrictos"
+msgstr "Estrictes"
+
+#: ui/pantallas/configuracion.slint
+msgid "Sin límites"
+msgstr "Sense límits"
+
+#: ui/pantallas/configuracion.slint
 msgid "Integración con el sistema"
 msgstr "Integració amb el sistema"
 
@@ -593,6 +625,18 @@ msgstr "Ha fallat l'OCR (reconeixement de text)"
 #: ui/tema.slint
 msgid "Falta la biblioteca PDFium: vuelve a instalar la app"
 msgstr "Falta la biblioteca PDFium: torna a instal·lar l'app"
+
+#: ui/tema.slint
+msgid "El PDF supera el límite de tamaño (Configuración › Límites de cada PDF)"
+msgstr "El PDF supera el límit de mida (Configuració › Límits de cada PDF)"
+
+#: ui/tema.slint
+msgid "El PDF supera el límite de páginas (Configuración › Límites de cada PDF)"
+msgstr "El PDF supera el límit de pàgines (Configuració › Límits de cada PDF)"
+
+#: ui/tema.slint
+msgid "La conversión ha superado el límite de tiempo (Configuración › Límites de cada PDF)"
+msgstr "La conversió ha superat el límit de temps (Configuració › Límits de cada PDF)"
 
 #: ui/tema.slint
 msgid "Elegir carpeta"

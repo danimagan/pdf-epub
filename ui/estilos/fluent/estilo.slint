@@ -64,6 +64,8 @@ export global Estilo {
     out property <bool> estado_en_circulo: false;     // Fluent: el icono de estado va solo, con su color
     out property <bool> compacto: false;               // ventana de escritorio: los botones van en fila
     out property <length> icono: 20px;
+    // Iconos de la barra superior (Volver, Configuración): a juego con el título, que sigue el tamaño del texto
+    out property <length> icono_barra: 24px * escala_texto;
 }
 
 /// Iconos de Fluent System Icons (microsoft/fluentui-system-icons, MIT), descargados con herramientas/iconos.sh.
@@ -120,10 +122,12 @@ export component BotonIcono {
     /// Lo que se ve al dejar el ratón encima. Si no se da, la etiqueta.
     in property <string> ayuda: root.etiqueta;
     in property <bool> enabled: true;
+    /// Lado del icono: 18 px en las listas; más en la barra superior, junto al título
+    in property <length> lado: 18px;
     callback clicked();
 
-    width: 36px;
-    height: 36px;
+    width: root.lado + 18px;
+    height: root.lado + 18px;
     accessible_role: button;
     accessible_label: root.etiqueta;
     accessible_enabled: root.enabled;
@@ -137,7 +141,7 @@ export component BotonIcono {
         border_color: Estilo.texto;
     }
     Image {
-        width: 18px;
+        width: root.lado;
         source: root.icono;
         colorize: root.enabled ? Estilo.texto : Estilo.texto_secundario;
         opacity: root.enabled ? 1 : 0.4;
@@ -179,6 +183,7 @@ export component BarraSuperior {
 
         if root.con_atras : BotonIcono {
             cross_axis_self_alignment: center;
+            lado: Estilo.icono_barra;
             icono: Iconos.atras;
             etiqueta: @tr("Volver");
             clicked => { root.atras(); }
@@ -195,6 +200,7 @@ export component BarraSuperior {
         }
         if root.con_configuracion : BotonIcono {
             cross_axis_self_alignment: center;
+            lado: Estilo.icono_barra;
             icono: Iconos.configuracion;
             etiqueta: @tr("Configuración");
             enabled: root.configuracion_activa;
@@ -202,6 +208,7 @@ export component BarraSuperior {
         }
         if root.con_salir : BotonIcono {
             cross_axis_self_alignment: center;
+            lado: Estilo.icono_barra;
             icono: Iconos.salir;
             etiqueta: @tr("Salir");
             clicked => { root.salir(); }

@@ -49,6 +49,7 @@ pub fn por_defecto() -> Ajustes {
         tema: 0,
         tamano_texto: 0,
         actualizaciones: true,
+        limites: 0,
     }
 }
 
@@ -97,6 +98,7 @@ fn desde_texto(texto: &str) -> Ajustes {
                     valor.parse::<i32>().ok().filter(|v| *v == 0 || (80..=225).contains(v)).unwrap_or(a.tamano_texto)
             }
             "actualizaciones" => a.actualizaciones = b.unwrap_or(a.actualizaciones),
+            "limites" => a.limites = n(3).unwrap_or(a.limites),
             _ => {}
         }
     }
@@ -109,7 +111,7 @@ fn a_texto(a: &Ajustes) -> String {
          modo = {}\nocr = {}\nidioma_libros = {}\nimagenes = {}\ncalidad = {}\nportada = {}\n\
          quitar_cabeceras = {}\nnotas_emergentes = {}\nestilo = {}\nsi_existe = {}\nsubcarpetas = {}\n\
          menu_contextual = {}\nsegundo_plano = {}\nabrir_carpeta = {}\nidioma_app = {}\ntema = {}\n\
-         tamano_texto = {}\nactualizaciones = {}\n",
+         tamano_texto = {}\nactualizaciones = {}\nlimites = {}\n",
         a.modo,
         a.ocr,
         a.idioma_libros,
@@ -128,6 +130,7 @@ fn a_texto(a: &Ajustes) -> String {
         a.tema,
         a.tamano_texto,
         a.actualizaciones,
+        a.limites,
     )
 }
 
@@ -176,6 +179,11 @@ pub fn opciones(a: &Ajustes) -> nucleo::Opciones {
         subcarpetas: a.subcarpetas,
         ocr: a.ocr != 1,
         ocr_todas: a.ocr == 2,
+        limites: match a.limites {
+            1 => nucleo::Limites::ESTRICTOS,
+            2 => nucleo::Limites::NINGUNO,
+            _ => nucleo::Limites::NORMALES,
+        },
         // En Android, los modelos están en la carpeta de la app (los copia la actividad de los assets del APK)
         #[cfg(target_os = "android")]
         carpeta_ocr: crate::android::carpeta_ocr(),
@@ -215,5 +223,17 @@ mod tests {
         assert!(op.ocr && op.ocr_todas);
         a.ocr = 1;
         assert!(!opciones(&a).ocr);
+    }
+
+    #[test]
+    fn limites() {
+        let mut a = por_defecto();
+        assert_eq!(opciones(&a).limites, nucleo::Limites::NORMALES);
+        a.limites = 1;
+        assert_eq!(opciones(&a).limites, nucleo::Limites::ESTRICTOS);
+        a.limites = 2;
+        assert_eq!(opciones(&a).limites, nucleo::Limites::NINGUNO);
+        assert_eq!(desde_texto("limites = 1\n").limites, 1);
+        assert_eq!(desde_texto("limites = 9\n").limites, 0);
     }
 }

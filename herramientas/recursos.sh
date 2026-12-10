@@ -15,16 +15,16 @@ DESTINO="$RAIZ/recursos/$PLATAFORMA"
 CACHE="$RAIZ/recursos/.descargas"
 mkdir -p "$DESTINO/ocr" "$CACHE"
 
-# Versiones fijadas (revisadas el 07/12/2026)
-PDFIUM_VERSION="chromium%2F8193"   # bblanchon/pdfium-binaries, atestación verificada
+# Versiones fijadas (revisadas el 07/12/2026; PDFium, el 10/12/2026)
+PDFIUM_VERSION="chromium%2F8206"   # bblanchon/pdfium-binaries, atestación verificada (10/12/2026)
 ORT_VERSION="1.32.0"               # Microsoft.ML.OnnxRuntime (NuGet oficial, firmado por Microsoft)
 MODELOS="https://huggingface.co/PaddlePaddle"  # PP-OCRv6 tiny oficiales (Apache-2.0)
 
 declare -A SUMA=(
-  [pdfium-linux-x64.tgz]=36c4e0662cd8189e43a67632dc39ed895ff80d68d51213058f17cc2d186845d3
-  [pdfium-win-x64.tgz]=7af887b8d1644395b5b2f536c67e58c8901e6cd5d3ae78b6d1aa94e6cb92017f
-  [pdfium-android-arm64.tgz]=669a927863bb2b2d827ed928dee7badef7c3ee2d42693a3d6b19d7e170e78768
-  [pdfium-android-x64.tgz]=a3e1089adbd6a2bf7ad2cd33335eb00699bd66ce39568515d1eba037b4c3cfcc
+  [pdfium-linux-x64.tgz]=d9a0530e58ba813240eb699ad47c1c699e4dd6f967941b4a76ca1e9e61f38d89
+  [pdfium-win-x64.tgz]=6b24b1d1247e2471ef90042546ec8500bffc3d6948b03c367bc148e87dd45489
+  [pdfium-android-arm64.tgz]=d8112248d71d55a8a6d95377ae3fb9a683fdc795f29577d41c11fc6d9646ff9f
+  [pdfium-android-x64.tgz]=19d6d72a623590912d43ffddbdc07fc34904d91932c143f2b7829b182a2b9ce0
   [onnxruntime-$ORT_VERSION.nupkg]=a9150bc2992cbbb6722070da9910e1ffa989a8bfc67bdd5bb8e745ca755641db
   [det.onnx]=193bab7a04fca699a6c82e6abb5b81bdb28177f0abd4062552b04908dafb19f8
   [rec.onnx]=9ef676d6ed3c88256a2d92c640c44f25b0c40947e111b14b8be8f594091563e6
@@ -45,14 +45,19 @@ with zipfile.ZipFile(sys.argv[1]) as z, open(os.path.join(sys.argv[3], os.path.b
 
 bajar() { # bajar <nombre> <url>
   local f="$CACHE/$1"
+  local esperada="${SUMA[$1]:-}"
+  if [ -z "$esperada" ]; then
+    echo "❌ $1 no tiene suma SHA-256 fijada en este script" >&2; exit 1
+  fi
+  # Lo que hay en la caché de una versión anterior (otra suma) se descarta y se vuelve a bajar
+  if [ -f "$f" ] && ! echo "$esperada  $f" | sha256sum -c --quiet - > /dev/null 2>&1; then
+    echo "↻ $1 es de otra versión: se vuelve a descargar"
+    rm -f "$f"
+  fi
   if [ ! -f "$f" ]; then
     echo "↓ $1"
     curl -sfL --retry 3 -o "$f.part" "$2"
     mv "$f.part" "$f"
-  fi
-  local esperada="${SUMA[$1]:-}"
-  if [ -z "$esperada" ]; then
-    echo "❌ $1 no tiene suma SHA-256 fijada en este script" >&2; exit 1
   fi
   if ! echo "$esperada  $f" | sha256sum -c --quiet -; then
     echo "❌ La suma SHA-256 de $1 no coincide: se borra" >&2; rm -f "$f"; exit 1

@@ -15,19 +15,19 @@ Convierte tus PDF en libros electrónicos **EPUB** en tu propio equipo, **sin co
 ## 📥 Descargar
 
 <!--
-  MANTENIMIENTO: los enlaces de descarga de esta tabla llevan la versión (v1.0.2 en la carpeta y 1.0.2 en el
+  MANTENIMIENTO: los enlaces de descarga de esta tabla llevan la versión (v1.0.3 en la carpeta y 1.0.3 en el
   nombre de cada archivo). Al publicar cada versión nueva hay que cambiarlos aquí y en README_ca.md y README_en.md.
 -->
 
 | Sistema | Descarga | Para quién | Se actualiza sola |
 |---|---|---|---|
-| 🪟 **Windows**<br>10 y 11 | [![Descargar el instalador para Windows](https://img.shields.io/badge/Descargar-.exe-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.2/pdf-epub-1.0.2-windows-x64-instalador.exe) | **Instalador** (lo recomendado).<br>Sin permisos de administrador | ✅ |
-| | [![Descargar la versión portable para Windows](https://img.shields.io/badge/Descargar-.zip-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.2/pdf-epub-1.0.2-windows-x64-portable.zip) | **Portable**: sin instalar,<br>descomprimir y abrir | ❌ Avisa |
-| 🐧 **Linux**<br>64 bits | [![Descargar el paquete .deb](https://img.shields.io/badge/Descargar-.deb-A81D33?logo=debian&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.2/pdf-epub_1.0.2_amd64.deb) | Ubuntu 22.04+,<br>Debian 12+, Linux Mint… | ✅ |
-| | [![Descargar el paquete .rpm](https://img.shields.io/badge/Descargar-.rpm-51A2DA?logo=fedora&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.2/pdf-epub-1.0.2-1.x86_64.rpm) | Fedora, AlmaLinux,<br>Rocky y RHEL 9+, openSUSE | ✅ |
-| | [![Descargar el AppImage](https://img.shields.io/badge/Descargar-AppImage-2E7EBF?logo=appimage&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.2/pdf-epub-1.0.2-x86_64.AppImage) | Cualquier distribución<br>con glibc 2.34+, sin instalar | ✅ |
-| | [![Descargar el comprimido .tar.gz](https://img.shields.io/badge/Descargar-.tar.gz-FCC624?logo=linux&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.2/pdf-epub-1.0.2-linux-x86_64.tar.gz) | Sin instalar:<br>descomprimir y abrir | ❌ Avisa |
-| 🤖 **Android**<br>9 o posterior | [![Descargar el APK para Android](https://img.shields.io/badge/Descargar-APK-3DDC84?logo=android&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.2/pdf-epub-1.0.2-android-arm64.apk) | Móviles y tabletas<br>(arm64) | ✅ |
+| 🪟 **Windows**<br>10 y 11 | [![Descargar el instalador para Windows](https://img.shields.io/badge/Descargar-.exe-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.3/pdf-epub-1.0.3-windows-x64-instalador.exe) | **Instalador** (lo recomendado).<br>Sin permisos de administrador | ✅ |
+| | [![Descargar la versión portable para Windows](https://img.shields.io/badge/Descargar-.zip-0078D6?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgxMXYxMUgwem0xMyAwaDExdjExSDEzek0wIDEzaDExdjExSDB6bTEzIDBoMTF2MTFIMTN6Ii8%2BPC9zdmc%2B)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.3/pdf-epub-1.0.3-windows-x64-portable.zip) | **Portable**: sin instalar,<br>descomprimir y abrir | ❌ Avisa |
+| 🐧 **Linux**<br>64 bits | [![Descargar el paquete .deb](https://img.shields.io/badge/Descargar-.deb-A81D33?logo=debian&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.3/pdf-epub_1.0.3_amd64.deb) | Ubuntu 22.04+,<br>Debian 12+, Linux Mint… | ✅ |
+| | [![Descargar el paquete .rpm](https://img.shields.io/badge/Descargar-.rpm-51A2DA?logo=fedora&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.3/pdf-epub-1.0.3-1.x86_64.rpm) | Fedora, AlmaLinux,<br>Rocky y RHEL 9+, openSUSE | ✅ |
+| | [![Descargar el AppImage](https://img.shields.io/badge/Descargar-AppImage-2E7EBF?logo=appimage&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.3/pdf-epub-1.0.3-x86_64.AppImage) | Cualquier distribución<br>con glibc 2.34+, sin instalar | ✅ |
+| | [![Descargar el comprimido .tar.gz](https://img.shields.io/badge/Descargar-.tar.gz-FCC624?logo=linux&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.3/pdf-epub-1.0.3-linux-x86_64.tar.gz) | Sin instalar:<br>descomprimir y abrir | ❌ Avisa |
+| 🤖 **Android**<br>9 o posterior | [![Descargar el APK para Android](https://img.shields.io/badge/Descargar-APK-3DDC84?logo=android&logoColor=white)](https://github.com/danimagan/pdf-epub/releases/download/v1.0.3/pdf-epub-1.0.3-android-arm64.apk) | Móviles y tabletas<br>(arm64) | ✅ |
 
 > 💡 **Consejo**
 >
@@ -77,7 +77,7 @@ Lo que puede salir en el resumen:
 | 🟠 Con OCR, revisar | Era un escaneado y el reconocimiento de texto tiene dudas: el texto puede tener errores |
 | 🟠 Como imágenes | Cada página va como una imagen (cómics, revistas, mapas) |
 | 🔴 Protegido | El PDF pide contraseña para abrirse: no se convierte |
-| 🔴 Error | El archivo está dañado, no es un PDF o no se puede escribir en la carpeta (el motivo sale en la fila) |
+| 🔴 Error | El archivo está dañado, no es un PDF, supera los límites de cada PDF o no se puede escribir en la carpeta (el motivo sale en la fila) |
 
 Atajos en Windows y Linux: `Ctrl+O` elegir PDF, `Ctrl+Mayús+O` elegir carpeta, `Ctrl+,` Configuración, `Esc` volver, `RePág` y `AvPág` desplazarse.
 
@@ -114,6 +114,7 @@ Se abre con el engranaje de arriba a la derecha. Los cambios se guardan al momen
 | Si el EPUB ya existe | Dejarlo como está · Sustituirlo · Crear «Libro (2).epub» |
 | Incluir subcarpetas | Sí · No |
 | Al terminar, abrir la carpeta | No · Sí |
+| Límites de cada PDF (sección Seguridad) | Normales (hasta 2 GB, 10.000 páginas y 2 horas) · Estrictos (200 MB, 2.000 páginas y 20 minutos; para PDF de origen dudoso) · Sin límites |
 | «pdf->epub» en el menú contextual | Sí con el instalador, el `.deb` y el `.rpm`; No en la portable, el [AppImage](https://github.com/AppImage/AppImageSpec) y el `.tar.gz` |
 | Al usar «pdf->epub» desde fuera de la app | Mostrar la ventana · En segundo plano (solo un icono junto al reloj y un aviso al terminar) |
 | Idioma (de la app) | El del sistema · Español · Català · English |
@@ -137,6 +138,7 @@ Se abre con el engranaje de arriba a la derecha. Los cambios se guardan al momen
 
 - **Tus libros no salen de tu equipo.** La red solo se usa para buscar actualizaciones, sin enviar nada tuyo. Sin telemetría, cuentas ni anuncios.
 - **El actualizador solo instala** si coinciden la suma SHA-256 y la firma [minisign](https://github.com/jedisct1/minisign) de la descarga.
+- **Un PDF malicioso apenas puede hacer nada:** la app no ejecuta JavaScript, no abre los adjuntos, no copia los enlaces externos y el EPUB sale limpio (texto e imágenes nuevos). El único riesgo real es un PDF hecho para un fallo de [PDFium](https://pdfium.googlesource.com/pdfium/) aún sin corregir: mantén la app al día y, con PDF de origen dudoso, elige *Configuración › Seguridad › Límites de cada PDF › Estrictos*. Más detalles en [SECURITY.md](SECURITY.md#-pdf-maliciosos).
 
 Para comprobar tú una descarga, con [minisign](https://github.com/jedisct1/minisign) y la [CLI de GitHub](https://github.com/cli/cli) (`SHA256SUMS.txt` y los `.minisig` están en la [Release](https://github.com/danimagan/pdf-epub/releases/latest)):
 
@@ -151,10 +153,6 @@ gh attestation verify <archivo> -R danimagan/pdf-epub
 ```
 
 Para avisar de un problema de seguridad, mira [SECURITY.md](SECURITY.md).
-
-## 🔭 Mejoras previstas
-
-- **Detectar las columnas.** Hoy la app sigue el orden en que el PDF guarda el texto, que casi siempre es el orden de lectura. Pero en algunos PDF a dos o más columnas (artículos científicos, revistas, algunos ensayos), las líneas de una columna pueden salir mezcladas con las de otra. La app reconocerá las columnas de cada página y leerá cada una entera, una detrás de otra.
 
 ## 🛠️ Desarrollo
 
