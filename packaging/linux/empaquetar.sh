@@ -94,11 +94,11 @@ version: $VERSION
 release: 1
 section: text
 priority: optional
-maintainer: danimagan <2649530+danimagan@users.noreply.github.com>
+maintainer: dmgtools <2649530+danimagan@users.noreply.github.com>
 description: |
   Conversor PDF a EPUB: convierte libros en PDF a EPUB sin conexión.
   Converteix llibres en PDF a EPUB sense connexió. Converts PDF books to EPUB offline.
-vendor: danimagan
+vendor: dmgtools
 homepage: https://github.com/danimagan/pdf-epub
 license: MIT
 contents:

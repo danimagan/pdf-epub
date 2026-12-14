@@ -164,4 +164,4 @@ Llegeix els PDF amb [PDFium](https://pdfium.googlesource.com/pdfium/) (compilat 
 
 ## 📄 Llicència
 
-[MIT](LICENSE) © 2026 danimagan. Les biblioteques de tercers mantenen les seves pròpies llicències.
+[MIT](LICENSE) © 2026 dmgtools. Les biblioteques de tercers mantenen les seves pròpies llicències.

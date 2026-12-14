@@ -161,4 +161,4 @@ It reads PDFs with [PDFium](https://pdfium.googlesource.com/pdfium/) (built by [
 
 ## 📄 License
 
-[MIT](LICENSE) © 2026 danimagan. Third-party libraries keep their own licenses.
+[MIT](LICENSE) © 2026 dmgtools. Third-party libraries keep their own licenses.
